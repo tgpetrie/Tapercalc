@@ -66,11 +66,16 @@ html, body {
   padding: 0;
 }
 
+/* Text size: everything is set in rem, so scaling the root scales the app. */
+html { font-size: 100%; }
+html[data-text=large] { font-size: 118%; }
+html[data-text=larger] { font-size: 137%; }
+
 body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   transition: background 0.6s ease, color 0.6s ease;
@@ -405,9 +410,11 @@ body {
 
 .weather-word {
   font: inherit;
-  font-size: 0.875rem;
-  padding: 0.35rem 0.9rem;
-  border-radius: 999px;
+  font-size: 0.8rem;
+  display: flex; flex-direction: column; align-items: center; gap: 0.2rem;
+  min-width: 4.1rem;
+  padding: 0.5rem 0.6rem 0.4rem;
+  border-radius: 14px;
   border: 1px solid var(--pencil);
   background: transparent;
   color: var(--ink-soft);
@@ -419,6 +426,7 @@ body {
 
 /* chosen weather is an ink mark on the page, not a form state */
 .weather-word.is-chosen {
+  --wx-fill: var(--ink);
   border-color: var(--ink);
   color: var(--paper);
   background: var(--ink);
@@ -834,16 +842,18 @@ body {
 .facts__note { font-size: 0.84rem; color: var(--ink-soft); margin: 0.7rem 0 0; }
 
 /* the shapes of descent */
-.method-row { display: flex; gap: 0.8rem; margin: 1.8rem 0 0.4rem; flex-wrap: wrap; }
+.method-row { display: flex; flex-direction: column; gap: 0.7rem; margin: 1.8rem 0 0.4rem; }
 
 .method {
-  flex: 1;
-  min-width: 10.5rem;
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
   text-align: left;
   background: none;
   border: 1px solid var(--hairline);
   border-radius: 10px;
-  padding: 0.7rem 0.9rem;
+  padding: 0.8rem 1rem 0.8rem 0.8rem;
   font: inherit;
   font-size: 0.88rem;
   color: var(--ink-soft);
@@ -852,6 +862,7 @@ body {
 }
 
 .method:hover { border-color: var(--pencil); }
+.method:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .method.is-chosen {
   border-color: var(--accent);
@@ -860,13 +871,42 @@ body {
   background: var(--paper-raised);
 }
 
-.method.is-chosen .method__hint { color: var(--accent); }
+/* each shape's drawing: ink for the descent, pencil for the straight comparison */
+.method__art { display: block; width: 100%; height: auto; }
+.method__base { stroke: var(--hairline); stroke-width: 1; }
+.method__ref { stroke: var(--pencil); stroke-width: 1; stroke-dasharray: 2 3; }
+.method__line {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.method__dot { fill: var(--pencil); }
+.method.is-chosen .method__line { stroke: var(--accent); }
+.method.is-chosen .method__dot { fill: var(--accent); }
+
+.method__body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+
+.method__name {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  color: var(--ink);
+}
 
 .method__hint {
-  display: block;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
   color: var(--ink-faint);
+}
+
+.method.is-chosen .method__hint { color: var(--ink-soft); }
+
+.method__figure {
   margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .maptable__tools {
@@ -949,9 +989,10 @@ body {
 .journal__daynum { color: var(--ink-faint); }
 
 .journal__weather {
+  display: inline-flex; align-items: center; gap: 0.3rem; vertical-align: middle;
   margin-left: 0.7rem;
   font-size: 0.74rem;
-  padding: 0.08rem 0.55rem;
+  padding: 0.04rem 0.6rem 0.04rem 0.3rem;
   border: 1px solid var(--pencil);
   border-radius: 999px;
   color: var(--ink-soft);
@@ -1192,3 +1233,270 @@ body {
   .tabbar, .path__actions, .path-caption { display: none !important; }
   body { background: white; color: black; }
 }
+
+/* ── Welcome, sign-in, setup: the front door ────────────────────────────────
+   One column (26rem) for every element, so edges line up. Type scale:
+   title 2.6rem serif · lede 1.15rem serif · UI 1rem sans · fine print 0.84rem.
+   Vertical rhythm: 3rem between groups, 1rem inside them. */
+
+.welcome {
+  --measure: 26rem;
+  max-width: calc(var(--measure) + 3rem);
+  padding-top: clamp(2.5rem, 9vh, 5.5rem);
+  display: flex; flex-direction: column; gap: 3rem;
+}
+
+.welcome__brand { display: flex; align-items: center; gap: 0.7rem; }
+.welcome__mark { font-family: var(--serif); font-size: 1.3rem; letter-spacing: 0.01em; color: var(--ink); }
+
+.welcome__intro { display: flex; flex-direction: column; gap: 1.1rem; }
+.welcome__title {
+  margin: 0; font-family: var(--serif); font-weight: 400;
+  font-size: clamp(2.1rem, 8.5vw, 2.7rem); line-height: 1.1; letter-spacing: -0.015em;
+  color: var(--ink); text-wrap: balance;
+}
+.welcome__lede {
+  margin: 0; font-family: var(--serif); font-size: 1.15rem; line-height: 1.6;
+  color: var(--ink-soft); max-width: var(--measure); text-wrap: pretty;
+}
+
+.welcome__actions { display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; }
+.welcome .door { min-height: 3rem; padding: 0.7rem 1.2rem; font-size: 1rem; text-align: center; }
+
+.welcome__guest, .welcome__sample, .welcome__links button {
+  background: none; border: none; padding: 0.55rem 0; cursor: pointer;
+  font: inherit; font-size: 0.95rem; color: var(--ink-soft);
+  text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 0.28em;
+}
+.welcome__guest:hover, .welcome__sample:hover, .welcome__links button:hover {
+  color: var(--ink); text-decoration-color: var(--pencil);
+}
+.welcome__guest { align-self: center; margin-top: 0.25rem; }
+
+.welcome__fine {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem;
+  padding-top: 1.4rem; border-top: 1px solid var(--hairline);
+  font-size: 0.84rem; line-height: 1.55; color: var(--ink-faint);
+}
+.welcome__fine p, p.welcome__fine { margin: 0; max-width: var(--measure); }
+.welcome__sample { font-size: 0.84rem; color: var(--ink-faint); padding: 0.2rem 0; }
+
+.welcome__how {
+  margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.6rem;
+  font-size: 0.95rem; line-height: 1.55; color: var(--ink-soft); max-width: var(--measure);
+}
+.welcome__how strong { color: var(--ink); font-weight: 600; }
+
+.welcome__form { display: flex; flex-direction: column; gap: 1.25rem; }
+.welcome__field { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.92rem; color: var(--ink); }
+.welcome__field input {
+  font: inherit; font-size: 1rem; color: var(--ink); min-height: 3rem;
+  background: var(--paper-raised); border: 1px solid var(--hairline);
+  border-radius: 10px; padding: 0.65rem 0.85rem; width: 100%;
+}
+.welcome__field input::placeholder { color: var(--ink-faint); }
+.welcome__field small { color: var(--ink-faint); font-size: 0.82rem; }
+.welcome__form .door:disabled { opacity: 0.5; cursor: default; }
+
+.welcome__error { margin: 0; color: #8a3b2c; font-size: 0.92rem; line-height: 1.45; }
+.welcome__info { margin: 0; color: var(--accent); font-size: 0.92rem; line-height: 1.45; }
+[data-theme=night] .welcome__error { color: #e0a090; }
+
+.welcome__links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
+
+/* sub-screens (sign in, sign up, setup): same system, tighter between groups */
+.welcome--sub { gap: 2rem; }
+.welcome--sub > .back-link { margin: 0; align-self: flex-start; text-align: left; }
+
+/* ── Weather drawings: tiny, black and white ────────────────────────────── */
+
+.wx {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wx .wx__fill { fill: var(--wx-fill, var(--paper)); }
+.wx .wx__dot { fill: currentColor; stroke: none; }
+.wx .wx__face { stroke-width: 1.2; }
+
+.resource-filter { display: flex; flex-direction: column; gap: 0.6rem; margin: 1rem 0 1.2rem; }
+.resource-filter input, .resource-filter select {
+  font: inherit; font-size: 0.95rem; color: var(--ink);
+  background: var(--paper-raised); border: 1px solid var(--hairline);
+  border-radius: 8px; padding: 0.6rem 0.75rem; width: 100%;
+}
+
+/* ── Accessibility helpers ──────────────────────────────────────────────── */
+
+.daymark__alt { display: block; margin: 0.4rem auto 0; }
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.path__pick { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.8rem 0 0.4rem; font-size: 0.85rem; color: var(--ink-soft); }
+.path__pick input { width: 100%; accent-color: var(--accent); }
+.path__pick small { color: var(--ink-faint); }
+
+.support-line { line-height: 2.2; }
+
+.hardday { padding-top: 3rem; display: flex; flex-direction: column; gap: 1.1rem; }
+.hardday h1 { font-family: var(--serif); font-weight: 400; font-size: 2rem; }
+.hardday__lede { font-family: var(--serif); font-size: 1.1rem; line-height: 1.6; color: var(--ink-soft); }
+.hardday__actions { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+.hardday__actions .door { flex: 1 1 8rem; text-align: center; text-decoration: none; padding: 0.85rem 1rem; font-size: 1.05rem; }
+.hardday__more { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+.hardday__fine { font-size: 0.85rem; line-height: 1.5; color: var(--ink-faint); }
+
+/* ── Logo, summary, share ───────────────────────────────────────────────── */
+
+.welcome__brand { display: flex; align-items: center; gap: 0.7rem; }
+.welcome__brand .welcome__mark { margin: 0; }
+
+.logo { display: block; flex: none; fill: none; }
+.logo__ring { stroke: var(--ink); stroke-width: 2.6; }
+.logo__ink { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.logo__pencil { stroke: var(--pencil); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 5.5; }
+.logo__seam { fill: var(--accent); }
+
+.welcome__how { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.5rem;
+  font-size: 0.92rem; line-height: 1.5; color: var(--ink-soft); max-width: 30rem; }
+
+.settings__block { padding: 1rem 0; border-bottom: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 0.6rem; }
+.settings__block .settings__label { color: var(--ink); }
+.settings__block .settings__value { margin: 0; font-size: 0.88rem; color: var(--ink-faint); line-height: 1.5; }
+.settings__actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.settings__linkbox { font: inherit; font-size: 0.85rem; width: 100%; color: var(--ink); background: var(--paper-raised);
+  border: 1px solid var(--hairline); border-radius: 8px; padding: 0.6rem 0.7rem; }
+
+.summary__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; margin-bottom: 1rem; }
+.summary__controls .back-link { margin: 0; }
+.summary__check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--ink-soft); }
+.summary__shared { font-size: 0.85rem; color: var(--ink-faint); margin: 1.5rem 0 0; }
+.summary__meta { color: var(--ink-soft); }
+.summary__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.8rem; margin: 1.2rem 0; }
+.summary__facts div { border: 1px solid var(--hairline); border-radius: 10px; padding: 0.7rem 0.8rem; }
+.summary__facts dt { font-size: 0.78rem; color: var(--ink-faint); }
+.summary__facts dd { margin: 0.15rem 0 0; font-family: var(--serif); font-size: 1.3rem; }
+.summary h3 { font-family: var(--serif); font-weight: 400; font-size: 1.1rem; margin: 1.6rem 0 0.5rem; }
+.summary__table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.summary__table th, .summary__table td { text-align: left; padding: 0.45rem 0.4rem 0.45rem 0; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+.summary__table th { font-weight: 600; color: var(--ink-soft); font-size: 0.8rem; }
+.summary__weather { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
+.summary__weather li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.summary__notes { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; }
+.summary__foot { margin-top: 1.8rem; font-size: 0.8rem; color: var(--ink-faint); line-height: 1.5; }
+
+@media print {
+  .summary__controls, .back-link { display: none !important; }
+  .page { padding-bottom: 0; max-width: none; }
+}
+
+/* ── Gentle motion — only for people who haven't asked for less ─────────── */
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+@keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
+@keyframes flicker { 0%, 100% { opacity: 1; } 45% { opacity: 1; } 50% { opacity: 0.2; } 55% { opacity: 1; } }
+@keyframes fall { 0% { transform: translateY(-1.5px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(2px); opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page { animation: rise 0.45s ease both; }
+  .welcome > * { animation: rise 0.6s ease both; }
+  .welcome > *:nth-child(2) { animation-delay: 0.08s; }
+  .welcome > *:nth-child(3) { animation-delay: 0.16s; }
+  .welcome > *:nth-child(4) { animation-delay: 0.24s; }
+  .welcome > *:nth-child(5) { animation-delay: 0.32s; }
+
+  .logo--draw .logo__ring { --len: 140; stroke-dasharray: 140; animation: draw 0.9s ease-out both; }
+  .logo--draw .logo__ink { --len: 20; stroke-dasharray: 20; animation: draw 0.5s 0.7s ease-out both; }
+  .logo--draw .logo__pencil { animation: rise 0.6s 1.1s ease both; }
+  .logo--draw .logo__seam { transform-box: fill-box; transform-origin: center; animation: pop 0.45s 1s ease-out both; }
+
+  .door, .shelf button, .weather-word { transition: transform 0.15s ease, border-color 0.25s ease, background 0.25s ease, color 0.25s ease; }
+  .door:active, .weather-word:active { transform: scale(0.97); }
+  .shelf button:hover { transform: translateX(3px); }
+
+  .weather-word.is-chosen .wx { transform-box: fill-box; transform-origin: center; }
+  .weather-word.is-chosen .wx__rays { transform-origin: 16px 16px; animation: spin 14s linear infinite; }
+  .weather-word.is-chosen .wx--unsettled { animation: bob 3.2s ease-in-out infinite; }
+  .weather-word.is-chosen .wx__fog { animation: drift 4s ease-in-out infinite; }
+  .weather-word.is-chosen .wx__bolt { animation: flicker 2.6s ease-in-out infinite; }
+  .weather-word.is-chosen .wx__rain { animation: fall 1.4s ease-in infinite; }
+}
+
+/* ── Large text: keep the tab bar and settings rows on the screen ───────── */
+
+.tabbar { max-width: calc(100vw - 1rem); }
+html[data-text=large] .tabbar button { font-size: 0.8rem; padding: 0.45rem 0.6rem; }
+html[data-text=larger] .tabbar button { font-size: 0.74rem; padding: 0.45rem 0.42rem; }
+html[data-text=larger] .tabbar .tabbar__settings { padding: 0.45rem 0.5rem; }
+
+.settings__row { flex-wrap: wrap; }
+.settings__row > * { min-width: 0; max-width: 100%; }
+.settings__row select { width: auto; }
+
+.welcome__field select {
+  font: inherit; font-size: 1rem; color: var(--ink); min-height: 3rem; width: 100%;
+  background: var(--paper-raised); border: 1px solid var(--hairline); border-radius: 10px; padding: 0.65rem 0.85rem;
+}
+.welcome__choices { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.welcome__choices legend { padding: 0; margin-bottom: 0.6rem; font-size: 0.92rem; color: var(--ink); }
+.welcome__choices label {
+  display: flex; gap: 0.75rem; align-items: flex-start; cursor: pointer;
+  border: 1px solid var(--hairline); border-radius: 12px; padding: 0.85rem 0.95rem;
+  font-size: 0.92rem; line-height: 1.5; color: var(--ink-soft);
+}
+.welcome__choices label.is-picked { border-color: var(--ink); background: var(--paper-raised); }
+.welcome__choices input { margin-top: 0.25rem; accent-color: var(--accent); flex: none; }
+.welcome__choices strong { color: var(--ink); font-weight: 600; }
+
+.welcome__choices em { display: block; font-style: normal; margin-top: 0.2rem; font-size: 0.88rem; line-height: 1.5; color: var(--ink-faint); }
+.welcome__choices .choice__line { color: var(--ink-soft); }
+.welcome__choices .choice__figures { display: block; margin-top: 0.35rem; font-size: 0.88rem; color: var(--accent); }
+.welcome__choices .choice__source { display: inline-block; margin-top: 0.35rem; font-size: 0.82rem; color: var(--ink-faint); text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 0.2em; }
+.welcome__choices .choice__source:hover { color: var(--ink); }
+.welcome__fine--plain { margin: 0; font-size: 0.84rem; line-height: 1.55; color: var(--ink-faint); }
+
+/* ── App bar: the way home, and the way in ──────────────────────────────── */
+
+.appbar {
+  position: sticky; top: 0; z-index: 20;
+  width: 100%; max-width: 44rem; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.8rem 1.5rem 0.6rem;
+  background: var(--paper);
+}
+.appbar button { font: inherit; cursor: pointer; }
+.appbar__home {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  background: none; border: none; padding: 0.2rem 0.3rem 0.2rem 0; border-radius: 8px;
+  font-family: var(--serif); font-size: 1.12rem; color: var(--ink);
+}
+.appbar__home:hover { color: var(--accent); }
+.appbar__signin {
+  background: none; border: 1px solid var(--hairline); border-radius: 999px;
+  padding: 0.4rem 1rem; font-size: 0.9rem; color: var(--ink-soft);
+}
+.appbar__signin:hover { border-color: var(--pencil); color: var(--ink); }
+.appbar__account {
+  width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  background: var(--paper-raised); border: 1px solid var(--hairline); color: var(--ink);
+  font-size: 0.95rem; font-weight: 600;
+}
+.appbar__account:hover { border-color: var(--pencil); }
+@media print { .appbar { display: none; } }
+
+/* ── Setup: support notices ── */
+.setup__notice { border: 1px solid var(--hairline); border-left: 3px solid var(--accent); background: var(--paper-raised); padding: 0.9rem 1rem; border-radius: 4px; }
+.setup__notice p { margin: 0 0 0.6rem; line-height: 1.5; }
+.setup__notice p:last-child { margin-bottom: 0; }
+.setup__notice a { color: inherit; text-decoration: underline; }

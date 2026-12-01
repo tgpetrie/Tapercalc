@@ -32,6 +32,50 @@ function arrivalWord(future) {
     : future.arrivalISO ? `around ${seasonOf(future.arrivalISO)}` : '—';
 }
 
+/**
+ * The route shapes, each drawn as the same descent: same start, same end,
+ * same number of days. Only the shape of the steps changes between cards,
+ * so the drawings can be told apart at a glance. The dashed line is a
+ * straight run from start to end, for comparison.
+ */
+const SHAPE_STEPS = { linear: 6, percent: 6, gentle: 9 };
+
+function stairs(shape) {
+  const steps = SHAPE_STEPS[shape];
+  const W = 96, H = 60, padX = 6, padY = 8;
+  const top = 1, bottom = 0.03;
+  const val = (i) => (shape === 'linear'
+    ? top - (i * (top - bottom)) / steps
+    : top * Math.pow(bottom / top, i / steps));
+  const x = (i) => padX + (i * (W - 2 * padX)) / steps;
+  const y = (v) => padY + (1 - v) * (H - 2 * padY);
+  let d = `M ${x(0)} ${y(val(0))}`;
+  for (let i = 1; i <= steps; i++) d += ` H ${x(i)} V ${y(val(i))}`;
+  return { d, W, H, start: [x(0), y(val(0))], end: [x(steps), y(val(steps))] };
+}
+
+function MethodArt({ shape }) {
+  const a = stairs(shape);
+  return (
+    <svg className="method__art" viewBox={`0 0 ${a.W} ${a.H}`} aria-hidden="true">
+      <line className="method__base" x1="4" y1={a.H - 6} x2={a.W - 4} y2={a.H - 6} />
+      {shape !== 'linear' && (
+        <line className="method__ref" x1={a.start[0]} y1={a.start[1]} x2={a.end[0]} y2={a.end[1]} />
+      )}
+      <path className="method__line" d={a.d} />
+      <circle className="method__dot" cx={a.start[0]} cy={a.start[1]} r="2.6" />
+    </svg>
+  );
+}
+
+const METHODS = ['percent', 'linear', 'gentle'];
+
+/** The real first step for this shape, from the dose you are on today. */
+function methodFigure(state, draft, shape) {
+  if (shape === 'linear') return `${fmtDose(draft.amount)} every time`;
+  return `first cut ${fmtDose(firstCutOf(state, { ...draft, shape }))}, then smaller`;
+}
+
 /** A labeled row on the table: a fact of the route, quietly editable. */
 function Fact({ label, children }) {
   return (
@@ -58,6 +102,8 @@ function CurrentRoute({ state, actions }) {
     nextLine = `Paused since ${prettyDate(state.pausedSince)}. The road ahead waits — your days still count.`;
   } else if (hold) {
     nextLine = `Resting until ${prettyDate(hold.endsOn)} — part of the route.`;
+  } else if (state.routePlanned === false) {
+    nextLine = 'No changes planned — you are keeping a record. Draw a draft below whenever you want to talk one over with your prescriber.';
   } else if (next) {
     nextLine = `Next step: ${fmtDose(next.dose)} on ${prettyDate(next.date)}.`;
   } else {
@@ -71,12 +117,14 @@ function CurrentRoute({ state, actions }) {
         <div className="route-card__dose">{fmtDose(dose)} today</div>
         <div className="route-card__meta">
           {state.medication} · set out at {fmtDose(origin?.dose)} on {prettyDate(state.startDate)}
-          {strat.targetDose > 0 ? ` · headed for ${fmtDose(strat.targetDose)}` : ' · headed for zero'}
+          {state.routePlanned === false ? '' : strat.targetDose > 0 ? ` · headed for ${fmtDose(strat.targetDose)}` : ' · headed for zero'}
           {parts.length > 1 && ` · taken ${parts.map(p => `${fmtDose(p.mg)} ${p.label}`).join(', ')}`}
         </div>
-        <p className="route-card__shape">
-          {shapeSentence(strat)} {paceSentence(state, strat)} {restSentence(strat)}
-        </p>
+        {state.routePlanned !== false && (
+          <p className="route-card__shape">
+            {shapeSentence(strat)} {paceSentence(state, strat)} {restSentence(strat)}
+          </p>
+        )}
         <p className="route-card__next">
           {nextLine}
           {!state.pausedSince && future.arrivalISO && ` Arrival ${arrivalWord(future)}, at this pace.`}
@@ -84,7 +132,7 @@ function CurrentRoute({ state, actions }) {
         </p>
         <p className="route-card__keep">Past days are preserved. Changes only redraw the road ahead.</p>
         <div className="route-card__tools">
-          {state.pausedSince ? (
+          {state.routePlanned === false ? null : state.pausedSince ? (
             <button className="margin-link" onClick={actions.resumeRoute}>
               resume the route — the pencil redraws from today
             </button>
@@ -331,7 +379,7 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
 
         {/* the shape of the descent */}
         <div className="method-row" role="group" aria-label="Route shape">
-          {Object.entries(ROUTE_SHAPES).map(([shape, details]) => (
+          {METHODS.map(shape => (
             <button
               key={shape}
               type="button"
@@ -339,8 +387,12 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
               aria-pressed={draft.shape === shape}
               onClick={() => setDraft({ ...draft, shape })}
             >
-              {details.title}
-              <span className="method__hint">{details.term}</span>
+              <MethodArt shape={shape} />
+              <span className="method__body">
+                <span className="method__name">{ROUTE_SHAPES[shape].title}</span>
+                <span className="method__hint">{ROUTE_SHAPES[shape].term}</span>
+                <span className="method__figure">{methodFigure(state, draft, shape)}</span>
+              </span>
             </button>
           ))}
         </div>

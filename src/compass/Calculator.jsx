@@ -231,7 +231,7 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
         </div>
         <div className="calculator-header__actions">
           <button className="door" type="button" onClick={onOpenSupport}>Taper support</button>
-          <button className="door" type="button" onClick={onOpenRoute}>My route</button>
+          {onOpenRoute && <button className="door" type="button" onClick={onOpenRoute}>My route</button>}
         </div>
       </header>
       <p className="calculator-notice" id="calculator-notice">

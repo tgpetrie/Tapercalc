@@ -1,3 +1,4 @@
+import WeatherIcon from './WeatherIcon.jsx';
 import React, { useRef, useState } from 'react';
 import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
@@ -16,8 +17,10 @@ function composeSentence(state) {
   const hold = activeHold(state);
   const next = nextChange(state);
 
+  const firstDay = dayNumber(state) === 1;
   const doseLine =
-    hour < 12 ? `${fmtDose(dose)} this morning.` : `${fmtDose(dose)}, same as yesterday.`;
+    firstDay ? `${fmtDose(dose)} today.`
+    : hour < 12 ? `${fmtDose(dose)} this morning.` : `${fmtDose(dose)}, same as yesterday.`;
 
   let phaseLine = '';
   if (state.pausedSince) {
@@ -30,6 +33,8 @@ function composeSentence(state) {
       inDays <= 0 ? `Today is a step day — down to ${fmtDose(next.dose)}.`
       : inDays <= 3 ? `A step down is coming ${weekdayName(next.date)}.`
       : `Steady until ${prettyDate(next.date)}, then ${fmtDose(next.dose)}.`;
+  } else if (state.routePlanned === false) {
+    phaseLine = 'Keeping a record. No changes are planned.';
   } else {
     phaseLine = 'Steady. Nothing changes today.';
   }
@@ -85,6 +90,15 @@ function Daymark({ marked, onMark }) {
         )}
       </button>
       {!marked && <div className="daymark__hint">hold to mark the day</div>}
+      {!marked && (
+        <button
+          type="button"
+          className="margin-link daymark__alt"
+          onClick={() => { setSealed(true); onMark(); }}
+        >
+          or mark today with one tap
+        </button>
+      )}
     </div>
   );
 }
@@ -140,7 +154,8 @@ export default function Today({ state, actions }) {
                   className={`weather-word ${entry.weather === w ? 'is-chosen' : ''}`}
                   onClick={() => actions.setWeather(entry.weather === w ? null : w)}
                 >
-                  {w}
+                  <WeatherIcon kind={w} size={36} />
+                  <span>{w}</span>
                 </button>
               ))}
             </div>
@@ -194,6 +209,10 @@ export default function Today({ state, actions }) {
         )}
 
         <div className="support-line">
+          <button className="margin-link" onClick={actions.openHardDay}>
+            Having a hard day?
+          </button>
+          <span aria-hidden="true"> · </span>
           <button className="margin-link" onClick={actions.openSupport}>
             Need support? →
           </button>

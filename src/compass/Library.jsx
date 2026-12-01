@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { STARTER_RESOURCES } from '../data/resources.js';
+import WeatherIcon from './WeatherIcon.jsx';
+import Summary from './Summary.jsx';
+import { STARTER_RESOURCES, RESOURCE_CATEGORIES, filterResources } from '../data/resources.js';
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 
 /**
@@ -100,7 +102,12 @@ function Journal({ state, onBack }) {
             <div className="journal__date">
               {prettyDate(e.iso)}
               <span className="journal__daynum"> · day {dayNumber(state, e.iso)}</span>
-              {e.weather && <span className={`journal__weather is-${e.weather}`}>{e.weather}</span>}
+              {e.weather && (
+                <span className={`journal__weather is-${e.weather}`}>
+                  <WeatherIcon kind={e.weather} size={22} />
+                  {e.weather}
+                </span>
+              )}
             </div>
             {e.note && <div className="journal__note">“{e.note}”</div>}
           </li>
@@ -115,7 +122,38 @@ function Journal({ state, onBack }) {
   );
 }
 
-function Section({ section, onBack, onNavigate }) {
+function AllResources({ onBack }) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('All');
+  const list = filterResources(STARTER_RESOURCES, query, category);
+  return (
+    <div className="reading">
+      <button className="back-link" onClick={onBack}>← the shelf</button>
+      <h2>All resources</h2>
+      <p>
+        Educational and supportive; they don’t replace medical care or emergency services.
+        If you are in crisis, call or text 988 (US).
+      </p>
+      <div className="resource-filter">
+        <input type="search" value={query} placeholder="Search" aria-label="Search resources"
+          onChange={(e) => setQuery(e.target.value)} />
+        <select value={category} aria-label="Filter by category" onChange={(e) => setCategory(e.target.value)}>
+          <option value="All">All categories</option>
+          {RESOURCE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+      {list.length === 0 && <p className="resource__desc">Nothing matches that. Try fewer words.</p>}
+      {list.map(r => (
+        <div className="resource" key={r.id}>
+          <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>
+          <div className="resource__desc">{r.category} · {r.description}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
   const resources = STARTER_RESOURCES.filter(r => section.categories.includes(r.category));
   const isTaperSupport = section.id === 'taper-support';
   const headingRef = useRef(null);
@@ -135,12 +173,17 @@ function Section({ section, onBack, onNavigate }) {
               <li key={step.tab}>
                 <h3>{step.title}</h3>
                 <p>{step.description}</p>
-                <button type="button" className="door" onClick={() => onNavigate(step.tab)}>{step.label}</button>
+                {(hasRecord || step.tab === 'plan') && (
+                  <button type="button" className="door" onClick={() => onNavigate(step.tab)}>{step.label}</button>
+                )}
               </li>
             ))}
           </ul>
           <h3 className="taper-support-resources">Videos and peer support</h3>
         </>
+      )}
+      {section.id === 'prescriber' && hasRecord && (
+        <button className="door" onClick={() => onOpenSection('summary')}>make a one-page summary</button>
       )}
       {resources.map(r => (
         <div className="resource" key={r.id}>
@@ -155,23 +198,40 @@ function Section({ section, onBack, onNavigate }) {
 
 export default function Library({ state, openSection, onOpenSection, onNavigate }) {
   const section = SECTIONS.find(s => s.id === openSection);
-  const noteCount = journalEntries(state).filter(e => e.note).length;
+  const noteCount = state ? journalEntries(state).filter(e => e.note).length : 0;
   return (
     <div className="page library">
-      {openSection === 'journal' ? (
+      {openSection === 'journal' && state ? (
         <Journal state={state} onBack={() => onOpenSection(null)} />
+      ) : openSection === 'summary' && state ? (
+        <Summary state={state} onBack={() => onOpenSection(null)} />
+      ) : openSection === 'all' ? (
+        <AllResources onBack={() => onOpenSection(null)} />
       ) : section ? (
-        <Section section={section} onBack={() => onOpenSection(null)} onNavigate={onNavigate} />
+        <Section section={section} onBack={() => onOpenSection(null)} onOpenSection={onOpenSection}
+          onNavigate={onNavigate} hasRecord={Boolean(state)} />
       ) : (
         <>
           <h1>Library</h1>
           <ul className="shelf">
-            <li>
+            {state && <li>
               <button onClick={() => onOpenSection('journal')}>
                 Journal
                 <span className="shelf__hint">
                   your days, weather, and notes{noteCount > 0 ? ` — ${noteCount} ${noteCount === 1 ? 'note' : 'notes'} so far` : ''}
                 </span>
+              </button>
+            </li>}
+            {state && <li>
+              <button onClick={() => onOpenSection('summary')}>
+                One-page summary
+                <span className="shelf__hint">your record on a single page, to print or bring to an appointment</span>
+              </button>
+            </li>}
+            <li>
+              <button onClick={() => onOpenSection('all')}>
+                All resources
+                <span className="shelf__hint">search everything in the library — {STARTER_RESOURCES.length} so far</span>
               </button>
             </li>
             {SECTIONS.map(s => (
