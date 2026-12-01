@@ -8,6 +8,7 @@ import Today from './Today.jsx';
 import Celebration from './Celebration.jsx';
 import Path from './Path.jsx';
 import MapTable from './MapTable.jsx';
+import Calculator from './Calculator.jsx';
 import Library from './Library.jsx';
 import Settings from './Settings.jsx';
 import './compass.css';
@@ -35,10 +36,24 @@ function TodaySliver() {
 
 export default function CompassApp() {
   const [state, setState] = useState(loadState);
-  const [tab, setTab] = useState('today');
+  const [tab, setTab] = useState(() => window.location.hash === '#calculator' ? 'plan' : 'today');
+  const [planView, setPlanView] = useState('calculator');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [librarySection, setLibrarySection] = useState(null);
   const [celebrating, setCelebrating] = useState(null);
+  const showCalculator = tab === 'plan' && planView === 'calculator' && !settingsOpen;
+
+  function navigate(id) {
+    setTab(id);
+    if (id === 'plan') setPlanView('calculator');
+    if (id !== 'library') setLibrarySection(null);
+  }
+
+  function openLibrarySection(section) {
+    setSettingsOpen(false);
+    setLibrarySection(section);
+    setTab('library');
+  }
 
   useEffect(() => { saveState(state); }, [state]);
 
@@ -72,11 +87,7 @@ export default function CompassApp() {
     resumeRoute: () => setState(s => resumeRoute(s)),
     setReminderHour: (h) => setState(s => ({ ...s, reminderHour: h })),
     setTheme: (t) => setState(s => ({ ...s, theme: t })),
-    openSupport: () => {
-      setSettingsOpen(false);
-      setLibrarySection('support');
-      setTab('library');
-    },
+    openSupport: () => openLibrarySection('support'),
   };
 
   let surface;
@@ -90,16 +101,21 @@ export default function CompassApp() {
       </>
     );
   } else if (tab === 'path') {
-    surface = <Path state={state} onOpenPlanning={() => setTab('plan')} />;
+    surface = <Path state={state} onOpenPlanning={() => { setPlanView('route'); setTab('plan'); }} />;
   } else if (tab === 'plan') {
-    surface = <MapTable state={state} actions={actions} />;
+    surface = !showCalculator
+      ? <MapTable state={state} actions={actions} onOpenCalculator={() => setPlanView('calculator')} />
+      : null;
   } else {
-    surface = <Library state={state} openSection={librarySection} onOpenSection={setLibrarySection} />;
+    surface = <Library state={state} openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={navigate} />;
   }
 
   return (
     <div className="compass">
       {surface}
+      <div hidden={!showCalculator}>
+        <Calculator onOpenRoute={() => setPlanView('route')} onOpenSupport={() => openLibrarySection('taper-support')} />
+      </div>
 
       {celebrating && (
         <Celebration
@@ -115,7 +131,7 @@ export default function CompassApp() {
             <button
               key={id}
               className={tab === id ? 'is-active' : ''}
-              onClick={() => { setTab(id); if (id !== 'library') setLibrarySection(null); }}
+              onClick={() => navigate(id)}
             >
               {label}
             </button>

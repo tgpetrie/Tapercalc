@@ -933,6 +933,7 @@ body {
 }
 
 .draft-card__name { font-family: var(--serif); font-size: 1.08rem; margin-bottom: 0.4rem; }
+.draft-card__term { font-size: 0.78rem; color: var(--ink-soft); margin: 0 0 0.35rem; }
 .draft-card__pace { font-size: 0.9rem; color: var(--ink); margin: 0.2rem 0; line-height: 1.5; }
 .draft-card__why { font-size: 0.82rem; color: var(--ink-soft); line-height: 1.55; flex: 1; }
 .draft-card__arrival { font-size: 0.82rem; color: var(--ink-faint); margin: 0.4rem 0 0.9rem; }
@@ -1009,6 +1010,37 @@ body {
 .reading h2 { font-weight: 500; font-size: 1.25rem; margin: 0 0 1.2rem; }
 .reading p { margin: 0 0 1rem; color: var(--ink); }
 
+.taper-support-steps {
+  list-style: none;
+  padding: 0;
+  margin: 1.35rem 0 2rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.taper-support-steps li {
+  background: var(--paper-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 0.75rem;
+  padding: 0.8rem 1rem;
+}
+
+.taper-support-steps h3,
+.taper-support-resources {
+  margin: 0 0 0.25rem;
+  font-weight: 550;
+  font-size: 1.06rem;
+}
+
+.reading .taper-support-steps p {
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  margin: 0 0 0.5rem;
+}
+
+.taper-support-steps .door { min-height: 2.5rem; }
+
 .reading .resource {
   margin: 1.4rem 0;
   padding-left: 1rem;
@@ -1022,6 +1054,13 @@ body {
 }
 
 .reading .resource a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+.reading .resource__source {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-top: 0.25rem;
+}
 
 .reading .resource .resource__desc {
   font-family: var(--sans);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { STARTER_RESOURCES } from '../data/resources.js';
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 
@@ -10,23 +10,24 @@ import { journalEntries, prettyDate, dayNumber } from './model.js';
 
 const SECTIONS = [
   {
+    id: 'taper-support',
+    title: 'Taper support',
+    hint: 'tools to use on your own or with a taper coach',
+    intro: 'Explore changes, keep track of what you notice, and prepare questions in one place. Work at your own pace or bring your notes to a taper coach. Review medication changes with your prescriber.',
+    categories: ['Taper Support Videos', 'Support Communities'],
+  },
+  {
     id: 'descent',
     title: 'Understanding the descent',
-    hint: 'why tapers slow down as they go, and what a good route looks like',
-    intro: `Most long-term tapers get harder near the bottom, not easier. That isn't a
-      personal failing — it's arithmetic. Receptor occupancy doesn't fall in a straight
-      line with dose, which is why many people do best with steps that shrink as the
-      dose shrinks. Compass draws its pencil this way by default.`,
+    hint: 'published guidance and ways to describe a taper',
+    intro: 'A linear taper takes off the same amount each time. A proportional taper takes a share of the latest dose, which makes each reduction smaller as the dose falls. The sources below explain how these patterns relate to hyperbolic tapering and how to discuss them with a prescriber.',
     categories: ['Medication / Taper Education'],
   },
   {
     id: 'waves',
     title: 'When it gets hard',
-    hint: 'waves, windows, and what a rough stretch does and does not mean',
-    intro: `Difficult stretches often arrive in waves, and pass the same way. A stormy
-      week is information, not a verdict — it usually argues for holding, not for
-      abandoning the route. The ink on your Path is proof of every wave you have
-      already outlasted.`,
+    hint: 'space for difficult days and changing symptoms',
+    intro: 'If a day is difficult, you can use Today to note what changed, when it started, and what helped. Bring new or worsening symptoms to your care team so you can decide together how to respond.',
     categories: ['Daily Coping Tools'],
   },
   {
@@ -43,9 +44,7 @@ const SECTIONS = [
     id: 'support',
     title: 'Finding support',
     hint: 'people to talk to — today if needed',
-    intro: `Nobody navigates this well alone. If today is heavy, start at the top of
-      this list; those lines are answered around the clock. The rest are communities
-      and professionals who understand tapering specifically.`,
+    intro: 'Find peer communities, help connecting with a professional, and urgent support. Choose the kind of help that fits today.',
     categories: ['Urgent / Crisis Support', 'Finding Professional Support', 'Support Communities'],
   },
   {
@@ -63,6 +62,27 @@ const SECTIONS = [
 ];
 
 const PAGE = 30;
+
+const TAPER_SUPPORT_STEPS = [
+  {
+    tab: 'plan',
+    title: 'Explore a change',
+    description: 'See how different reduction amounts or intervals change a hypothetical projection.',
+    label: 'Open calculator',
+  },
+  {
+    tab: 'today',
+    title: 'Check in with yourself',
+    description: 'Write what you noticed today, what helped, and anything you want to ask about later.',
+    label: 'Open Today',
+  },
+  {
+    tab: 'path',
+    title: 'Get ready for a conversation',
+    description: 'Review the route you recorded. Bring questions about what changed, how you felt, and when to check in again.',
+    label: 'Open Path',
+  },
+];
 
 function Journal({ state, onBack }) {
   const entries = journalEntries(state);
@@ -95,16 +115,37 @@ function Journal({ state, onBack }) {
   );
 }
 
-function Section({ section, onBack }) {
+function Section({ section, onBack, onNavigate }) {
   const resources = STARTER_RESOURCES.filter(r => section.categories.includes(r.category));
+  const isTaperSupport = section.id === 'taper-support';
+  const headingRef = useRef(null);
+  useEffect(() => {
+    if (isTaperSupport) headingRef.current?.focus();
+  }, [isTaperSupport]);
+
   return (
     <div className="reading">
       <button className="back-link" onClick={onBack}>← the shelf</button>
-      <h2>{section.title}</h2>
+      <h2 ref={headingRef} tabIndex={isTaperSupport ? -1 : undefined}>{section.title}</h2>
       <p>{section.intro}</p>
+      {isTaperSupport && (
+        <>
+          <ul className="taper-support-steps">
+            {TAPER_SUPPORT_STEPS.map(step => (
+              <li key={step.tab}>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+                <button type="button" className="door" onClick={() => onNavigate(step.tab)}>{step.label}</button>
+              </li>
+            ))}
+          </ul>
+          <h3 className="taper-support-resources">Videos and peer support</h3>
+        </>
+      )}
       {resources.map(r => (
         <div className="resource" key={r.id}>
           <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>
+          {r.sourceType && <div className="resource__source">{r.sourceType} · {r.sourceName}</div>}
           <div className="resource__desc">{r.description}</div>
         </div>
       ))}
@@ -112,7 +153,7 @@ function Section({ section, onBack }) {
   );
 }
 
-export default function Library({ state, openSection, onOpenSection }) {
+export default function Library({ state, openSection, onOpenSection, onNavigate }) {
   const section = SECTIONS.find(s => s.id === openSection);
   const noteCount = journalEntries(state).filter(e => e.note).length;
   return (
@@ -120,7 +161,7 @@ export default function Library({ state, openSection, onOpenSection }) {
       {openSection === 'journal' ? (
         <Journal state={state} onBack={() => onOpenSection(null)} />
       ) : section ? (
-        <Section section={section} onBack={() => onOpenSection(null)} />
+        <Section section={section} onBack={() => onOpenSection(null)} onNavigate={onNavigate} />
       ) : (
         <>
           <h1>Library</h1>

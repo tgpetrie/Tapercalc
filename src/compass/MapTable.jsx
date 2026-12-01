@@ -3,7 +3,7 @@ import {
   projectFuture, seasonOf, fmtDose, currentDose, prettyDate,
   paceSentence, firstCutOf, doseParts, todayISO, nextChange, activeHold,
 } from './model.js';
-import { normalizeStrategy, GENTLE_PACES, restSentence, shapeSentence } from './route.js';
+import { normalizeStrategy, GENTLE_PACES, restSentence, ROUTE_SHAPES, shapeSentence } from './route.js';
 import RouteHelper from './RouteHelper.jsx';
 
 /**
@@ -166,6 +166,7 @@ function RouteOptions({ state, onLoad, onOpenHelper }) {
           return (
             <div className="draft-card" key={opt.id}>
               <div className="draft-card__name">{opt.label}</div>
+              <p className="draft-card__term">{ROUTE_SHAPES[opt.strategy.shape].term}</p>
               <p className="draft-card__pace">{paceSentence(state, opt.strategy)}</p>
               {rest && <p className="draft-card__pace">{rest}</p>}
               <p className="draft-card__why">{shapeSentence(opt.strategy)}</p>
@@ -189,7 +190,7 @@ function RouteOptions({ state, onLoad, onOpenHelper }) {
   );
 }
 
-export default function MapTable({ state, actions }) {
+export default function MapTable({ state, actions, onOpenCalculator }) {
   const [draft, setDraft] = useState(() => normalizeStrategy(state.strategy));
   const [confirming, setConfirming] = useState(false);
   const [helperOpen, setHelperOpen] = useState(false);
@@ -248,6 +249,9 @@ export default function MapTable({ state, actions }) {
             This is a route draft, not medical advice. Review changes with your
             prescriber or care team.
           </p>
+          <button className="door maptable-calculator-link" type="button" onClick={onOpenCalculator}>
+            Taper calculator
+          </button>
         </div>
       </div>
 
@@ -326,29 +330,21 @@ export default function MapTable({ state, actions }) {
         </div>
 
         {/* the shape of the descent */}
-        <div className="method-row" role="radiogroup" aria-label="Route shape">
-          <button
-            className={`method ${draft.shape === 'percent' ? 'is-chosen' : ''}`}
-            onClick={() => setDraft({ ...draft, shape: 'percent' })}
-          >
-            a share of the current dose
-            <span className="method__hint">cuts shrink as you descend</span>
-          </button>
-          <button
-            className={`method ${draft.shape === 'linear' ? 'is-chosen' : ''}`}
-            onClick={() => setDraft({ ...draft, shape: 'linear' })}
-          >
-            the same amount each time
-            <span className="method__hint">a fixed step, a fixed rhythm</span>
-          </button>
-          <button
-            className={`method ${draft.shape === 'gentle' ? 'is-chosen' : ''}`}
-            onClick={() => setDraft({ ...draft, shape: 'gentle' })}
-          >
-            a gentle curve
-            <span className="method__hint">the lower it gets, the smaller the steps</span>
-          </button>
+        <div className="method-row" role="group" aria-label="Route shape">
+          {Object.entries(ROUTE_SHAPES).map(([shape, details]) => (
+            <button
+              key={shape}
+              type="button"
+              className={`method ${draft.shape === shape ? 'is-chosen' : ''}`}
+              aria-pressed={draft.shape === shape}
+              onClick={() => setDraft({ ...draft, shape })}
+            >
+              {details.title}
+              <span className="method__hint">{details.term}</span>
+            </button>
+          ))}
         </div>
+        <p className="plan-section__note">{shapeSentence(draft)}</p>
 
         {draft.shape === 'percent' && (
           <div className="dial">

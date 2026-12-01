@@ -66,10 +66,25 @@
  * and to review with a prescriber or care team. It is never advice.
  */
 
-const MS_DAY = 24 * 60 * 60 * 1000;
 const HORIZON_DAYS = 1460; // four years — beyond this, honesty says "beyond the horizon"
 
-const round2 = (n) => Math.round(n * 100) / 100;
+export const ROUTE_SHAPES = {
+  linear: {
+    title: 'Fixed amount',
+    term: 'Linear',
+    description: 'The same amount comes off each time.',
+  },
+  percent: {
+    title: 'Percent of current dose',
+    term: 'Proportional',
+    description: 'Use the same percentage of the latest dose, so the amount gets smaller as the dose falls.',
+  },
+  gentle: {
+    title: 'Gentle curve',
+    term: 'Hyperbolic-style',
+    description: 'Use a percentage of the latest dose with a minimum cut until the final step.',
+  },
+};
 
 function shiftISO(iso, n) {
   const [y, m, d] = iso.split('-').map(Number);
@@ -120,8 +135,7 @@ function nextCut(dose, strat, floor) {
   } else {
     cut = dose * ((strat.percent || 0) / 100);
   }
-  // the last step lands exactly on the target, never below it
-  return round2(Math.min(cut, dose - floor));
+  return Math.min(cut, dose - floor);
 }
 
 /**
@@ -132,44 +146,61 @@ function nextCut(dose, strat, floor) {
  * Returns { steps: [{date, dose}], arrivalISO, reductions, horizonExceeded }
  * where `reductions` counts cuts (a micro-sliced cut is still one cut).
  */
-export function projectRoute(fromDose, strategy, startISO, floorOverride = null) {
+export function projectRoute(fromDose, strategy, startISO, floorOverride = null, { decimals = 2 } = {}) {
   const strat = normalizeStrategy(strategy);
   const floor = floorOverride ?? Math.max(strat.targetDose || 0, 0);
+  const intervalDays = strat.intervalDays;
+  if (!Number.isFinite(intervalDays) || intervalDays < 1) {
+    return { steps: [], arrivalISO: null, reductions: 0, horizonExceeded: false, limitedByPrecision: false };
+  }
+  const scale = 10 ** decimals;
+  const roundDose = value => Math.round(value * scale) / scale;
+  const sliceCount = strat.distribution === 'micro' ? Math.max(1, Math.round(intervalDays / 7)) : 1;
 
   const steps = [];
   let dose = fromDose;
-  let day = strat.initialHoldDays || 0; // hold-first: the line runs flat before it bends
+  let day = strat.initialHoldDays || 0;
   let cuts = 0;
   let arrivalISO = null;
+  let limitedByPrecision = false;
+  let horizonExceeded = false;
 
-  while (dose > floor + 1e-9 && day <= HORIZON_DAYS) {
+  while (dose > floor) {
+    if (day + Math.round(intervalDays / sliceCount) > HORIZON_DAYS) {
+      horizonExceeded = true;
+      break;
+    }
     const cut = nextCut(dose, strat, floor);
-    if (cut <= 0) break;
-
-    if (strat.distribution === 'micro') {
-      // a microtaper: the same cut, spread into weekly slices — the pace
-      // is unchanged, the stairs become a ramp
-      const slices = Math.max(1, Math.round(strat.intervalDays / 7));
-      const per = cut / slices;
-      for (let i = 0; i < slices; i++) {
-        day += strat.intervalDays / slices;
-        dose = round2(Math.max(dose - per, floor));
-        steps.push({ date: shiftISO(startISO, Math.round(day)), dose });
-        if (dose <= floor + 1e-9) break;
-      }
-    } else {
-      day += strat.intervalDays;
-      dose = round2(Math.max(dose - cut, floor));
-      steps.push({ date: shiftISO(startISO, day), dose });
+    const endDose = cut >= dose - floor ? floor : Math.max(floor, roundDose(dose - cut));
+    if (cut <= 0 || endDose >= dose) {
+      limitedByPrecision = true;
+      break;
     }
 
+    const startDose = dose;
+    const dropUnits = Math.round((startDose - endDose) * scale);
+    for (let slice = 1; slice <= sliceCount; slice++) {
+      const stepDay = day + Math.round(intervalDays * slice / sliceCount);
+      if (stepDay > HORIZON_DAYS) {
+        horizonExceeded = true;
+        break;
+      }
+      // Allocate the whole reduction across the interval, carrying fractional
+      // units forward so a small slice cannot lose part of the intended cut.
+      const drop = Math.floor(dropUnits * slice / sliceCount);
+      const nextDose = slice === sliceCount ? endDose : Math.max(endDose, roundDose(startDose - drop / scale));
+      if (nextDose >= dose) continue;
+      dose = nextDose;
+      steps.push({ date: shiftISO(startISO, stepDay), dose });
+    }
+
+    if (horizonExceeded) break;
+    day += intervalDays;
     cuts += 1;
-    if (dose <= floor + 1e-9) {
+    if (dose === floor) {
       arrivalISO = steps[steps.length - 1].date;
       break;
     }
-    // a planned rest point: after every Nth cut, the route deliberately
-    // stays level for a while — designed stabilization, drawn flat
     if (strat.restEvery > 0 && cuts % strat.restEvery === 0) {
       day += strat.restLengthDays || 28;
     }
@@ -179,7 +210,8 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null)
     steps,
     arrivalISO,
     reductions: cuts,
-    horizonExceeded: arrivalISO === null && steps.length > 0,
+    horizonExceeded,
+    limitedByPrecision,
   };
 }
 
@@ -199,7 +231,5 @@ export function restSentence(strategy) {
 /** One route shape, described the way Compass talks. */
 export function shapeSentence(strategy) {
   const s = normalizeStrategy(strategy);
-  if (s.shape === 'linear') return 'The same amount comes off each time.';
-  if (s.shape === 'gentle') return 'A gentle curve — the lower the dose gets, the smaller the steps become.';
-  return 'Each cut is a share of the current dose, so the cuts shrink as you descend.';
+  return (ROUTE_SHAPES[s.shape] || ROUTE_SHAPES.percent).description;
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { draftRoutes, projectFuture, seasonOf, paceSentence, fmtDose, currentDose } from './model.js';
-import { restSentence, shapeSentence } from './route.js';
+import { restSentence, ROUTE_SHAPES } from './route.js';
 
 /**
  * The Route Helper — say what you're trying to do, in your own words,
@@ -21,6 +21,7 @@ function DraftCard({ state, draft, onAdopt }) {
   return (
     <div className="draft-card">
       <div className="draft-card__name">{draft.label}</div>
+      <p className="draft-card__term">{ROUTE_SHAPES[draft.strategy.shape].term}</p>
       <p className="draft-card__pace">{paceSentence(state, draft.strategy)}</p>
       {rest && <p className="draft-card__pace">{rest}</p>}
       <p className="draft-card__why">{draft.why}</p>
