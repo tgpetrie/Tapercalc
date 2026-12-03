@@ -50,7 +50,7 @@ function captionFor(state, g, day) {
   };
 }
 
-export default function Path({ state, today, onOpenPlanning, onOpenSummary }) {
+export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOpenCalendar }) {
   const g = useMemo(() => buildGeometry(state, today), [state, today]);
   const [caption, setCaption] = useState(null);
   const [pick, setPick] = useState(g.todayDay);
@@ -89,6 +89,7 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary }) {
           : arrival && `${HORIZON_LABEL} · ${arrival}.`}
       </div>
       <div className="path__subheader">touch the line — it remembers</div>
+      <button className="margin-link path__calendar-link" type="button" onClick={onOpenCalendar}>Check-in calendar</button>
 
       <label className="path__pick">
         <span>Look at a day</span>

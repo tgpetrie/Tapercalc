@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addDays, addRestPoint, daysSinceRecordedReduction, freshState, scheduleCsv } from './model.js';
+import { changeCheckInTag, saveCheckInTag, toggleCheckInTag, updateCheckIn, urgentCheckInSymptoms } from './dailyCheckIn.js';
+import { summarizeCheckIns, timingBucket } from './patternStats.js';
+
+const CUT = '2026-11-03';
+const NOW = '2026-12-03T12:00:00Z';
+
+test('cut timing spans the cut day and scheduled and open-ended Rest Points', () => {
+  let state = freshState({ medication: 'Example', dose: 10, startDate: addDays(CUT, -10) });
+  state.events.push({ kind: 'step', date: CUT, dose: 9 });
+  state = addRestPoint(state, { lengthDays: 4 }, addDays(CUT, 3));
+  state = addRestPoint(state, { lengthDays: null }, addDays(CUT, 15));
+  assert.deepEqual([0, 2, 3, 7, 8, 14, 15].map(day => timingBucket(daysSinceRecordedReduction(state, addDays(CUT, day)))),
+    [0, 0, 1, 1, 2, 2, 3]);
+  assert.equal(timingBucket(daysSinceRecordedReduction(state, addDays(CUT, -1))), 3);
+  for (const day of [0, 2, 3, 4, 7, 8, 15]) {
+    state = toggleCheckInTag(state, addDays(CUT, day), 'symptom', 'panic', NOW);
+  }
+  state = updateCheckIn(state, addDays(CUT, 16), log => log, NOW);
+  const stats = summarizeCheckIns(state, 90, '2026-12-03');
+  assert.equal(stats.trackedDays, 8);
+  assert.deepEqual(stats.symptoms[0].timing, [2, 3, 1, 1]);
+  assert.equal(stats.symptoms[0].percent, 88);
+  assert.deepEqual(stats.phases, { cutting: { days: 4, symptomDays: 4 }, resting: { days: 4, symptomDays: 3 } });
+  assert.equal(summarizeCheckIns(state, 30, '2026-12-03').trackedDays, 7);
+});
+
+test('the urgent selection is available immediately, removable, and included in the daily CSV', () => {
+  let state = freshState({ medication: 'Example', dose: 10, startDate: CUT });
+  state = toggleCheckInTag(state, CUT, 'symptom', 'si', NOW);
+  assert.equal(urgentCheckInSymptoms(state, state.dailyLogs[CUT])[0].label, 'Suicidal thoughts (SI)');
+  assert.deepEqual(summarizeCheckIns(state, 90, '2026-12-03').urgent, [{ date: CUT, label: 'Suicidal thoughts (SI)' }]);
+  const csv = scheduleCsv(state);
+  assert.match(csv, /"logged_symptoms","prn_medications","daily_activities"/);
+  assert.match(csv, /"Daily check-in","","Suicidal thoughts \(SI\)"/);
+  state = toggleCheckInTag(state, CUT, 'symptom', 'si', NOW);
+  assert.equal(urgentCheckInSymptoms(state, state.dailyLogs[CUT]).length, 0);
+});
+
+test('archiving a used custom symptom keeps its history, while an unused custom tag can be deleted', () => {
+  let state = freshState({ medication: 'Example', dose: 10, startDate: CUT });
+  state = saveCheckInTag(state, { kind: 'symptom', id: 'custom', label: 'Ear pressure', colorHex: '#8A7E72' });
+  state = toggleCheckInTag(state, CUT, 'symptom', 'custom', NOW);
+  assert.equal(changeCheckInTag(state, 'symptom', 'custom', 'delete'), state);
+  state = changeCheckInTag(state, 'symptom', 'custom', 'archive');
+  assert.equal(state.symptomCatalog.find(tag => tag.id === 'custom').archived, true);
+  assert.equal(summarizeCheckIns(state, 0, '2026-12-03').symptoms[0].label, 'Ear pressure');
+  state = toggleCheckInTag(state, CUT, 'symptom', 'custom', NOW);
+  state = changeCheckInTag(state, 'symptom', 'custom', 'delete');
+  assert.ok(!state.symptomCatalog.some(tag => tag.id === 'custom'));
+});

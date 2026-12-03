@@ -5,6 +5,7 @@ import { FINAL_STEP_REVIEW, GENTLE_PACES, normalizeStrategy } from './route.js';
 import { FORMULATION_REVIEW, SLOTS, incrementMg, isLiquid, measureDose, tidy } from './measurement.js';
 import { symptomLabels } from './safetyData.js';
 import { ConcurrentMedicationList } from './ConcurrentMedications.jsx';
+import { RecentPatterns } from './PatternStats.jsx';
 import WeatherIcon from './WeatherIcon.jsx';
 
 /**
@@ -117,6 +118,7 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
         <p><strong>Rest Points</strong> {hold ? hold.isOpenEnded
           ? `Open-ended at ${fmtDose(hold.dose)} since ${fullDate(hold.date)} (${daysBetween(hold.date, iso)} days so far). Upcoming steps follow stabilization.`
           : `Scheduled Pause for ${daysBetween(hold.date, hold.endsOn)} days. Pause ends ${fullDate(hold.endsOn)}.` : 'No active Rest Point.'}</p>
+        <RecentPatterns state={state} today={iso} />
         <p><strong>Formulation</strong> {isLiquid(form) ? `${form.type} oral preparation · ${form.concentration} mg/mL · ${form.syringeSize} mL syringe`
           : form?.type === 'tablet' ? `${form.strength} mg tablets · ${form.scoring === 0.5 ? 'scored halves' : 'whole only'}` : 'Unspecified'}</p>
         <dl className="slot-grid">

@@ -1,9 +1,10 @@
-import { createCompassDb, TABLES } from './compassDb.js';
+import { CHECK_IN_TABLES, createCompassDb, LEGACY_TABLES, seedCheckInCatalogs, TABLES } from './compassDb.js';
 import { addDays, migrate, projectFuture } from '../compass/model.js';
 import { normalizeStrategy, projectRoute, strategyFromCalculator } from '../compass/route.js';
 import { formulationIssue } from '../compass/measurement.js';
+import { checkInCatalogs, INTENSITIES } from '../compass/dailyCheckIn.js';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const LOCAL_OWNER = 'guest';
 const id = () => globalThis.crypto.randomUUID();
 const encoded = (value, fallback) => JSON.stringify(value ?? fallback);
@@ -21,10 +22,21 @@ const stepList = value => Array.isArray(value) && value.every(step => object(ste
 const slotMap = value => value === null || (object(value) && Object.values(value).every(amount));
 const medicineList = value => value === undefined || Array.isArray(value) && value.every(entry =>
   object(entry) && text(entry.name) && typeof entry.purposeOrNotes === 'string' && typeof entry.isDependenceForming === 'boolean');
+const tagList = value => Array.isArray(value) && new Set(value).size === value.length && value.every(text);
+const prnList = value => Array.isArray(value) && value.every(entry =>
+  object(entry) && text(entry.catalogId) && text(entry.label) && (entry.doseNote === undefined || typeof entry.doseNote === 'string')) &&
+  new Set(value.map(entry => entry.catalogId)).size === value.length;
+const catalogTag = row => text(row.label) && typeof row.isCustom === 'boolean' &&
+  (row.archived === undefined || typeof row.archived === 'boolean');
 
 function cleanBackup(backup) {
-  if (!object(backup) || backup.schemaVersion !== SCHEMA_VERSION || TABLES.some(name => !Array.isArray(backup[name]))) {
-    throw new Error('Choose a Compass backup with schemaVersion 1.');
+  const supported = object(backup) && [1, SCHEMA_VERSION].includes(backup.schemaVersion);
+  const required = backup?.schemaVersion === 1 ? LEGACY_TABLES : TABLES;
+  if (!supported || required.some(name => !Array.isArray(backup[name]))) {
+    throw new Error('Choose a Compass backup with schemaVersion 1 or 2.');
+  }
+  if (backup.schemaVersion === 1) {
+    backup = { ...backup, ...seedCheckInCatalogs(backup.plans.map(row => row?.id)), dailyLogs: [] };
   }
   const knownPlans = new Set();
   const validators = {
@@ -53,18 +65,44 @@ function cleanBackup(backup) {
     clinicNotes: row => ['explorer', 'table', 'manual'].includes(row.source) && text(row.content) && text(row.createdAt),
     revisionHistory: row => ['route_edit', 'rest_point', 'route_restoration'].includes(row.eventType) &&
       text(row.summary) && text(row.timestamp),
+    symptomCatalog: row => catalogTag(row) && /^#[0-9a-f]{6}$/i.test(row.colorHex) && typeof row.isUrgent === 'boolean',
+    dailySupportCatalog: row => catalogTag(row) && ['prn_med', 'activity'].includes(row.type),
+    dailyLogs: row => row.id === row.date && date(row.date) &&
+      parsed(row.symptomIdsJson, tagList) && parsed(row.activityIdsJson, tagList) && parsed(row.prnMedEntriesJson, prnList) &&
+      (!row.intensity || INTENSITIES.includes(row.intensity)) && typeof row.note === 'string' && text(row.updatedAt),
   };
   for (const name of TABLES) {
     const identifiers = new Set();
     for (const row of backup[name]) {
-      if (!object(row) || !text(row.id) || identifiers.has(row.id) ||
+      const key = CHECK_IN_TABLES.includes(name) ? JSON.stringify([row?.planId, row?.id]) : row?.id;
+      if (!object(row) || !text(row.id) || identifiers.has(key) ||
         (name !== 'plans' && !knownPlans.has(row.planId)) || !validators[name](row)) {
         throw new Error(`This backup contains invalid ${name} records.`);
       }
-      identifiers.add(row.id);
+      identifiers.add(key);
     }
   }
+  const catalogKeys = rows => new Set(rows.map(row => JSON.stringify([row.planId, row.id])));
+  const symptomKeys = catalogKeys(backup.symptomCatalog);
+  const activityKeys = catalogKeys(backup.dailySupportCatalog.filter(tag => tag.type === 'activity'));
+  const prnKeys = catalogKeys(backup.dailySupportCatalog.filter(tag => tag.type === 'prn_med'));
+  for (const row of backup.dailyLogs) {
+    const belongs = set => id => set.has(JSON.stringify([row.planId, id]));
+    if (!JSON.parse(row.symptomIdsJson).every(belongs(symptomKeys)) ||
+      !JSON.parse(row.activityIdsJson).every(belongs(activityKeys)) ||
+      !JSON.parse(row.prnMedEntriesJson).every(entry => belongs(prnKeys)(entry.catalogId))) {
+      throw new Error('This backup contains check-ins with missing catalog entries.');
+    }
+  }
+  return backup;
 }
+
+function unpackLog({ date, symptomIdsJson, prnMedEntriesJson, activityIdsJson, intensity, note, updatedAt }) {
+  return { date, symptomIds: JSON.parse(symptomIdsJson), prnMedEntries: JSON.parse(prnMedEntriesJson),
+    activityIds: JSON.parse(activityIdsJson), intensity: intensity || '', note, updatedAt };
+}
+const orderedCatalog = rows => rows.length ? rows.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  .map(({ planId, order, ...tag }) => tag) : undefined;
 
 function makeRoute(planId, status, strategy, steps, timestamp) {
   const s = normalizeStrategy(strategy);
@@ -87,7 +125,7 @@ export function createRepository(db = createCompassDb()) {
       return db.transaction('r', tables, async () => {
         const plan = await db.plans.get(planId);
         if (!plan || plan.owner !== owner) return null;
-        const [rests, notes, revisions] = await Promise.all(['restPoints', 'clinicNotes', 'revisionHistory']
+        const [rests, notes, revisions, symptoms, supports, logs] = await Promise.all(['restPoints', 'clinicNotes', 'revisionHistory', ...CHECK_IN_TABLES]
           .map(name => db[name].where('planId').equals(planId).toArray()));
         const events = [...plan.snapshot.events, ...rests.map(rest => ({
           ...rest.event, kind: 'hold', date: rest.startDate, dose: rest.holdDoseMg,
@@ -95,6 +133,9 @@ export function createRepository(db = createCompassDb()) {
           isOpenEnded: rest.isOpenEnded, symptomTags: JSON.parse(rest.symptomTagsJson), note: rest.note,
         }))].sort((a, b) => a.date.localeCompare(b.date) || (a.index ?? 0) - (b.index ?? 0));
         return migrate({ ...plan.snapshot, events, profileLabel: plan.label,
+          symptomCatalog: orderedCatalog(symptoms),
+          dailySupportCatalog: orderedCatalog(supports),
+          dailyLogs: Object.fromEntries(logs.map(row => [row.date, unpackLog(row)])),
           concurrentMedications: plan.concurrentMedications ?? plan.snapshot.concurrentMedications,
           clinicNotes: notes.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
           revisionHistory: revisions.sort((a, b) => a.timestamp.localeCompare(b.timestamp)) });
@@ -104,7 +145,8 @@ export function createRepository(db = createCompassDb()) {
     async save(owner, planId, state) {
       const timestamp = new Date().toISOString();
       const form = state.strategy.formulation;
-      const { clinicNotes = [], revisionHistory = [], concurrentMedications = [], profileLabel, events, ...snapshot } = state;
+      const { clinicNotes = [], revisionHistory = [], concurrentMedications = [], profileLabel, events,
+        symptomCatalog, dailySupportCatalog, dailyLogs, ...snapshot } = { ...state, ...checkInCatalogs(state) };
       const ordered = events.map((event, index) => ({ ...event, index }));
       snapshot.events = ordered.filter(event => event.kind !== 'hold');
       const future = projectFuture(state);
@@ -143,6 +185,13 @@ export function createRepository(db = createCompassDb()) {
           db.restPoints.bulkPut(rests),
           db.clinicNotes.bulkPut(clinicNotes.map(note => ({ ...note, planId }))),
           db.revisionHistory.bulkPut(revisionHistory.map((entry, index) => ({ ...entry, planId, id: `${planId}:revision:${index}` }))),
+          db.symptomCatalog.bulkPut(symptomCatalog.map((tag, order) => ({ ...tag, planId, order }))),
+          db.dailySupportCatalog.bulkPut(dailySupportCatalog.map((tag, order) => ({ ...tag, planId, order }))),
+          db.dailyLogs.bulkPut(Object.values(dailyLogs).map(log => ({
+            id: log.date, planId, date: log.date, symptomIdsJson: encoded(log.symptomIds, []),
+            prnMedEntriesJson: encoded(log.prnMedEntries, []), activityIdsJson: encoded(log.activityIds, []),
+            intensity: log.intensity || null, note: log.note, updatedAt: log.updatedAt,
+          }))),
         ]);
       });
     },
@@ -164,13 +213,14 @@ export function createRepository(db = createCompassDb()) {
       });
     },
 
-    async importBackup(owner, backup) {
-      cleanBackup(backup);
+    async importBackup(owner, rawBackup) {
+      const backup = cleanBackup(rawBackup);
       const ids = new Map(backup.plans.map(plan => [plan.id, id()]));
       await db.transaction('rw', tables, async () => {
         await db.plans.bulkAdd(backup.plans.map(plan => ({ ...plan, id: ids.get(plan.id), owner })));
         await Promise.all(related.map(name => db[name].bulkAdd(backup[name].map(row =>
-          ({ ...row, planId: ids.get(row.planId), id: name === 'routes' ? `${ids.get(row.planId)}:${row.status}` : id() })))));
+          ({ ...row, planId: ids.get(row.planId), id: name === 'routes' ? `${ids.get(row.planId)}:${row.status}`
+            : CHECK_IN_TABLES.includes(name) ? row.id : id() })))));
       });
       return [...ids.values()];
     },

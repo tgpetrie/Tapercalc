@@ -14,6 +14,7 @@ import {
 import { FORMULATION_REVIEW, isLiquid, measureDose, slotAmounts } from './measurement.js';
 import { symptomLabels } from './safetyData.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
+import { checkInCatalogs, checkInLabels } from './dailyCheckIn.js';
 
 export const DISCUSSION_DRAFT = 'PATIENT/CAREGIVER DISCUSSION DRAFT — NOT A PRESCRIPTION OR CLINICAL ORDER';
 
@@ -182,6 +183,7 @@ export function migrate(state) {
   if (!s.celebrated) s.celebrated = [];
   if (!s.medication) s.medication = 'Medication';
   s.concurrentMedications = cleanConcurrentMedications(s.concurrentMedications);
+  Object.assign(s, checkInCatalogs(s));
   if (s.baselineRecorded === undefined) s.baselineRecorded = s.events[0]?.baselineRecorded !== false;
   if (s.pausedSince === undefined) s.pausedSince = null;
   // older records were all drawn routes; only a new record-only start is false
@@ -611,14 +613,19 @@ export function addRestPoint(state, values, iso = todayISO()) {
   };
 }
 
-export function daysSinceRecordedReduction(state, iso = todayISO()) {
+export function recordedReductionDates(state) {
   let lastDose = null;
-  let lastCut = null;
+  const cuts = new Set();
   for (const event of state.events) {
-    if (event.date > iso || event.kind === 'hold') continue;
-    if (lastDose != null && event.dose < lastDose) lastCut = event.date;
+    if (event.kind === 'hold') continue;
+    if (lastDose != null && event.dose < lastDose) cuts.add(event.date);
     lastDose = event.dose;
   }
+  return [...cuts];
+}
+
+export function daysSinceRecordedReduction(state, iso = todayISO()) {
+  const lastCut = recordedReductionDates(state).findLast(date => date <= iso);
   return lastCut ? daysBetween(lastCut, iso) : null;
 }
 
@@ -707,19 +714,29 @@ function csvCell(value) {
 export function scheduleCsv(state) {
   const header = [DISCUSSION_DRAFT, 'plan_status', 'drug_name', 'formulation_unit', 'math_mode',
     'step_date_or_relative', 'nominal_mg', 'rounded_measurable_dose', 'syringe_ml', 'slot_breakdown',
-    'is_open_ended_pause', 'symptom_trigger', 'patient_note', 'time', 'actual_mg', 'record_type', 'review_flag'];
+    'is_open_ended_pause', 'symptom_trigger', 'patient_note', 'time', 'actual_mg', 'record_type', 'review_flag',
+    'logged_symptoms', 'prn_medications', 'daily_activities'];
   const rests = state.events.filter(event => event.kind === 'hold').map(event => ({
     date: event.date, medication: state.medication, kind: 'Rest Point', planned: event.dose, event,
   }));
-  const rows = [...scheduleRows(state), ...rests].map(row => {
+  const checkIns = Object.values(state.dailyLogs || {}).sort((a, b) => a.date.localeCompare(b.date)).map(log => ({
+    date: log.date, medication: state.medication, kind: 'Daily check-in', log, note: log.note,
+  }));
+  const rows = [...scheduleRows(state), ...rests, ...checkIns].map(row => {
     const { measurement, strategy, event } = row;
+    const labels = row.log ? checkInLabels(state, row.log) : null;
     const form = strategy?.formulation;
     const mathMode = strategy?.distribution === 'micro' ? 'microtaper' : strategy?.shape === 'percent' ? 'proportional' : strategy?.shape || '';
     return [DISCUSSION_DRAFT, 'UNREVIEWED_DRAFT', row.medication, isLiquid(form) ? 'mL' : 'mg', mathMode, row.date || row.relative,
       row.planned, measurement?.rounded, measurement?.ml, measurement?.slots ? JSON.stringify(measurement.slots) : '',
-      Boolean(row.relative || event?.isOpenEnded), symptomLabels(event?.symptomTags).join(' · '), event?.note || row.note || '',
+      Boolean(row.relative || event?.isOpenEnded),
+      [...symptomLabels(event?.symptomTags), ...(labels?.symptoms.filter(tag => tag.isUrgent).map(tag => tag.label) || [])].join(' · '),
+      event?.note || row.note || '',
       row.time, row.actual, row.kind || 'Dose entry',
-      [measurement?.review && FORMULATION_REVIEW, row.finalReview && 'Final step to zero requires prescriber review.'].filter(Boolean).join(' · ')];
+      [measurement?.review && FORMULATION_REVIEW, row.finalReview && 'Final step to zero requires prescriber review.'].filter(Boolean).join(' · '),
+      labels?.symptoms.map(tag => tag.label).join(' · '),
+      labels?.medications.map(med => med.doseNote ? `${med.label} (${med.doseNote})` : med.label).join(' · '),
+      labels?.activities.map(tag => tag.label).join(' · ')];
   });
   if (!rows.length) rows.push([DISCUSSION_DRAFT, 'UNREVIEWED_DRAFT', state.medication, ...Array(header.length - 3).fill('')]);
   return [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');

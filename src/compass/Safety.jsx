@@ -12,6 +12,15 @@ export function CrisisSupport() {
   </p>;
 }
 
+export function CheckInUrgentBanner({ historical = false }) {
+  return <div className="urgent-guidance" role="alert">
+    <p><strong>Urgent Warning Signs</strong></p>
+    <p>{historical ? 'If you are experiencing these symptoms now, contact your prescriber or a crisis service immediately.'
+      : 'Contact your prescriber or a crisis service immediately.'} If you or someone else is in immediate danger, call 911 in the U.S. or your local emergency number.</p>
+    <CrisisSupport />
+  </div>;
+}
+
 export function UrgentGuidance({ selected, alert = false }) {
   const includes = level => !selected || SYMPTOM_TAGS.some(tag => tag.level === level && selected.includes(tag.id));
   return <div className="urgent-guidance" role={alert ? 'alert' : undefined}>

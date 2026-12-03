@@ -50,7 +50,8 @@ function ShareRow({ userId, state }) {
     setBusy(false);
   };
   const saveSharedSnapshot = include => {
-    const { clinicNotes, revisionHistory, calculatorDraft, profileLabel, concurrentMedications, ...record } = state;
+    const { clinicNotes, revisionHistory, calculatorDraft, profileLabel, concurrentMedications,
+      dailyLogs, symptomCatalog, dailySupportCatalog, ...record } = state;
     const events = record.events.map(({ symptomTags, note, ...event }) => ({ ...event,
       ...(include && event.kind !== 'hold' && note ? { note } : {}) }));
     const journal = Object.fromEntries(Object.entries(record.journal).map(([date, { note, ...entry }]) =>

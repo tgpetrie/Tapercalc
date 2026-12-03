@@ -9,6 +9,8 @@ import {
   todayISO, migrate,
 } from './model.js';
 import Today from './Today.jsx';
+import CalendarView from './CalendarView.jsx';
+import { changeCheckInTag, saveCheckInTag, toggleCheckInTag, updateCheckIn } from './dailyCheckIn.js';
 import Celebration from './Celebration.jsx';
 import Path from './Path.jsx';
 import MapTable from './MapTable.jsx';
@@ -138,6 +140,24 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
     resumeRoute: () => setState(s => resumeRoute(s)),
     saveDoseEntry: entry => setState(s => saveDoseEntry(s, entry)),
     removeDoseEntry: id => setState(s => removeDoseEntry(s, id)),
+    toggleCheckInTag: (date, kind, id) => {
+      const now = new Date().toISOString();
+      setState(s => toggleCheckInTag(s, date, kind, id, now));
+    },
+    updateCheckIn: (date, change) => {
+      const now = new Date().toISOString();
+      setState(s => updateCheckIn(s, date, change, now));
+    },
+    saveCheckInTag: (kind, existingId, fields, date) => {
+      const id = existingId || crypto.randomUUID();
+      const now = new Date().toISOString();
+      setState(s => {
+        const next = saveCheckInTag(s, { ...fields, id, kind, type: kind === 'symptom' ? undefined : kind });
+        if (next === s || existingId) return next;
+        return toggleCheckInTag(next, date, kind, id, now);
+      });
+    },
+    changeCheckInTag: (kind, id, action) => setState(s => changeCheckInTag(s, kind, id, action)),
     setReminderHour: (h) => setState(s => ({ ...s, reminderHour: h })),
     setTheme: (t) => setState(s => ({ ...s, theme: t })),
     setTextSize: (t) => setState(s => ({ ...s, textSize: t })),
@@ -174,12 +194,15 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
     surface = (
       <>
         <TodaySliver state={state} />
-        <Today state={state} actions={actions} />
+        <Today state={state} actions={actions} today={today} />
       </>
     );
   } else if (tab === 'path') {
     surface = <Path state={state} today={today} onOpenSummary={() => openLibrarySection('summary')}
+      onOpenCalendar={() => navigate('calendar')}
       onOpenPlanning={() => { setReviewDraft(null); setPlanView('route'); setTab('plan'); }} />;
+  } else if (tab === 'calendar') {
+    surface = <CalendarView state={state} today={today} actions={actions} onBack={() => navigate('path')} />;
   } else if (tab === 'plan') {
     surface = !showCalculator
       ? <MapTable state={state} today={today} actions={actions} reviewDraft={reviewDraft}
@@ -232,7 +255,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
           {[['today', 'Today'], ['path', 'Path'], ['plan', 'Plan'], ['library', 'Library']].map(([id, label]) => (
             <button
               key={id}
-              className={tab === id ? 'is-active' : ''}
+              className={tab === id || tab === 'calendar' && id === 'path' ? 'is-active' : ''}
               onClick={() => navigate(id)}
             >
               {label}

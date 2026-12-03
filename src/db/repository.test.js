@@ -1,9 +1,30 @@
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import Dexie from 'dexie';
 import { addRestPoint, freshState } from '../compass/model.js';
-import { createCompassDb, TABLES } from './compassDb.js';
+import { CORE_SYMPTOMS, STARTER_ACTIVITIES, saveCheckInTag, toggleCheckInTag, updateCheckIn } from '../compass/dailyCheckIn.js';
+import { createCompassDb, LEGACY_TABLES } from './compassDb.js';
 import { createRepository } from './repository.js';
+
+test('upgrading an existing version-one database seeds check-in catalogs for saved profiles', async t => {
+  const name = 'compass-v1-upgrade-test';
+  const legacy = new Dexie(name);
+  legacy.version(1).stores({
+    plans: 'id, owner, label, updatedAt',
+    routes: 'id, planId, [planId+status]',
+    restPoints: 'id, planId, startDate',
+    clinicNotes: 'id, planId, createdAt',
+    revisionHistory: 'id, planId, timestamp',
+  });
+  await legacy.plans.put({ id: 'legacy-plan', owner: 'owner' });
+  legacy.close();
+  const upgraded = createCompassDb(name);
+  t.after(() => upgraded.delete());
+  assert.equal(await upgraded.symptomCatalog.where('planId').equals('legacy-plan').count(), CORE_SYMPTOMS.length);
+  assert.equal(await upgraded.dailySupportCatalog.where('planId').equals('legacy-plan').count(), STARTER_ACTIVITIES.length);
+  assert.equal(await upgraded.dailyLogs.count(), 0);
+});
 
 test('versioned backup round trip keeps plans, routes, rests, clinic notes and revisions', async t => {
   const sourceDb = createCompassDb('compass-test-source');
@@ -18,8 +39,8 @@ test('versioned backup round trip keeps plans, routes, rests, clinic notes and r
   original.clinicNotes = [{ id: 'note', source: 'manual', content: 'Can the pharmacy review the measurements?', createdAt: new Date().toISOString() }];
   await source.save('source', 'plan', original);
   const backup = JSON.parse(JSON.stringify(await source.exportBackup('source')));
-  assert.equal(backup.schemaVersion, 1);
-  for (const table of TABLES) assert.equal(backup[table].length, 1);
+  assert.equal(backup.schemaVersion, 2);
+  for (const table of LEGACY_TABLES) assert.equal(backup[table].length, 1);
   assert.deepEqual(backup.plans[0].concurrentMedications,
     [{ name: 'Example medicine', purposeOrNotes: 'Evening only', isDependenceForming: true }]);
   const [planId] = await target.importBackup('target', backup);
@@ -32,15 +53,52 @@ test('versioned backup round trip keeps plans, routes, rests, clinic notes and r
   assert.equal(restored.clinicNotes[0].content, original.clinicNotes[0].content);
   assert.equal(restored.revisionHistory[0].eventType, 'rest_point');
   assert.equal(await target.load('other-owner', planId), null);
-  await assert.rejects(target.importBackup('target', { ...backup, schemaVersion: 2 }), /schemaVersion 1/);
+  await assert.rejects(target.importBackup('target', { ...backup, schemaVersion: 3 }), /schemaVersion 1 or 2/);
   await assert.rejects(target.importBackup('target', { ...backup, clinicNotes: [{ ...backup.clinicNotes[0], planId: 'missing' }] }), /invalid clinicNotes/);
   const plan = backup.plans[0];
   await assert.rejects(target.importBackup('target', { ...backup, plans: [{ ...plan, concurrentMedications: ['invalid'] }] }),
     /invalid plans/);
   const { concurrentMedications, ...legacyPlan } = plan;
-  const [legacyId] = await target.importBackup('target', { ...backup, plans: [legacyPlan] });
-  assert.deepEqual((await target.load('target', legacyId)).concurrentMedications, []);
+  const legacy = Object.fromEntries(LEGACY_TABLES.map(name => [name, backup[name]]));
+  const [legacyId] = await target.importBackup('target', { ...legacy, schemaVersion: 1, plans: [legacyPlan] });
+  const legacyLoaded = await target.load('target', legacyId);
+  assert.deepEqual(legacyLoaded.concurrentMedications, []);
+  assert.deepEqual(legacyLoaded.symptomCatalog, CORE_SYMPTOMS);
+  assert.deepEqual(legacyLoaded.dailySupportCatalog, STARTER_ACTIVITIES);
   assert.equal((await target.list('target')).length, 2);
   await target.erase('target');
   assert.equal((await target.list('target')).length, 0);
+});
+
+test('check-in catalogs and history round trip into independent imported profiles', async t => {
+  const db = createCompassDb('compass-check-in-test');
+  t.after(() => db.delete());
+  const repo = createRepository(db);
+  const date = '2026-12-03';
+  const timestamp = '2026-12-03T17:00:00Z';
+  let state = freshState({ medication: 'Example', dose: 10, startDate: date });
+  for (const tag of [
+    { id: 'personal', kind: 'symptom', label: 'Ear pressure', colorHex: '#8A7E72' },
+    { id: 'migraine', kind: 'prn_med', type: 'prn_med', label: 'Migraine medication' },
+    { id: 'reading', kind: 'activity', type: 'activity', label: 'Quiet reading' },
+  ]) {
+    state = saveCheckInTag(state, tag);
+    state = toggleCheckInTag(state, date, tag.kind, tag.id, timestamp);
+  }
+  state = updateCheckIn(state, date, log => ({
+    ...log, intensity: 'mild', note: 'Synthetic note',
+    prnMedEntries: [{ ...log.prnMedEntries[0], doseNote: 'One logged dose' }],
+  }), timestamp);
+  await repo.save('owner', 'first', state);
+  await repo.save('owner', 'second', state);
+  const backup = JSON.parse(JSON.stringify(await repo.exportBackup('owner')));
+  const [one, two] = await repo.importBackup('another owner', backup);
+  for (const planId of [one, two]) {
+    const restored = await repo.load('another owner', planId);
+    assert.deepEqual(restored.symptomCatalog, state.symptomCatalog);
+    assert.deepEqual(restored.dailySupportCatalog, state.dailySupportCatalog);
+    assert.deepEqual(restored.dailyLogs, state.dailyLogs);
+  }
+  assert.equal(backup.dailyLogs.length, 2);
+  await assert.rejects(repo.importBackup('invalid owner', { ...backup, symptomCatalog: [] }), /missing catalog entries/);
 });

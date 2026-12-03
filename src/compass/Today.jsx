@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { DailyMeasurement } from './Measurement.jsx';
 import { FINAL_STEP_REVIEW } from './route.js';
 import { RestPointEntry } from './Safety.jsx';
+import DailyCheckIn from './DailyCheckIn.jsx';
 import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
   nextChange, weekdayName, prettyDate, gapLength, stormyRun, daysBetween, projectFuture,
@@ -181,8 +182,8 @@ function DoseLog({ state, actions, today }) {
   );
 }
 
-export default function Today({ state, actions }) {
-  const iso = todayISO();
+export default function Today({ state, actions, today = todayISO() }) {
+  const iso = today;
   const entry = state.journal[iso] || {};
   const marked = !!entry.marked;
   const { doseLine, phaseLine } = composeSentence(state);
@@ -232,6 +233,7 @@ export default function Today({ state, actions }) {
 
         <Daymark marked={marked} onMark={actions.markToday} />
         <DoseLog state={state} actions={actions} today={iso} />
+        <DailyCheckIn key={iso} state={state} date={iso} actions={actions} />
         <RestPointEntry state={state} onSave={actions.addRestPoint} />
 
         {showWeather && (
