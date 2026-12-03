@@ -19,6 +19,8 @@ const parsed = (value, validate) => {
 const stepList = value => Array.isArray(value) && value.every(step => object(step) &&
   amount(step.dose) && (date(step.date) || text(step.relative)));
 const slotMap = value => value === null || (object(value) && Object.values(value).every(amount));
+const medicineList = value => value === undefined || Array.isArray(value) && value.every(entry =>
+  object(entry) && text(entry.name) && typeof entry.purposeOrNotes === 'string' && typeof entry.isDependenceForming === 'boolean');
 
 function cleanBackup(backup) {
   if (!object(backup) || backup.schemaVersion !== SCHEMA_VERSION || TABLES.some(name => !Array.isArray(backup[name]))) {
@@ -29,6 +31,7 @@ function cleanBackup(backup) {
     plans: row => {
       const snapshot = row.snapshot;
       const valid = text(row.label) && text(row.drugName) && date(snapshot?.startDate) &&
+        medicineList(row.concurrentMedications) && medicineList(snapshot.concurrentMedications) &&
         object(snapshot?.journal) && Object.entries(snapshot.journal).every(([key, value]) => date(key) && object(value)) &&
         object(snapshot?.strategy) && Array.isArray(snapshot?.events) && snapshot.events.length > 0 &&
         snapshot.events.every(event => object(event) && date(event.date) && amount(event.dose)) &&
@@ -92,6 +95,7 @@ export function createRepository(db = createCompassDb()) {
           isOpenEnded: rest.isOpenEnded, symptomTags: JSON.parse(rest.symptomTagsJson), note: rest.note,
         }))].sort((a, b) => a.date.localeCompare(b.date) || (a.index ?? 0) - (b.index ?? 0));
         return migrate({ ...plan.snapshot, events, profileLabel: plan.label,
+          concurrentMedications: plan.concurrentMedications ?? plan.snapshot.concurrentMedications,
           clinicNotes: notes.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
           revisionHistory: revisions.sort((a, b) => a.timestamp.localeCompare(b.timestamp)) });
       });
@@ -100,7 +104,7 @@ export function createRepository(db = createCompassDb()) {
     async save(owner, planId, state) {
       const timestamp = new Date().toISOString();
       const form = state.strategy.formulation;
-      const { clinicNotes = [], revisionHistory = [], profileLabel, events, ...snapshot } = state;
+      const { clinicNotes = [], revisionHistory = [], concurrentMedications = [], profileLabel, events, ...snapshot } = state;
       const ordered = events.map((event, index) => ({ ...event, index }));
       snapshot.events = ordered.filter(event => event.kind !== 'hold');
       const future = projectFuture(state);
@@ -131,6 +135,7 @@ export function createRepository(db = createCompassDb()) {
         await Promise.all(related.map(name => db[name].where('planId').equals(planId).delete()));
         await Promise.all([
           db.plans.put({ id: planId, owner, label: profileLabel || state.medication, drugName: state.medication,
+            concurrentMedications,
             formulationType: form?.type || null, concentrationMgPerMl: form?.concentration ?? null,
             syringeSizeMl: form?.syringeSize ?? null, syringeGradMl: form?.graduation ?? null,
             targetDoseMg: state.strategy.targetDose, updatedAt: timestamp, snapshot }),

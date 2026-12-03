@@ -14,17 +14,70 @@ export const CLINICAL_RESOURCES = {
   guideline: asamDocuments + 'bzd-tapering-document---final-approved-version-for-distribution-02-28-25.pdf?sfvrsn=5bdf9c81_1',
   fda: 'https://www.fda.gov/drugs/drug-safety-and-availability/fda-requiring-boxed-warning-updated-improve-safe-use-benzodiazepine-drug-class',
   nice: 'https://www.nice.org.uk/guidance/ng215/resources/medicines-associated-with-dependence-or-withdrawal-symptoms-safe-prescribing-and-withdrawal-management-for-adults-pdf-14280066633157',
+  niceRecommendations: 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations',
+  opioids: 'https://www.fda.gov/drugs/food-and-drug-administration-overdose-prevention-framework/new-safety-measures-announced-opioid-analgesics-prescription-opioid-cough-products-and',
+  fluoroquinolones: 'https://www.accessdata.fda.gov/drugsatfda_docs/label/2024/019537s095%2C020780s050lbl.pdf#page=13',
+  cbtCoach: 'https://www.ptsd.va.gov/appvid/mobile/cbticoach_app_public.asp',
+  fung: 'https://pubmed.ncbi.nlm.nih.gov/39374004/',
 };
 
+const HISTORICAL = 'Historical / Advocacy Context — Not a Clinical Guideline';
+const MEDICATION_EDUCATION = 'Medication / Taper Education';
+const PROFESSIONAL_SUPPORT = 'Finding Professional Support';
+const SUPPORT_COMMUNITIES = 'Support Communities';
+const reviewed = '2026-12-03';
+const resource = (id, title, sourceName, url, description, sourceType, category = MEDICATION_EDUCATION) =>
+  ({ id, title, sourceName, url, description, sourceType, category, lastReviewed: reviewed, tags: ['benzodiazepine'] });
+
+export const SUPPORT_DIRECTORY = [
+  resource('bic-providers', 'BIC Cooperative Providers & Support Services Directory', 'BIC', 'https://www.benzoinfo.com/doctors/',
+    'Community-maintained listings for prescribers, therapists, coaches, and other support. Confirm credentials, availability, and fit.', 'Provider and service directory', PROFESSIONAL_SUPPORT),
+  resource('sbsm-us', 'Find a CBT-I provider in the U.S.', 'Society of Behavioral Sleep Medicine', 'https://www.behavioralsleep.org/index.php/united-states-sbsm-members',
+    'Browse the society’s U.S. member directory by state.', 'Professional directory', PROFESSIONAL_SUPPORT),
+  resource('sbsm-telemedicine', 'Find a CBT-I provider by telemedicine', 'Society of Behavioral Sleep Medicine', 'https://www.behavioralsleep.org/index.php/telemedicine',
+    'Check whether the provider can see people where you live.', 'Professional directory', PROFESSIONAL_SUPPORT),
+  resource('ici-exchange', 'Inner Compass Initiative & Inner Compass Exchange', 'Inner Compass Initiative', 'https://www.theinnercompass.org/',
+    'An online peer community with ongoing member conversations and scheduled member-led live calls. Check membership terms and upcoming times.', 'Member-led peer community', SUPPORT_COMMUNITIES),
+  resource('alliance-bzd', 'The Alliance for Benzodiazepine Best Practices', 'Alliance for Benzodiazepine Best Practices', 'https://benzoreform.org/',
+    'Educational and advocacy resources for patients, families, and care teams.', HISTORICAL, SUPPORT_COMMUNITIES),
+  resource('postscript360', 'PostScript360, Bristol, UK', 'PostScript360', 'https://www.postscript360.org.uk/about-us/our-history/',
+    'Formerly Battle Against Tranquillisers. Specialist withdrawal support line and local services. Check the provider’s site for eligibility and availability.', 'Specialist withdrawal support', PROFESSIONAL_SUPPORT),
+  resource('nami-family', 'NAMI Family Support Groups (U.S.)', 'NAMI', 'https://www.nami.org/support-groups/nami-family-support-group/',
+    'Peer groups for family, caregivers, and loved ones. Ask your local chapter about in-person meetings.', 'Family and caregiver peer support', SUPPORT_COMMUNITIES),
+];
+
 export const STARTER_RESOURCES = [
-  ...[
-    ['asam-patient-pdf', 'ASAM 2025 Patient Guide (PDF)', 'ASAM', CLINICAL_RESOURCES.patient, 'A patient guide to gradual dose reduction, withdrawal symptoms, and working with your care team.'],
-    ['asam-guideline-pdf', 'ASAM 2025 Full Guideline (PDF)', 'ASAM', CLINICAL_RESOURCES.guideline, 'The joint clinical practice guideline for prescribers and care teams.'],
-    ['nice-ng215-pdf', 'NICE NG215 (PDF)', 'NICE', CLINICAL_RESOURCES.nice, 'Guidance on safe prescribing and managing withdrawal in adults.'],
-  ].map(([id, title, sourceName, url, description]) => ({
-    id, title, sourceName, url, description, category: 'Medication / Taper Education',
-    sourceType: 'Official guidance', tags: ['benzodiazepine', 'withdrawal', 'taper'], lastReviewed: '2026-12-03',
-  })),
+  ...SUPPORT_DIRECTORY,
+  resource('fda-combined-use', 'FDA Safety Measures for Opioids and Benzodiazepines (2016)', 'FDA', CLINICAL_RESOURCES.opioids,
+    'Boxed warnings about the serious risks of taking opioids and benzodiazepines together.', 'Regulatory Safety'),
+  resource('fda-fluoroquinolones', 'FDA Ciprofloxacin Prescribing Information', 'FDA', CLINICAL_RESOURCES.fluoroquinolones,
+    'Section 5.4 summarizes possible central nervous system and mental health side effects of fluoroquinolones.', 'Regulatory Safety'),
+  resource('va-cbti-coach', 'VA CBT-i Coach and Insomnia Coach', 'VA National Center for PTSD', CLINICAL_RESOURCES.cbtCoach,
+    'Free iOS and Android tools. CBT-i Coach is a companion to treatment. The VA points to Insomnia Coach for self-guided use.', 'Patient Handout', 'Daily Coping Tools'),
+  resource('asam-infographic', 'ASAM 2025 One-Page Patient Infographic (PDF)', 'ASAM',
+    asamDocuments + 'infographic-bzd-patient.pdf?sfvrsn=4d0fef3c_8',
+    'A one-page overview for patients and families.', 'Patient Handout'),
+  resource('asam-clinician-summary', 'ASAM Clinician Summary, February 11, 2025 (PDF)', 'ASAM',
+    asamDocuments + 'how-to-help-your-patients-taper-from-benzodiazepines_021125-accessible.pdf?sfvrsn=76054a1c_4',
+    'Six-page clinical companion with practical information for care teams.', 'Official Guideline'),
+  resource('empower-handouts', 'Canadian Deprescribing Network Patient Handouts', 'Canadian Deprescribing Network',
+    'https://www.deprescribingnetwork.ca/patient-handouts', 'Includes EMPOWER materials to bring to a medication review.', 'Patient Handout'),
+  resource('bmj-deprescribing', 'BMJ 2025 Deprescribing Review of 49 Randomized Trials', 'BMJ',
+    'https://www.bmj.com/content/389/bmj-2024-081336', 'Open-access review of interventions to support deprescribing of benzodiazepines and other sedative hypnotics.', 'Clinical Research'),
+  resource('fung-2024', 'Fung et al. 2024 Behavioral Intervention Trial', 'JAMA Internal Medicine', CLINICAL_RESOURCES.fung,
+    'Compared two supervised taper programs with behavioral support in older adults with insomnia.', 'Clinical Research'),
+  resource('ashton-manual', 'The Ashton Manual (2002 PDF)', 'Heather Ashton',
+    'https://www.benzoinfo.com/wp-content/uploads/2022/07/Ashton-Manual.pdf', 'Historical clinic manual with examples and accounts of withdrawal.', HISTORICAL),
+  resource('bic-tapering', 'BIC Tapering Strategies', 'BIC', 'https://www.benzoinfo.com/benzodiazepine-tapering-strategies/',
+    'Patient advocacy discussion of tapering and formulation challenges.', HISTORICAL),
+  resource('bic-protracted', 'BIC Protracted Withdrawal Syndrome', 'BIC', 'https://www.benzoinfo.com/protracted-withdrawal-syndrome/',
+    'Advocacy background and accounts of persistent withdrawal symptoms.', HISTORICAL),
+  resource('asam-patient-pdf', 'ASAM 2025 Patient Guide (PDF)', 'ASAM', CLINICAL_RESOURCES.patient,
+    'A patient guide to gradual dose reduction, withdrawal symptoms, and working with your care team.', 'Patient Handout'),
+  resource('asam-guideline-pdf', 'ASAM 2025 Full Guideline (PDF)', 'ASAM', CLINICAL_RESOURCES.guideline,
+    'The joint clinical practice guideline for prescribers and care teams.', 'Official Guideline'),
+  resource('nice-ng215-pdf', 'NICE NG215 (PDF)', 'NICE', CLINICAL_RESOURCES.nice,
+    'Guidance on safe prescribing and managing withdrawal in adults.', 'Official Guideline'),
   {
     id: '988-lifeline',
     title: '988 Suicide & Crisis Lifeline',
@@ -58,7 +111,7 @@ export const STARTER_RESOURCES = [
     description: 'FDA safety information about benzodiazepine risks, dependence, withdrawal, and gradual tapering.',
     url: CLINICAL_RESOURCES.fda,
     sourceName: 'FDA',
-    sourceType: 'Regulatory safety communication',
+    sourceType: 'Regulatory Safety',
     cost: 'free',
     type: 'guide',
     tags: ['benzodiazepine', 'withdrawal', 'safety', 'taper'],
@@ -67,12 +120,12 @@ export const STARTER_RESOURCES = [
   },
   {
     id: 'asam-benzodiazepine-tapering',
-    title: 'ASAM Benzodiazepine Tapering Guideline',
+    title: 'ASAM Clinical Hub: Benzodiazepine Tapering',
     category: 'Medication / Taper Education',
-    description: 'Clinical guideline resource for benzodiazepine tapering and withdrawal-risk reduction.',
+    description: 'The guideline, implementation flowcharts, pharmacokinetic tables, and patient resources.',
     url: 'https://www.asam.org/quality-care/clinical-guidelines/benzodiazepine-tapering',
     sourceName: 'ASAM',
-    sourceType: 'Clinical guideline',
+    sourceType: 'Official Guideline',
     cost: 'free',
     type: 'guide',
     tags: ['benzodiazepine', 'clinical guideline', 'taper', 'prescriber'],
@@ -108,7 +161,7 @@ export const STARTER_RESOURCES = [
     description: 'Historical examples of direct tapers and crossover schedules from Heather Ashton’s clinical practice.',
     url: 'https://www.benzoinfo.com/ashtonmanual/chapter2b/',
     sourceName: 'Heather Ashton',
-    sourceType: 'Historical clinical reference',
+    sourceType: HISTORICAL,
     tags: ['Ashton Method', 'crossover', 'diazepam'],
     lastReviewed: '2026-11-30',
   },

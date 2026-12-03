@@ -2,6 +2,7 @@ import WeatherIcon from './WeatherIcon.jsx';
 import React, { useRef, useState } from 'react';
 import { DailyMeasurement } from './Measurement.jsx';
 import { FINAL_STEP_REVIEW } from './route.js';
+import { RestPointEntry } from './Safety.jsx';
 import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
   nextChange, weekdayName, prettyDate, gapLength, stormyRun, daysBetween, projectFuture,
@@ -231,6 +232,7 @@ export default function Today({ state, actions }) {
 
         <Daymark marked={marked} onMark={actions.markToday} />
         <DoseLog state={state} actions={actions} today={iso} />
+        <RestPointEntry state={state} onSave={actions.addRestPoint} />
 
         {showWeather && (
           <div className="day-section">

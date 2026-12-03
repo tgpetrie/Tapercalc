@@ -1,10 +1,11 @@
 import React from 'react';
+import { CrisisSupport, RestPointEntry } from './Safety.jsx';
 
 /**
  * HardDay — one calm page. Nothing to fill in, nothing to decide.
  * The route waits; the people are a tap away.
  */
-export default function HardDay({ onClose, onRead, onSupport }) {
+export default function HardDay({ state, actions, onClose, onRead, onSupport }) {
   return (
     <div className="page hardday">
       <button className="back-link" onClick={onClose}>← back</button>
@@ -14,14 +15,11 @@ export default function HardDay({ onClose, onRead, onSupport }) {
         you, and it never keeps score. Hard stretches come in waves, and they pass.
       </p>
 
-      <div className="hardday__actions">
-        <a className="door door--primary" href="tel:988">call 988</a>
-        <a className="door" href="sms:988">text 988</a>
-      </div>
+      <CrisisSupport />
       <p className="hardday__fine">
-        988 is the free, 24/7 Suicide &amp; Crisis Lifeline in the United States — you don’t
-        have to be in a crisis to call. If you are in immediate danger, call 911.
+        If you are in immediate danger, call 911 or your local emergency number.
       </p>
+      <RestPointEntry state={state} onSave={actions.addRestPoint} />
 
       <div className="hardday__more">
         <button className="margin-link" onClick={onRead}>read: when it gets hard →</button>

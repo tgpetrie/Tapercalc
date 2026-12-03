@@ -4,6 +4,7 @@ import {
   freshState, sampleState, markDay, setWeather, setNote, commitStrategy,
   claimMilestones, setMedication, setDoseSchedule, editOrigin,
   adjustDoseToday, addRestPoint, pauseRoute, resumeRoute, restoreRoute,
+  addClinicQuestion, setConcurrentMedications,
   saveDoseEntry, removeDoseEntry,
   todayISO, migrate,
 } from './model.js';
@@ -128,6 +129,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
     },
     setMedication: (name) => setState(s => setMedication(s, name)),
     setDoseSchedule: (times) => setState(s => setDoseSchedule(s, times)),
+    setConcurrentMedications: entries => setState(s => setConcurrentMedications(s, entries)),
     editOrigin: (patch) => setState(s => editOrigin(s, patch)),
     adjustDoseToday: (mg) => setState(s => adjustDoseToday(s, mg)),
     addRestPoint: (days) => setState(s => addRestPoint(s, days)),
@@ -143,6 +145,11 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
     openSupport: () => openLibrarySection('support'),
     addClinicNote: (source, content) => setState(s => ({ ...s, clinicNotes: [...(s.clinicNotes || []),
       { id: crypto.randomUUID(), source, content, createdAt: new Date().toISOString() }] })),
+    addClinicQuestion: questionId => {
+      const id = crypto.randomUUID();
+      const createdAt = new Date().toISOString();
+      setState(s => addClinicQuestion(s, questionId, id, createdAt));
+    },
     deleteClinicNote: id => setState(s => ({ ...s, clinicNotes: (s.clinicNotes || []).filter(note => note.id !== id) })),
     renameProfile: label => setState(s => ({ ...s, profileLabel: label })),
   };
@@ -151,9 +158,11 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
   if (hardDayOpen) {
     surface = (
       <HardDay
+        state={state}
+        actions={actions}
         onClose={() => setHardDayOpen(false)}
         onRead={() => { setHardDayOpen(false); setLibrarySection('waves'); setTab('library'); }}
-        onSupport={() => { setHardDayOpen(false); setLibrarySection('support'); setTab('library'); }}
+        onSupport={() => { setHardDayOpen(false); setLibrarySection('people'); setTab('library'); }}
       />
     );
   } else if (settingsOpen) {
@@ -206,6 +215,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
           onSaveDraft={draft => setState(s => ({ ...s, calculatorDraft: draft }))}
           onReviewDraft={draft => { setReviewDraft(draft); setPlanView('route'); }}
           onOpenRoute={() => { setReviewDraft(null); setPlanView('route'); }}
+          onOpenEquivalents={() => openLibrarySection('equivalents')}
           onOpenSupport={() => openLibrarySection('taper-support')} />
       </div>
 
@@ -264,7 +274,8 @@ function PublicTools({ onClose }) {
         )}
       </header>
       <div hidden={showLibrary}>
-        <Calculator onOpenSupport={() => { setLibrarySection('taper-support'); setShowLibrary(true); }} />
+        <Calculator onOpenSupport={() => { setLibrarySection('taper-support'); setShowLibrary(true); }}
+          onOpenEquivalents={() => { setLibrarySection('equivalents'); setShowLibrary(true); }} />
       </div>
       {showLibrary && (
         <Library openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={() => setShowLibrary(false)} />

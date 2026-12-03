@@ -76,7 +76,11 @@ export default function EquivalenceReference({ onBack, onAdd, onOpenNotes }) {
         <label className="welcome__field">Compare with<select value={to} onChange={event => setTo(event.target.value)}>{optionList}</select></label>
       </div>
       {converted && <div className="num" aria-live="polite">
-        <p>{target.name} estimate · VA/DoD <strong>{format.format(converted.va)} mg</strong> · Ashton <strong>{range(converted.ashtonMin, converted.ashtonMax)} mg</strong></p>
+        <p>{target.name} estimate</p>
+        <dl className="equivalence-comparison">
+          <div><dt>VA/DoD 2021</dt><dd>{format.format(converted.va)} mg</dd></div>
+          <div><dt>Ashton 2002</dt><dd>{range(converted.ashtonMin, converted.ashtonMax)} mg</dd></div>
+        </dl>
         <p>Approximate daily diazepam equivalent · VA/DoD {format.format(daily.va)} mg <strong>({vaTier})</strong> · Ashton {range(daily.ashtonMin, daily.ashtonMax)} mg <strong>({ashtonTiers.join('–')})</strong></p>
         <p>Lower ≤ 10 mg · Moderate &gt; 10 to 15 mg · Higher &gt; 15 mg</p>
         {(ashtonTiers.length > 1 || ashtonTiers[0] !== vaTier) && <p>The estimates span different ASAM dose tiers.</p>}

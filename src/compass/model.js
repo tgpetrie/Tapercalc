@@ -13,6 +13,7 @@ import {
 } from './route.js';
 import { FORMULATION_REVIEW, isLiquid, measureDose, slotAmounts } from './measurement.js';
 import { symptomLabels } from './safetyData.js';
+import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 
 export const DISCUSSION_DRAFT = 'PATIENT/CAREGIVER DISCUSSION DRAFT — NOT A PRESCRIPTION OR CLINICAL ORDER';
 
@@ -140,11 +141,12 @@ function seedState() {
 
 /** A new, empty route: the person's own medication and dose, set out today. */
 export function freshState({ medication, dose, startDate = todayISO(), doseSchedule = ['morning'],
-  routePlanned = false, strategy = null, drugClass = null, baselineRecorded = true }) {
+  routePlanned = false, strategy = null, drugClass = null, baselineRecorded = true, concurrentMedications = [] }) {
   return migrate({
     doseSchedule,
     baselineRecorded,
     drugClass,
+    concurrentMedications,
     routePlanned,
     version: 1,
     medication: medication || 'Medication',
@@ -179,11 +181,32 @@ export function migrate(state) {
   if (!s.routeHistory) s.routeHistory = [];
   if (!s.celebrated) s.celebrated = [];
   if (!s.medication) s.medication = 'Medication';
+  s.concurrentMedications = cleanConcurrentMedications(s.concurrentMedications);
   if (s.baselineRecorded === undefined) s.baselineRecorded = s.events[0]?.baselineRecorded !== false;
   if (s.pausedSince === undefined) s.pausedSince = null;
   // older records were all drawn routes; only a new record-only start is false
   if (s.routePlanned === undefined) s.routePlanned = true;
   return s;
+}
+
+function cleanConcurrentMedications(entries) {
+  if (!Array.isArray(entries)) return [];
+  return entries.flatMap(entry => {
+    const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
+    return name ? [{ name, purposeOrNotes: typeof entry.purposeOrNotes === 'string' ? entry.purposeOrNotes.trim() : '',
+      isDependenceForming: entry.isDependenceForming === true }] : [];
+  });
+}
+
+export function setConcurrentMedications(state, entries) {
+  return { ...state, concurrentMedications: cleanConcurrentMedications(entries) };
+}
+
+export function addClinicQuestion(state, questionId, id, createdAt) {
+  const question = CLINIC_QUESTIONS.find(item => item.id === questionId);
+  const notes = state.clinicNotes || [];
+  if (!question || notes.some(note => note.questionId === questionId)) return state;
+  return { ...state, clinicNotes: [...notes, { id, createdAt, source: 'manual', questionId, content: question.content }] };
 }
 
 /** Guest record on this device, or null if there isn't one. */
@@ -581,10 +604,29 @@ export function addRestPoint(state, values, iso = todayISO()) {
     events: [...state.events, {
       kind: 'hold', dose: currentDose(state, iso), date: iso,
       day: dayNumber(state, iso), lengthDays, isOpenEnded, symptomTags, note,
+      daysSinceLastReduction: daysSinceRecordedReduction(state, iso),
     }],
     revisionHistory: [...(state.revisionHistory || []), { eventType: 'rest_point',
       timestamp: new Date().toISOString(), summary }],
   };
+}
+
+export function daysSinceRecordedReduction(state, iso = todayISO()) {
+  let lastDose = null;
+  let lastCut = null;
+  for (const event of state.events) {
+    if (event.date > iso || event.kind === 'hold') continue;
+    if (lastDose != null && event.dose < lastDose) lastCut = event.date;
+    lastDose = event.dose;
+  }
+  return lastCut ? daysBetween(lastCut, iso) : null;
+}
+
+export function delayedWaveRestPoint(state, iso = todayISO()) {
+  const rest = state.events.findLast(event => event.kind === 'hold' && event.date <= iso &&
+    (event.date === iso || (event.isOpenEnded ? !event.endsOn || event.endsOn > iso : daysBetween(event.date, iso) < event.lengthDays)));
+  const days = rest?.daysSinceLastReduction;
+  return Number.isInteger(days) && days >= 4 && days <= 10 ? rest : null;
 }
 
 export function restorationOptions(state) {

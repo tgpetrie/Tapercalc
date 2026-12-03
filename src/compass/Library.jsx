@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import WeatherIcon from './WeatherIcon.jsx';
 import Summary from './Summary.jsx';
 import EquivalenceReference, { ClinicNotes } from './EquivalenceReference.jsx';
-import { STARTER_RESOURCES, RESOURCE_CATEGORIES, CLINICAL_RESOURCES, filterResources } from '../data/resources.js';
-import { UrgentGuidance } from './Safety.jsx';
+import { STARTER_RESOURCES, RESOURCE_CATEGORIES, CLINICAL_RESOURCES, SUPPORT_DIRECTORY, filterResources } from '../data/resources.js';
+import { CrisisSupport, UrgentGuidance } from './Safety.jsx';
 import { journalEntries, prettyDate, dayNumber } from './model.js';
+import { CLINIC_QUESTIONS } from './clinicQuestions.js';
+import { LIBRARY_GUIDES } from './libraryGuides.js';
+import PrintableTools, { PRINTABLE_TOOLS } from './PrintableTools.jsx';
 
 /**
  * Library — the field guide in your pack, and now the journal beside it.
@@ -13,6 +16,7 @@ import { journalEntries, prettyDate, dayNumber } from './model.js';
  */
 
 const SECTIONS = [
+  ...LIBRARY_GUIDES,
   {
     id: 'caregivers', title: 'For Families, Friends & Caregivers', hint: 'recognize withdrawal and offer practical help',
     intro: 'Physical dependence can develop even when benzodiazepines are taken as prescribed. It means the body has adapted to the medicine. Benzodiazepine use disorder involves difficulty controlling use and affects fewer than 2% of people taking these medicines, according to ASAM.',
@@ -205,9 +209,18 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
     <div className="reading">
       <button className="back-link" onClick={onBack}>← the shelf</button>
       <h2 ref={headingRef} tabIndex={isTaperSupport ? -1 : undefined}>{section.title}</h2>
-      <p>{section.intro}</p>
+      {section.intro && <p>{section.intro}</p>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-      {section.id === 'caregivers' && <UrgentGuidance />}
+      {section.topics?.map(([title, copy]) => <section key={title}><h3>{title}</h3><p>{copy}</p></section>)}
+      {['caregivers', 'nervous-system'].includes(section.id) && <><h3>Urgent Warning Signs</h3><UrgentGuidance /><CrisisSupport /></>}
+      {section.id === 'interactions' && <div className="settings__actions">
+        {hasRecord && <button className="door" onClick={() => onOpenSection('summary')}>Clinician Printout</button>}
+        <button className="door" onClick={() => onOpenSection('print-pocket')}>Open Pocket Card</button>
+      </div>}
+      {section.id === 'what-to-expect' && <div className="settings__actions">
+        <button className="door" onClick={() => onOpenSection('print-journal')}>Open Pattern Log</button>
+        <button className="door" onClick={() => onOpenSection('print-cbt')}>Open CBT and CBT-I Guide Sheet</button>
+      </div>}
       {section.links?.map(([label, url]) => <p key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></p>)}
       {isTaperSupport && (
         <>
@@ -233,6 +246,46 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
   );
 }
 
+function PeopleDirectory({ onBack }) {
+  const showResources = ids => SUPPORT_DIRECTORY.filter(item => ids.includes(item.id)).map(item => <Resource key={item.id} resource={item} />);
+  return <div className="reading">
+    <button className="back-link" onClick={onBack}>← the shelf</button>
+    <h2>People &amp; Support Groups</h2>
+    <p>Peer groups and support lines offer lived-experience solidarity and practical encouragement. Always confirm dose changes with your prescriber.</p>
+    <h3>Urgent Warning Signs</h3>
+    <UrgentGuidance />
+    <CrisisSupport />
+    <h3>Prescribers, therapists &amp; coaches</h3>
+    {showResources(['bic-providers', 'sbsm-us', 'sbsm-telemedicine'])}
+    <h3>Online peer communities &amp; advocacy</h3>
+    {showResources(['ici-exchange', 'alliance-bzd'])}
+    <h3>Specialist lines &amp; local support</h3>
+    {showResources(['postscript360'])}
+    <p>PostScript360 support line <a href="tel:+441179663629">0117 966 3629</a> · Monday–Friday, 10 a.m.–4 p.m. UK time.</p>
+    <p>Ask your primary care clinic or pharmacist about local CBT or CBT-I therapists and in-person groups for families and caregivers.</p>
+    {showResources(['nami-family'])}
+  </div>;
+}
+
+function PrescriberQuestions({ onBack, onAdd, onOpenNotes, notes = [] }) {
+  return <div className="reading">
+    <button className="back-link" onClick={onBack}>← the shelf</button>
+    <h2>Questions to Ask Your Prescriber or Pharmacist</h2>
+    <p>{onAdd ? 'Add any question to your Clinic Review Notes and Clinician Printout.' : 'Bring the questions that fit your situation to your next visit.'}</p>
+    <ul className="question-list">
+      {CLINIC_QUESTIONS.map(question => {
+        const saved = notes.some(note => note.questionId === question.id);
+        return <li key={question.id}>
+          {onAdd ? <button className="question-list__button" onClick={() => onAdd(question.id)} disabled={saved}>
+            <span>{question.content}</span><small>{saved ? 'Added to notes' : 'Add to notes'}</small>
+          </button> : question.content}
+        </li>;
+      })}
+    </ul>
+    {onAdd && <button className="door" onClick={onOpenNotes}>Open Clinic Review Notes</button>}
+  </div>;
+}
+
 export default function Library({ state, actions, openSection, onOpenSection, onNavigate }) {
   const section = SECTIONS.find(s => s.id === openSection);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -248,6 +301,13 @@ export default function Library({ state, actions, openSection, onOpenSection, on
           onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'all' ? (
         <AllResources onBack={() => onOpenSection(null)} />
+      ) : openSection === 'people' ? (
+        <PeopleDirectory onBack={() => onOpenSection(null)} />
+      ) : openSection === 'questions' ? (
+        <PrescriberQuestions onBack={() => onOpenSection(null)} onAdd={actions?.addClinicQuestion}
+          notes={state?.clinicNotes} onOpenNotes={() => setNotesOpen(true)} />
+      ) : openSection === 'printables' || PRINTABLE_TOOLS.some(item => item.id === openSection) ? (
+        <PrintableTools selected={openSection} state={state} onBack={() => onOpenSection(null)} onOpen={onOpenSection} />
       ) : section ? (
         <Section section={section} onBack={() => onOpenSection(null)} onOpenSection={onOpenSection}
           onNavigate={onNavigate} hasRecord={Boolean(state)} />
@@ -275,6 +335,9 @@ export default function Library({ state, actions, openSection, onOpenSection, on
             {state && <li><button onClick={() => setNotesOpen(true)}>Clinic Review Notes
               <span className="shelf__hint">questions to bring to your care team</span>
             </button></li>}
+            <li><button onClick={() => onOpenSection('questions')}>Questions to Ask Your Prescriber or Pharmacist</button></li>
+            <li><button onClick={() => onOpenSection('people')}>People &amp; Support Groups</button></li>
+            <li><button onClick={() => onOpenSection('printables')}>Printable tools</button></li>
             <li>
               <button onClick={() => onOpenSection('all')}>
                 All resources

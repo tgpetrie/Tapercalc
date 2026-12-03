@@ -2,6 +2,15 @@ import React, { useRef, useState } from 'react';
 import { MICRO_DISCLOSURE, PACE_CAUTION } from './route.js';
 import { SYMPTOM_TAGS } from './safetyData.js';
 import { CLINICAL_RESOURCES } from '../data/resources.js';
+import { delayedWaveRestPoint, openRestPoint, prettyDate } from './model.js';
+
+export function CrisisSupport() {
+  return <p className="crisis-support">
+    <strong>24/7 human crisis support.</strong> U.S. Suicide &amp; Crisis Lifeline: <a href="tel:988?oai_link_source=model_response_hotline">call 988</a> or{' '}
+    <a href="sms:988?oai_link_source=model_response_hotline">text 988</a>. In Canada, see the{' '}
+    <a href="https://988.ca/" target="_blank" rel="noreferrer">9-8-8 Suicide Crisis Helpline</a>.
+  </p>;
+}
 
 export function UrgentGuidance({ selected, alert = false }) {
   const includes = level => !selected || SYMPTOM_TAGS.some(tag => tag.level === level && selected.includes(tag.id));
@@ -20,6 +29,7 @@ export function UrgentWarningLink() {
     <dialog className="clinical-dialog" ref={dialog} aria-labelledby={title}>
       <h2 id={title}>Urgent Warning Signs</h2>
       <UrgentGuidance />
+      <CrisisSupport />
       <p><a href={CLINICAL_RESOURCES.fda} target="_blank" rel="noreferrer">FDA benzodiazepine safety communication</a> ·{' '}
         <a href={CLINICAL_RESOURCES.patient} target="_blank" rel="noreferrer">ASAM patient guide</a></p>
       <form method="dialog"><button className="door" type="submit">Close</button></form>
@@ -58,6 +68,22 @@ export function RestPointForm({ onSave, onCancel, openAllowed = true }) {
       <button className="door" type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>;
+}
+
+export function RestPointEntry({ state, onSave }) {
+  const [formOpen, setFormOpen] = useState(false);
+  const [logged, setLogged] = useState(false);
+  const rest = delayedWaveRestPoint(state);
+  return <section className="day-section" aria-label="Rest Point">
+    {rest && <div role="status" className="rest-reassurance">
+      <p className="num">Rest Point · <time dateTime={rest.date}>{prettyDate(rest.date)}</time></p>
+      <p>Symptoms can take up to a week after a reduction to appear—holding here gives your nervous system time to catch up.</p>
+    </div>}
+    {logged && !rest && <p role="status">Rest Point logged.</p>}
+    {formOpen ? <RestPointForm openAllowed={!openRestPoint(state)} onCancel={() => setFormOpen(false)}
+      onSave={values => { onSave(values); setFormOpen(false); setLogged(true); }} />
+      : <button className="door" type="button" onClick={() => setFormOpen(true)}>Log a Rest Point</button>}
+  </section>;
 }
 
 export function CompoundingExplanation() {

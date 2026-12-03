@@ -4,6 +4,7 @@ import { DISCUSSION_DRAFT, activeHold, addDays, dayNumber, daysBetween, fmtDose,
 import { FINAL_STEP_REVIEW, GENTLE_PACES, normalizeStrategy } from './route.js';
 import { FORMULATION_REVIEW, SLOTS, incrementMg, isLiquid, measureDose, tidy } from './measurement.js';
 import { symptomLabels } from './safetyData.js';
+import { ConcurrentMedicationList } from './ConcurrentMedications.jsx';
 import WeatherIcon from './WeatherIcon.jsx';
 
 /**
@@ -73,6 +74,8 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
   const symptoms = symptomLabels([...new Set(restsWithSymptoms.flatMap(event => event.symptomTags))]);
   const revisions = (state.revisionHistory || []).slice(-5).reverse();
   const clinicNotes = state.clinicNotes || [];
+  const clinicQuestions = clinicNotes.filter(note => note.questionId);
+  const otherNotes = clinicNotes.filter(note => !note.questionId);
   const upcoming = readOnly ? [] : scheduleRows(state).filter(row => row.relative || row.date >= iso);
   const formulationReview = upcoming.some(row => row.measurement?.review);
   const finalReview = upcoming.some(row => row.finalReview);
@@ -103,6 +106,10 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
         {state.medication} · started {fullDate(state.startDate)} · prepared {today}
       </p>
       {!readOnly && <div className="clinician-overview num">
+        <section aria-label="Concurrent Medications">
+          <strong>Concurrent Medications</strong>
+          <ConcurrentMedicationList medications={state.concurrentMedications} />
+        </section>
         <p><strong>Active Workspace Draft</strong></p>
         {symptoms.length > 0 && <div className="urgent-guidance">
           <strong>Logged urgent symptom triggers</strong><p>{symptoms.join(' · ')}</p>
@@ -124,8 +131,11 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
         {finalReview && <p className="review-flag">{FINAL_STEP_REVIEW}</p>}
         {revisions.length > 0 && <><strong>Recent revisions</strong>
           <ul>{revisions.map((revision, index) => <li key={index}>{prettyDate(revision.timestamp.slice(0, 10))} · {revision.eventType === 'route_restoration' ? 'Route Restoration · ' : ''}{revision.summary}</li>)}</ul></>}
-        <p><strong>Clinic Review Notes</strong> {clinicNotes.length ? <>{clinicNotes[0].content.slice(0, 180)}{clinicNotes[0].content.length > 180 ? '…' : ''}
-          {(clinicNotes.length > 1 || clinicNotes[0].content.length > 180) && ' · Full notes follow.'}</> : 'No clinic notes recorded.'}</p>
+        <p><strong>Clinic Review Notes</strong> {otherNotes.length ? <>{otherNotes[0].content.slice(0, 180)}{otherNotes[0].content.length > 180 ? '…' : ''}
+          {(otherNotes.length > 1 || otherNotes[0].content.length > 180) && ' · Full notes follow.'}</> : !clinicQuestions.length && 'No clinic notes recorded.'}</p>
+        {clinicQuestions.length > 0 && <ul className="clinic-questions-print">
+          {clinicQuestions.map(note => <li key={note.id}>{note.content}</li>)}
+        </ul>}
         <section className="clinician-review">
           <strong>Clinician &amp; Pharmacist Review</strong>
           <div className="slot-grid">{['Reviewed With', 'Date', 'Agreed Modifications', 'Next Check-In'].map(label =>

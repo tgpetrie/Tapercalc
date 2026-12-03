@@ -1,14 +1,42 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { paceCaution, projectRoute, startingPercentToMg } from './route.js';
-import { activeHold, addRestPoint, commitStrategy, currentDose, freshState, paceSentence, projectFuture, saveDoseEntry,
+import { activeHold, addClinicQuestion, addDays, addRestPoint, commitStrategy, currentDose, delayedWaveRestPoint, freshState, paceSentence, projectFuture, saveDoseEntry,
   scheduleCsv, scheduleRows, resumeRoute, todayISO } from './model.js';
 import { FORMULATION_REVIEW, formulationIssue, measureDose } from './measurement.js';
 import { ASAM_EQUIVALENTS, convertEquivalent, dailyTier } from './equivalents.js';
+import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 
 const start = '2026-11-30';
 const linear = { shape: 'linear', amount: 0.5, intervalDays: 14, targetDose: 8 };
 const calculator = { decimals: 3 };
+
+test('a checklist click appends the selected question once without disturbing other notes', () => {
+  const record = { ...freshState({ medication: 'Example', dose: 10 }), clinicNotes: [{ id: 'existing', content: 'Existing note' }] };
+  const [question] = CLINIC_QUESTIONS;
+  const updated = addClinicQuestion(record, question.id, 'question-note', start);
+  assert.deepEqual(updated.clinicNotes, [...record.clinicNotes, {
+    id: 'question-note', createdAt: start, source: 'manual', questionId: question.id, content: question.content,
+  }]);
+  assert.equal(addClinicQuestion(updated, question.id, 'duplicate', start), updated);
+  assert.equal(addClinicQuestion(updated, 'unknown', 'unknown', start), updated);
+});
+
+test('delayed-wave reassurance uses the last recorded cut and includes days four through ten', () => {
+  const record = freshState({ medication: 'Example', dose: 10, startDate: start, routePlanned: true, strategy: linear });
+  const cutDate = addDays(start, 3);
+  record.events.push({ kind: 'adjust', date: cutDate, dose: 9 });
+  for (const days of [3, 4, 7, 10, 11]) {
+    const restDate = addDays(cutDate, days);
+    const rested = addRestPoint(record, { lengthDays: null }, restDate);
+    assert.equal(rested.events.at(-1).daysSinceLastReduction, days);
+    assert.equal(Boolean(delayedWaveRestPoint(rested, restDate)), days >= 4 && days <= 10);
+  }
+  const projectedOnly = freshState({ medication: 'Example', dose: 10, startDate: start, routePlanned: true, strategy: linear });
+  const restDate = addDays(start, 20);
+  const rested = addRestPoint(projectedOnly, { lengthDays: 7 }, restDate);
+  assert.equal(delayedWaveRestPoint(rested, restDate), null);
+});
 
 test('uses the selected start date and reaches the exact target', () => {
   const route = projectRoute(10, { ...linear, targetDose: 8.005 }, start, null, calculator);

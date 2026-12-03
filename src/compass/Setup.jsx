@@ -1,6 +1,7 @@
 import Logo from './Logo.jsx';
 import { CLASSES, classify, SAMHSA } from './drugClasses.js';
 import React, { useState } from 'react';
+import { BENZODIAZEPINE_SCOPE, ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
 
 const SCHEDULES = {
   morning: ['morning'], evening: ['evening'],
@@ -37,6 +38,7 @@ export default function Setup({ onDone, identity }) {
   const [override, setOverride] = useState('');
   const [plan, setPlan] = useState('record');
   const [exampleId, setExampleId] = useState('');
+  const [concurrentMedications, setConcurrentMedications] = useState([]);
 
   const medication = (medicationChoice === CUSTOM_MEDICATION ? customMedication : medicationChoice).trim();
   const asNeeded = times === 'asNeeded';
@@ -65,6 +67,7 @@ export default function Setup({ onDone, identity }) {
     onDone({
       medication, dose: baselineRecorded ? doseNum : 0,
       baselineRecorded, doseSchedule: SCHEDULES[times], drugClass: classId,
+      concurrentMedications,
     }, draft);
   };
 
@@ -77,6 +80,7 @@ export default function Setup({ onDone, identity }) {
           A few questions first, so Compass starts from your real situation. You can change
           any of this later.
         </p>
+        <p className="welcome__fine--plain">{BENZODIAZEPINE_SCOPE}</p>
       </section>
 
       <form className="welcome__form" onSubmit={submit}>
@@ -150,6 +154,8 @@ export default function Setup({ onDone, identity }) {
                 required={!asNeeded || plan !== 'record'} value={dose}
                 onChange={(e) => setDose(e.target.value)} />
             </label>
+
+            <ConcurrentMedicationFields medications={concurrentMedications} onChange={setConcurrentMedications} />
 
             {cls && (
               <>

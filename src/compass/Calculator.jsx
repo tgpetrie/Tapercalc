@@ -5,6 +5,7 @@ import { FINAL_STEP_REVIEW, HORIZON_LABEL, paceCaution, projectRoute, routeIssue
 import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution } from './Safety.jsx';
+import { BENZODIAZEPINE_SCOPE } from './ConcurrentMedications.jsx';
 import './calculator.css';
 
 const DECIMALS = 3;
@@ -200,7 +201,7 @@ function Projection({ result, stale, headingRef }) {
   );
 }
 
-export default function Calculator({ initialDraft, medication, onOpenRoute, onOpenSupport, onSaveDraft, onReviewDraft }) {
+export default function Calculator({ initialDraft, medication, onOpenRoute, onOpenSupport, onOpenEquivalents, onSaveDraft, onReviewDraft }) {
   const [inputs, setInputs] = useState(() => initialInputs(initialDraft));
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
@@ -273,6 +274,10 @@ export default function Calculator({ initialDraft, medication, onOpenRoute, onOp
       <p className="calculator-notice" id="calculator-notice">
         For education and planning only. Ask your prescriber to review any proposed change before changing how you take your medication.
       </p>
+      <p className="calculator-hint">{BENZODIAZEPINE_SCOPE}</p>
+      <button className="margin-link calculator-reference" type="button" onClick={onOpenEquivalents}>
+        ASAM Dose-Equivalents Reference &amp; Explorer
+      </button>
       <div className="calculator-grid">
         <form className="calculator-form" onSubmit={submit} aria-describedby="calculator-notice"
           onInvalid={event => {

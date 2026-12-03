@@ -4,6 +4,7 @@ import { getShare, createShare, deleteShare, saveCloudState } from './auth.js';
 import { daysWalked, fmtDose, currentDose } from './model.js';
 import { BackupExport, BackupImport } from './BackupControls.jsx';
 import { LOCAL_OWNER } from '../db/repository.js';
+import { ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
 
 /**
  * Settings — a door, not a destination. One flat list.
@@ -49,7 +50,7 @@ function ShareRow({ userId, state }) {
     setBusy(false);
   };
   const saveSharedSnapshot = include => {
-    const { clinicNotes, revisionHistory, calculatorDraft, profileLabel, ...record } = state;
+    const { clinicNotes, revisionHistory, calculatorDraft, profileLabel, concurrentMedications, ...record } = state;
     const events = record.events.map(({ symptomTags, note, ...event }) => ({ ...event,
       ...(include && event.kind !== 'hold' && note ? { note } : {}) }));
     const journal = Object.fromEntries(Object.entries(record.journal).map(([date, { note, ...entry }]) =>
@@ -104,6 +105,8 @@ export default function Settings({ state, actions, identity, profileId, profiles
   onAccount, onSignOut, onEraseAll, onClose }) {
   const [confirmErase, setConfirmErase] = useState(false);
   const [profileError, setProfileError] = useState('');
+  const [medicineDraft, setMedicineDraft] = useState(state.concurrentMedications || []);
+  const [medicineSaved, setMedicineSaved] = useState(false);
   const walked = daysWalked(state);
   const owner = identity.userId || LOCAL_OWNER;
 
@@ -177,6 +180,10 @@ export default function Settings({ state, actions, identity, profileId, profiles
           {state.medication} · currently {fmtDose(currentDose(state))}
         </span>
       </div>
+      <ConcurrentMedicationFields medications={medicineDraft}
+        onChange={entries => { setMedicineDraft(entries); setMedicineSaved(false); }}
+        onCommit={() => { actions.setConcurrentMedications(medicineDraft); setMedicineSaved(true); }} />
+      {medicineSaved && <p role="status">Medicine list updated.</p>}
 
       <div className="settings__row">
         <span className="settings__label">Evening invitation</span>
