@@ -1,13 +1,13 @@
 .page.calculator {
   --calculator-surface: color-mix(in srgb, var(--paper) 82%, white);
-  --calculator-error: #a04032;
+  --calculator-error: var(--color-hold);
   max-width: 70rem;
   padding-top: clamp(1.7rem, 5vw, 4rem);
 }
 
 [data-theme='night'] .calculator {
   --calculator-surface: color-mix(in srgb, var(--paper) 80%, var(--paper-raised));
-  --calculator-error: #f1a79b;
+  --calculator-error: #e9c891;
 }
 
 .calculator-header,

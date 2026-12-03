@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import WeatherIcon from './WeatherIcon.jsx';
 import Summary from './Summary.jsx';
-import { STARTER_RESOURCES, RESOURCE_CATEGORIES, filterResources } from '../data/resources.js';
+import EquivalenceReference, { ClinicNotes } from './EquivalenceReference.jsx';
+import { STARTER_RESOURCES, RESOURCE_CATEGORIES, CLINICAL_RESOURCES, filterResources } from '../data/resources.js';
+import { UrgentGuidance } from './Safety.jsx';
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 
 /**
@@ -11,6 +13,34 @@ import { journalEntries, prettyDate, dayNumber } from './model.js';
  */
 
 const SECTIONS = [
+  {
+    id: 'caregivers', title: 'For Families, Friends & Caregivers', hint: 'recognize withdrawal and offer practical help',
+    intro: 'Physical dependence can develop even when benzodiazepines are taken as prescribed. It means the body has adapted to the medicine. Benzodiazepine use disorder involves difficulty controlling use and affects fewer than 2% of people taking these medicines, according to ASAM.',
+    paragraphs: [
+      'Take symptoms seriously. Withdrawal can cause physical and emotional symptoms, including anxiety. Symptoms can improve and then flare again. Some people call these stretches waves and windows. A Rest Point can last several months while the person and their care team assess stability.',
+      'Ask what would help today. You can offer a ride, help write down symptoms, take notes during a visit with permission, or pick up a prescription. Let the person decide what support they want and what they share.',
+    ],
+    links: [['ASAM patient guide', CLINICAL_RESOURCES.patient]], categories: [],
+  },
+  {
+    id: 'liquid-supplies', title: 'Liquid Prep & Oral Syringe Supplies', hint: 'questions for your dispensing pharmacy',
+    intro: 'Ask your dispensing or compounding pharmacy for a calibrated oral-only syringe and a press-in adapter that fits the bottle. Confirm the concentration on the label. Use only equipment designed for oral dosing, and avoid Luer-lock or needle-compatible syringes.',
+    paragraphs: [
+      'For very small volumes, ask whether a 1 mL oral syringe with 0.01 mL or 0.02 mL graduations fits your prescription. Ask the pharmacist to demonstrate exactly which edge of the plunger gasket to line up with the marking. Read the same edge each time.',
+      'Ask the pharmacist whether to shake the bottle, how to store it, when to discard it, and how to clean the syringe. Bring the bottle and syringe to your next review if you have questions.',
+    ],
+    links: [['ASAM patient guide', CLINICAL_RESOURCES.patient]], categories: [],
+  },
+  {
+    id: 'crossover-restoration', title: 'Crossing Over, Stepping Back & Nonzero Targets', hint: 'options to review with a prescriber',
+    intro: 'A prescriber may consider a longer-acting medication to smooth changes between doses. Longer-acting medicines can build up, and liver function, age, and interactions can affect whether a crossover is appropriate. When appropriate, the prescriber may transition gradually over 1–2 weeks.',
+    paragraphs: [
+      'If new or difficult symptoms emerge, ask your prescriber whether to pause, make smaller reductions, or return to a previously tolerated dose. Contact them before taking more than you are currently prescribed.',
+      'A lower dose can be an appropriate endpoint if it sufficiently reduces risk or if symptoms make further reductions hard to tolerate. Agree with your care team on whether to hold there and when to review it again.',
+    ],
+    links: [['FDA safety communication', CLINICAL_RESOURCES.fda], ['ASAM guideline', CLINICAL_RESOURCES.guideline],
+      ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations']], categories: [],
+  },
   {
     id: 'taper-support',
     title: 'Taper support',
@@ -54,11 +84,9 @@ const SECTIONS = [
     title: 'How Compass calculates',
     hint: 'the arithmetic behind the pencil, in plain language',
     intro: `The future part of your Path is a projection, recomputed every time you look
-      at it. It takes your current dose, applies your chosen gradient (a percentage of
-      the current dose per step), holds each step for your chosen rhythm, and stops
-      pretending precision beyond a season. When reality differs — a hold, an updose,
-      a pause — the pencil simply redraws from wherever you actually are. Compass
-      never grades the difference between the plan and the day.`,
+      at it from the saved starting date and amount. A hold shifts upcoming steps.
+      Use the dose log to record what you actually took. Review and track a new draft
+      when you want to change the planned dates or amounts.`,
     categories: [],
   },
 ];
@@ -122,6 +150,23 @@ function Journal({ state, onBack }) {
   );
 }
 
+function Resource({ resource }) {
+  const reviewed = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
+  }).format(new Date(resource.lastReviewed));
+  return (
+    <div className="resource">
+      {resource.url
+        ? <a href={resource.url} target="_blank" rel="noreferrer">{resource.title}</a>
+        : <strong>{resource.title}</strong>}
+      <div className="resource__source">
+        {resource.sourceType || resource.category} · {resource.sourceName} · Reviewed {reviewed}
+      </div>
+      <div className="resource__desc">{resource.description}</div>
+    </div>
+  );
+}
+
 function AllResources({ onBack }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -143,12 +188,7 @@ function AllResources({ onBack }) {
         </select>
       </div>
       {list.length === 0 && <p className="resource__desc">Nothing matches that. Try fewer words.</p>}
-      {list.map(r => (
-        <div className="resource" key={r.id}>
-          <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>
-          <div className="resource__desc">{r.category} · {r.description}</div>
-        </div>
-      ))}
+      {list.map(r => <Resource key={r.id} resource={r} />)}
     </div>
   );
 }
@@ -166,6 +206,9 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       <button className="back-link" onClick={onBack}>← the shelf</button>
       <h2 ref={headingRef} tabIndex={isTaperSupport ? -1 : undefined}>{section.title}</h2>
       <p>{section.intro}</p>
+      {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+      {section.id === 'caregivers' && <UrgentGuidance />}
+      {section.links?.map(([label, url]) => <p key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></p>)}
       {isTaperSupport && (
         <>
           <ul className="taper-support-steps">
@@ -185,19 +228,14 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       {section.id === 'prescriber' && hasRecord && (
         <button className="door" onClick={() => onOpenSection('summary')}>make a one-page summary</button>
       )}
-      {resources.map(r => (
-        <div className="resource" key={r.id}>
-          <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>
-          {r.sourceType && <div className="resource__source">{r.sourceType} · {r.sourceName}</div>}
-          <div className="resource__desc">{r.description}</div>
-        </div>
-      ))}
+      {resources.map(r => <Resource key={r.id} resource={r} />)}
     </div>
   );
 }
 
-export default function Library({ state, openSection, onOpenSection, onNavigate }) {
+export default function Library({ state, actions, openSection, onOpenSection, onNavigate }) {
   const section = SECTIONS.find(s => s.id === openSection);
+  const [notesOpen, setNotesOpen] = useState(false);
   const noteCount = state ? journalEntries(state).filter(e => e.note).length : 0;
   return (
     <div className="page library">
@@ -205,6 +243,9 @@ export default function Library({ state, openSection, onOpenSection, onNavigate 
         <Journal state={state} onBack={() => onOpenSection(null)} />
       ) : openSection === 'summary' && state ? (
         <Summary state={state} onBack={() => onOpenSection(null)} />
+      ) : openSection === 'equivalents' ? (
+        <EquivalenceReference onBack={() => onOpenSection(null)} onAdd={actions?.addClinicNote}
+          onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'all' ? (
         <AllResources onBack={() => onOpenSection(null)} />
       ) : section ? (
@@ -224,10 +265,16 @@ export default function Library({ state, openSection, onOpenSection, onNavigate 
             </li>}
             {state && <li>
               <button onClick={() => onOpenSection('summary')}>
-                One-page summary
-                <span className="shelf__hint">your record on a single page, to print or bring to an appointment</span>
+                Clinician Printout
+                <span className="shelf__hint">review your route and notes with a prescriber or pharmacist</span>
               </button>
             </li>}
+            <li><button onClick={() => onOpenSection('equivalents')}>ASAM dose-equivalents reference
+              <span className="shelf__hint">compare published estimates for 12 benzodiazepines</span>
+            </button></li>
+            {state && <li><button onClick={() => setNotesOpen(true)}>Clinic Review Notes
+              <span className="shelf__hint">questions to bring to your care team</span>
+            </button></li>}
             <li>
               <button onClick={() => onOpenSection('all')}>
                 All resources
@@ -245,6 +292,8 @@ export default function Library({ state, openSection, onOpenSection, onNavigate 
           </ul>
         </>
       )}
+      {notesOpen && state && actions && <ClinicNotes notes={state.clinicNotes || []}
+        onAdd={actions.addClinicNote} onDelete={actions.deleteClinicNote} onBack={() => setNotesOpen(false)} />}
     </div>
   );
 }

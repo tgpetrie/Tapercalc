@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { todayISO } from './model.js';
-import { projectRoute, ROUTE_SHAPES } from './route.js';
+import { FINAL_STEP_REVIEW, HORIZON_LABEL, paceCaution, projectRoute, routeIssue, ROUTE_SHAPES,
+  startingPercentToMg, strategyFromCalculator } from './route.js';
+import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
+import { FormulationFields, SlotFields } from './Measurement.jsx';
+import { CompoundingExplanation, MicroDisclosure, PaceCaution } from './Safety.jsx';
 import './calculator.css';
 
 const DECIMALS = 3;
@@ -18,10 +22,16 @@ const formatDose = dose => `${numberFormat.format(dose)} mg`;
 const example = { start: '10', target: '8', reduction: '0.5', interval: '14' };
 const calculatorShapes = ['linear', 'percent'];
 
-function initialInputs() {
+function initialInputs(draft) {
+  if (draft?.inputs) return draft.inputs;
+  const strategy = draft?.strategy;
   return {
-    start: '', target: '', reduction: '', interval: '', startDate: todayISO(), isExample: false,
-    shape: 'linear', distribution: 'step', restEvery: '', restLength: '',
+    start: String(draft?.dose ?? ''), target: '', startDate: todayISO(), isExample: false,
+    reduction: String((strategy?.shape === 'linear' ? strategy.amount : strategy?.percent) ?? ''),
+    interval: String(strategy?.intervalDays ?? ''),
+    shape: strategy?.shape ?? 'linear', distribution: strategy?.distribution ?? 'step',
+    sliceEveryDays: strategy?.sliceEveryDays ?? 7,
+    restEvery: '', restLength: '',
   };
 }
 
@@ -135,8 +145,11 @@ function DoseChart({ start, startDate, steps }) {
 
 function Projection({ result, stale, headingRef }) {
   const [showAll, setShowAll] = useState(false);
-  const { steps, start, target, startDate, arrivalISO, horizonExceeded, limitedByPrecision } = result;
-  const visibleSteps = showAll ? steps : steps.slice(0, 5);
+  const { steps, start, target, startDate, arrivalISO, horizonExceeded, limitedByPrecision, strategy } = result;
+  const visibleSteps = (showAll ? steps : steps.slice(0, 5)).map((step, index) => ({
+    ...step, measurement: measureDose(step.dose, steps[index - 1]?.dose ?? start, strategy, start),
+  }));
+  const measurements = Boolean(strategy.formulation?.type || strategy.slots);
   return (
     <section className="calculator-result" aria-labelledby="projection-title">
       <h2 id="projection-title" tabIndex={-1} ref={headingRef}>Hypothetical projection</h2>
@@ -147,7 +160,9 @@ function Projection({ result, stale, headingRef }) {
         <div><dt>Target dose</dt><dd>{formatDose(target)}</dd></div>
         <div><dt>Dose changes shown</dt><dd>{steps.length}</dd></div>
       </dl>
-      {arrivalISO && <p className="calculator-status">Projected target date <strong>{formatDate(arrivalISO)}</strong></p>}
+      {result.earliest && <p className="calculator-status num">{HORIZON_LABEL} <strong>{formatDate(result.earliest)}</strong></p>}
+      {paceCaution(start, steps) && <PaceCaution />}
+      {steps.some(step => step.finalReview) && <p className="caution">{FINAL_STEP_REVIEW}</p>}
       {horizonExceeded && <p className="calculator-status">The projection covers four years. The target falls outside that window.</p>}
       {limitedByPrecision && <p className="calculator-status">
         The projection ends above the target because the next change is too small to show at 0.001 mg precision.
@@ -155,13 +170,20 @@ function Projection({ result, stale, headingRef }) {
       {steps.length > 0 && <>
         <DoseChart start={start} startDate={startDate} steps={steps} />
         <table className="calculator-table" aria-label="Projected daily doses by date">
-          <thead><tr><th scope="col">Date</th><th scope="col">Daily dose</th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col">Nominal daily dose</th>{measurements && <th scope="col">Measurement</th>}</tr></thead>
           <tbody>
-            <tr><td>{formatDate(startDate)} <span>Start</span></td><td>{formatDose(start)}</td></tr>
+            <tr><td>{formatDate(startDate)} <span>Start</span></td><td>{formatDose(start)}</td>{measurements && <td>—</td>}</tr>
             {visibleSteps.map(step => (
               <tr key={step.date}>
                 <td>{formatDate(step.date)} {step.date === arrivalISO && <span>Target</span>}</td>
                 <td>{formatDose(step.dose)}</td>
+                {measurements && <td>
+                  {step.measurement.rounded != null && formatDose(step.measurement.rounded)}
+                  {step.measurement.ml != null && ` · ${step.measurement.ml} mL`}
+                  {step.measurement.slots && <div>{Object.entries(step.measurement.slots).map(([name, dose]) => `${name} ${dose} mg`).join(' · ')}</div>}
+                  {step.measurement.review && <div className="review-flag">{FORMULATION_REVIEW}</div>}
+                  {step.finalReview && <div className="review-flag">{FINAL_STEP_REVIEW}</div>}
+                </td>}
               </tr>
             ))}
           </tbody>
@@ -178,10 +200,12 @@ function Projection({ result, stale, headingRef }) {
   );
 }
 
-export default function Calculator({ onOpenRoute, onOpenSupport }) {
-  const [inputs, setInputs] = useState(initialInputs);
+export default function Calculator({ initialDraft, medication, onOpenRoute, onOpenSupport, onSaveDraft, onReviewDraft }) {
+  const [inputs, setInputs] = useState(() => initialInputs(initialDraft));
+  const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [savedInputs, setSavedInputs] = useState(initialDraft?.inputs);
   const targetRef = useRef(null);
   const headingRef = useRef(null);
   const nextResultId = useRef(0);
@@ -206,20 +230,30 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
       targetRef.current?.focus();
       return;
     }
-    const strategy = {
-      shape: inputs.shape,
-      amount: Number(inputs.reduction),
-      percent: Number(inputs.reduction),
-      intervalDays: Number(inputs.interval),
-      distribution: inputs.distribution,
-      restEvery: Number(inputs.restEvery),
-      restLengthDays: Number(inputs.restLength),
-      targetDose: target,
-    };
+    const strategy = strategyFromCalculator(inputs);
+    const issue = routeIssue(start, strategy) || formulationIssue(strategy, start);
+    if (issue) {
+      setError(issue);
+      return;
+    }
+    if (event.nativeEvent.submitter?.value === 'review') {
+      saveDraft();
+      onReviewDraft({ ...strategy, anchor: { date: inputs.startDate, dose: start } });
+      return;
+    }
+    const earliest = projectRoute(start, { ...strategy, restEvery: 0 }, inputs.startDate, null, { decimals: DECIMALS }).arrivalISO;
     setResult({
       ...projectRoute(start, strategy, inputs.startDate, null, { decimals: DECIMALS }),
-      start, target, startDate: inputs.startDate, inputs, id: nextResultId.current++,
+      start, target, startDate: inputs.startDate, inputs, strategy, earliest, id: nextResultId.current++,
     });
+  }
+
+  function saveDraft() {
+    onSaveDraft({
+      inputs,
+      ...(showDraftReference ? { source: initialDraft.source, context: initialDraft.context } : {}),
+    });
+    setSavedInputs(inputs);
   }
 
   return (
@@ -227,7 +261,9 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
       <header className="calculator-header">
         <div>
           <h1>Taper calculator</h1>
-          <p>Explore how a benzodiazepine taper could look using your numbers.</p>
+          <p>{medication
+            ? <>Explore a hypothetical taper for <strong>{medication}</strong>.</>
+            : 'Explore how a benzodiazepine taper could look using your numbers.'}</p>
         </div>
         <div className="calculator-header__actions">
           <button className="door" type="button" onClick={onOpenSupport}>Taper support</button>
@@ -247,9 +283,16 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
             <h2>Build a projection</h2>
             <button className="margin-link" type="button" onClick={() => {
               setInputs({ ...initialInputs(), startDate: inputs.startDate, ...example, isExample: true });
+              setShowDraftReference(false);
               setError('');
             }}>Use sample numbers</button>
           </div>
+          {showDraftReference && (
+            <p className="calculator-hint">
+              {initialDraft.context}{' '}
+              <a href={initialDraft.source.url} target="_blank" rel="noreferrer">{initialDraft.source.label}</a>
+            </p>
+          )}
           <fieldset>
             <legend>Daily dose</legend>
             <div className="calculator-field-grid">
@@ -258,7 +301,7 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
               <NumberField id="projection-target-dose" label="Target daily dose" value={inputs.target}
                 onChange={value => update('target', value)} unit="mg" min={0} invalid={Boolean(error)} inputRef={targetRef} />
             </div>
-            <p className="calculator-hint">For multiple doses a day, add them and enter the total.</p>
+            <p className="calculator-hint">A lower nonzero dose can be a valid endpoint to discuss with your prescriber.</p>
             {error && <p className="calculator-error" id="projection-error" role="alert">{error}</p>}
           </fieldset>
 
@@ -277,11 +320,23 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
             <p className="calculator-hint">{ROUTE_SHAPES[inputs.shape].description}</p>
             <div className="calculator-field-grid">
               <NumberField id="projection-reduction" label={inputs.shape === 'linear' ? 'Amount per reduction' : 'Percent per reduction'}
-                value={inputs.reduction} onChange={value => update('reduction', value)}
-                unit={inputs.shape === 'linear' ? 'mg' : '%'} max={inputs.shape === 'percent' ? 100 : undefined} />
+                value={inputs.shape === 'linear' && inputs.linearUnit === 'percent'
+                  ? inputs.reduction && Number(inputs.start) > 0 ? tidy(startingPercentToMg(Number(inputs.start), Number(inputs.reduction))) : ''
+                  : inputs.reduction}
+                onChange={value => setInputs(previous => ({ ...previous, linearUnit: 'mg', reduction: value, isExample: false }))}
+                unit={inputs.shape === 'linear' ? 'mg' : '%'} min={0.000001} step="any" max={inputs.shape === 'percent' ? 100 : undefined} />
+              {inputs.shape === 'linear' && <NumberField id="projection-starting-percent" label="Percent of starting dose"
+                value={inputs.linearUnit === 'percent' ? inputs.reduction
+                  : inputs.reduction && Number(inputs.start) > 0 ? tidy(Number(inputs.reduction) / Number(inputs.start) * 100) : ''}
+                onChange={value => setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: value, isExample: false }))}
+                unit="%" min={0} step="any" required={false} disabled={!(Number(inputs.start) > 0)} />}
               <NumberField id="projection-interval" label="Time between reductions" value={inputs.interval}
                 onChange={value => update('interval', value)} unit="days" min={1} step={1} />
             </div>
+            {inputs.shape === 'percent' && <CompoundingExplanation />}
+            {inputs.shape === 'percent' && inputs.target !== '' && Number(inputs.target) === 0 &&
+              <NumberField id="projection-measurement-floor" label="Minimum measurable step" unit="mg"
+                value={inputs.minStepFloor ?? ''} onChange={value => update('minStepFloor', value)} step="any" />}
             <details className="calculator-options">
               <summary>What is a hyperbolic taper?</summary>
               <p className="calculator-hint">
@@ -293,6 +348,12 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
               </p>
             </details>
           </fieldset>
+
+          <details className="calculator-options" open={inputs.formulation?.type || inputs.slots ? true : undefined}>
+            <summary>Formulation and dose slots</summary>
+            <FormulationFields value={inputs.formulation} onChange={value => update('formulation', value)} />
+            <SlotFields strategy={inputs} onChange={patch => setInputs(previous => ({ ...previous, ...patch, isExample: false }))} />
+          </details>
 
           <fieldset>
             <legend>Dates and holds</legend>
@@ -306,10 +367,22 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
             <details className="calculator-options">
               <summary>Smaller steps and planned holds</summary>
               <label className="calculator-checkbox">
-                <input type="checkbox" checked={inputs.distribution === 'micro'}
+                  <input type="checkbox" checked={inputs.distribution === 'micro'}
                   onChange={event => update('distribution', event.target.checked ? 'micro' : 'step')} />
-                Spread each reduction over roughly weekly steps
+                Spread each reduction into smaller steps
               </label>
+              {inputs.distribution === 'micro' && (
+                <label className="welcome__field">
+                  <span>Small-step timing</span>
+                  <select value={inputs.sliceEveryDays ?? 7}
+                    onChange={event => update('sliceEveryDays', Number(event.target.value))}>
+                    <option value={7}>About once a week</option>
+                    <option value={3}>About twice a week</option>
+                    <option value={1}>Up to once a day</option>
+                  </select>
+                </label>
+              )}
+              {inputs.distribution === 'micro' && <MicroDisclosure />}
               <div className="calculator-field-grid">
                 <NumberField id="projection-rest-frequency" label="Add a hold after every"
                   value={inputs.restEvery} onChange={value => update('restEvery', value)}
@@ -320,9 +393,17 @@ export default function Calculator({ onOpenRoute, onOpenSupport }) {
             </details>
           </fieldset>
 
-          <button className="door door--primary calculator-submit" type="submit">
-            {result ? 'Update projection' : 'See projection'}
-          </button>
+          <div className="calculator-header__actions">
+            <button className="door door--primary" type="submit">
+              {result ? 'Update projection' : 'See projection'}
+            </button>
+            {onSaveDraft && (
+              <button className="door" type="button" onClick={saveDraft} disabled={savedInputs === inputs}>
+                {savedInputs === inputs ? 'Draft saved' : 'Save draft'}
+              </button>
+            )}
+            {onReviewDraft && <button className="door" type="submit" value="review">Review for tracking</button>}
+          </div>
         </form>
         {result
           ? <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} key={result.id} />

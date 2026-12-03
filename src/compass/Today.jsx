@@ -1,8 +1,10 @@
 import WeatherIcon from './WeatherIcon.jsx';
 import React, { useRef, useState } from 'react';
+import { DailyMeasurement } from './Measurement.jsx';
+import { FINAL_STEP_REVIEW } from './route.js';
 import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
-  nextChange, weekdayName, prettyDate, gapLength, stormyRun,
+  nextChange, weekdayName, prettyDate, gapLength, stormyRun, daysBetween, projectFuture,
 } from './model.js';
 
 /**
@@ -12,25 +14,25 @@ import {
  */
 
 function composeSentence(state) {
-  const hour = new Date().getHours();
   const dose = currentDose(state);
   const hold = activeHold(state);
   const next = nextChange(state);
 
-  const firstDay = dayNumber(state) === 1;
-  const doseLine =
-    firstDay ? `${fmtDose(dose)} today.`
-    : hour < 12 ? `${fmtDose(dose)} this morning.` : `${fmtDose(dose)}, same as yesterday.`;
+  const doseLine = state.doseSchedule?.includes('as needed')
+    ? 'As-needed dosing.'
+    : state.baselineRecorded === false ? 'Add a dose when you’re ready.' : `${fmtDose(dose)} recorded baseline.`;
 
   let phaseLine = '';
-  if (state.pausedSince) {
+  if (hold?.isOpenEnded) {
+    phaseLine = `Open-Ended Rest Point at ${fmtDose(hold.dose)}. The route waits until you end the Rest Point.`;
+  } else if (state.pausedSince) {
     phaseLine = 'Paused — the route waits. Resume from the map table whenever you’re ready.';
   } else if (hold) {
     phaseLine = `Hold week — nothing changes until ${weekdayName(hold.endsOn)}.`;
   } else if (next) {
-    const inDays = Math.max(0, Math.round((new Date(next.date) - new Date()) / 86400000));
+    const inDays = daysBetween(todayISO(), next.date);
     phaseLine =
-      inDays <= 0 ? `Today is a step day — down to ${fmtDose(next.dose)}.`
+      inDays <= 0 ? `Today’s tracked step is ${fmtDose(next.dose)}.`
       : inDays <= 3 ? `A step down is coming ${weekdayName(next.date)}.`
       : `Steady until ${prettyDate(next.date)}, then ${fmtDose(next.dose)}.`;
   } else if (state.routePlanned === false) {
@@ -103,11 +105,90 @@ function Daymark({ marked, onMark }) {
   );
 }
 
+function DoseLog({ state, actions, today }) {
+  const [date, setDate] = useState(today);
+  const [editing, setEditing] = useState(null);
+  const rows = (state.doseLog || []).filter(entry => entry.date === date)
+    .sort((a, b) => a.time.localeCompare(b.time));
+
+  function save(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const medication = fields.get('medication').trim();
+    const planned = fields.get('planned');
+    const actual = fields.get('actual') ?? '';
+    if (!medication || (planned === '' && actual === '')) return;
+    actions.saveDoseEntry({
+      id: editing.id || crypto.randomUUID(), date, medication, time: fields.get('time'),
+      planned: planned === '' ? null : Number(planned),
+      actual: actual === '' ? null : Number(actual),
+    });
+    setEditing(null);
+  }
+
+  return (
+    <details className="day-section setup__details">
+      <summary>Dose log</summary>
+      <p>Record each dose separately, with a planned amount, an amount taken, or both. Add a separate entry for each medication during a crossover.</p>
+      <label className="welcome__field">
+        <span>Log date</span>
+        <input type="date" value={date} required onChange={event => {
+          if (event.target.value) setDate(event.target.value);
+          setEditing(null);
+        }} />
+      </label>
+      {rows.length > 0 && (
+        <ul>
+          {rows.map(entry => (
+            <li key={entry.id}>
+              <button className="margin-link" type="button" onClick={() => setEditing(entry)}>
+                {entry.medication}{entry.time && ` at ${entry.time}`}
+                {entry.planned != null && ` · Planned ${fmtDose(entry.planned)}`}
+                {entry.actual != null && ` · Taken ${fmtDose(entry.actual)}`} · Edit
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editing ? (
+        <form key={editing.id || 'new'} className="welcome__form dose-entry-form" onSubmit={save}>
+          <label className="welcome__field"><span>Medication</span>
+            <input name="medication" type="text" defaultValue={editing.medication} required />
+          </label>
+          <label className="welcome__field"><span>Time (optional)</span>
+            <input name="time" type="time" defaultValue={editing.time || ''} />
+          </label>
+          <label className="welcome__field"><span>Planned dose (mg)</span>
+            <input name="planned" type="number" min="0" step="0.001" defaultValue={editing.planned ?? ''} />
+          </label>
+          {date <= today && <label className="welcome__field"><span>Actual dose (mg)</span>
+            <input name="actual" type="number" min="0" step="0.001" defaultValue={editing.actual ?? ''} />
+          </label>}
+          <div className="calculator-header__actions">
+            <button type="submit" className="door door--primary">Save dose entry</button>
+            <button type="button" className="door" onClick={() => setEditing(null)}>Cancel</button>
+            {editing.id && <button type="button" className="margin-link" onClick={() => {
+              actions.removeDoseEntry(editing.id);
+              setEditing(null);
+            }}>Remove entry</button>}
+          </div>
+        </form>
+      ) : (
+        <button type="button" className="door" onClick={() => setEditing({ medication: state.medication })}>Add dose entry</button>
+      )}
+    </details>
+  );
+}
+
 export default function Today({ state, actions }) {
   const iso = todayISO();
   const entry = state.journal[iso] || {};
   const marked = !!entry.marked;
   const { doseLine, phaseLine } = composeSentence(state);
+  const future = projectFuture(state, iso);
+  const planned = state.routePlanned && !state.pausedSince && !future.issue && state.planAnchor?.date <= iso;
+  const todayStep = planned ? future.steps.find(step => step.date === iso) : null;
+  const measurementDose = activeHold(state, iso)?.dose ?? (planned ? todayStep?.dose ?? future.plannedDose : currentDose(state));
   const day = dayNumber(state);
   const gap = gapLength(state);
   const evening = new Date().getHours() >= 18;
@@ -136,13 +217,20 @@ export default function Today({ state, actions }) {
             </div>
           ) : (
             <>
-              <p>{doseLine}</p>
+              {state.strategy.formulation?.type !== 'liquid' && state.strategy.formulation?.type !== 'compounded' && <p>{doseLine}</p>}
               <p className="quiet">{phaseLine}</p>
             </>
           )}
         </div>
+        {todayStep?.finalReview && <p className="caution">{FINAL_STEP_REVIEW}</p>}
+        {state.baselineRecorded !== false && (state.strategy.formulation?.type || state.strategy.slots) && <>
+          <p className="day-section__label">{planned && !future.openEnded ? 'Tracked discussion draft' : 'Recorded dose measurement'}</p>
+          <DailyMeasurement strategy={state.strategy} dose={measurementDose} previousDose={future.plannedDose ?? measurementDose}
+            baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
+        </>}
 
         <Daymark marked={marked} onMark={actions.markToday} />
+        <DoseLog state={state} actions={actions} today={iso} />
 
         {showWeather && (
           <div className="day-section">

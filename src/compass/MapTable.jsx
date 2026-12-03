@@ -1,9 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  projectFuture, seasonOf, fmtDose, currentDose, prettyDate,
-  paceSentence, firstCutOf, doseParts, todayISO, nextChange, activeHold,
+  projectFuture, fmtDose, currentDose, prettyDate,
+  paceSentence, firstCutOf, todayISO, nextChange, activeHold, openRestPoint, restorationOptions,
 } from './model.js';
-import { normalizeStrategy, GENTLE_PACES, restSentence, ROUTE_SHAPES, shapeSentence } from './route.js';
+import { FINAL_STEP_REVIEW, HORIZON_LABEL, normalizeStrategy, GENTLE_PACES, restSentence, ROUTE_SHAPES,
+  shapeSentence, startingPercentToMg, paceCaution, routeIssue } from './route.js';
+import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
+import { FormulationFields, SlotFields } from './Measurement.jsx';
+import { CompoundingExplanation, MicroDisclosure, PaceCaution, RestPointForm } from './Safety.jsx';
 import RouteHelper from './RouteHelper.jsx';
 
 /**
@@ -17,19 +21,24 @@ import RouteHelper from './RouteHelper.jsx';
 
 const SCHEDULES = [
   { id: 'morning', times: ['morning'], label: 'once, in the morning' },
+  { id: 'evening', times: ['evening'], label: 'once, in the evening' },
   { id: 'split', times: ['morning', 'evening'], label: 'morning and evening' },
   { id: 'three', times: ['morning', 'midday', 'evening'], label: 'three times a day' },
+  { id: 'bedtime', times: ['bedtime'], label: 'at bedtime' },
+  { id: 'four', times: ['morning', 'midday', 'evening', 'bedtime'], label: 'four times a day' },
+  { id: 'as-needed', times: ['as needed'], label: 'as needed' },
 ];
 
 const STRATEGY_FIELDS = [
   'shape', 'percent', 'amount', 'pace', 'minCut', 'intervalDays',
-  'distribution', 'restEvery', 'restLengthDays', 'initialHoldDays', 'targetDose',
+  'distribution', 'sliceEveryDays', 'restEvery', 'restLengthDays', 'initialHoldDays', 'targetDose',
+  'minStepFloor', 'formulation', 'slots', 'targetSlot',
 ];
 
 function arrivalWord(future) {
-  return future.horizonExceeded
-    ? 'beyond the four-year horizon'
-    : future.arrivalISO ? `around ${seasonOf(future.arrivalISO)}` : '—';
+  if (future.openEnded) return 'after stabilization';
+  if (future.earliestISO) return `${HORIZON_LABEL} · ${prettyDate(future.earliestISO)}`;
+  return future.issue || (future.horizonExceeded ? 'beyond the four-year horizon' : '—');
 }
 
 /**
@@ -94,11 +103,15 @@ function CurrentRoute({ state, actions }) {
   const next = nextChange(state);
   const strat = normalizeStrategy(state.strategy);
   const future = projectFuture(state);
-  const parts = doseParts(state);
+  const times = state.doseSchedule || ['morning'];
   const [confirmPause, setConfirmPause] = useState(false);
+  const [restoreDose, setRestoreDose] = useState('');
+  const restoreChoices = restorationOptions(state);
 
   let nextLine;
-  if (state.pausedSince) {
+  if (hold?.isOpenEnded) {
+    nextLine = `Open-Ended Rest Point at ${fmtDose(hold.dose)} since ${prettyDate(hold.date)}.`;
+  } else if (state.pausedSince) {
     nextLine = `Paused since ${prettyDate(state.pausedSince)}. The road ahead waits — your days still count.`;
   } else if (hold) {
     nextLine = `Resting until ${prettyDate(hold.endsOn)} — part of the route.`;
@@ -106,19 +119,24 @@ function CurrentRoute({ state, actions }) {
     nextLine = 'No changes planned — you are keeping a record. Draw a draft below whenever you want to talk one over with your prescriber.';
   } else if (next) {
     nextLine = `Next step: ${fmtDose(next.dose)} on ${prettyDate(next.date)}.`;
-  } else {
+  } else if (future.arrivalISO) {
     nextLine = 'No further steps drawn — the route has arrived.';
+  } else {
+    nextLine = 'No further steps are visible.';
   }
 
   return (
     <section className="plan-section">
       <h2 className="plan-section__title">Current route</h2>
       <div className="route-card">
-        <div className="route-card__dose">{fmtDose(dose)} today</div>
+        <div className="route-card__dose">{state.doseSchedule?.includes('as needed')
+          ? 'As-needed dosing' : state.baselineRecorded === false ? 'No recorded baseline' : `${fmtDose(dose)} recorded baseline`}</div>
         <div className="route-card__meta">
-          {state.medication} · set out at {fmtDose(origin?.dose)} on {prettyDate(state.startDate)}
+          {state.medication} · {state.baselineRecorded === false
+            ? `record started on ${prettyDate(state.startDate)}`
+            : `set out at ${fmtDose(origin?.dose)} on ${prettyDate(state.startDate)}`}
           {state.routePlanned === false ? '' : strat.targetDose > 0 ? ` · headed for ${fmtDose(strat.targetDose)}` : ' · headed for zero'}
-          {parts.length > 1 && ` · taken ${parts.map(p => `${fmtDose(p.mg)} ${p.label}`).join(', ')}`}
+          {times.length > 1 && ` · ${times.join(', ')}`}
         </div>
         {state.routePlanned !== false && (
           <p className="route-card__shape">
@@ -127,12 +145,19 @@ function CurrentRoute({ state, actions }) {
         )}
         <p className="route-card__next">
           {nextLine}
-          {!state.pausedSince && future.arrivalISO && ` Arrival ${arrivalWord(future)}, at this pace.`}
-          {!state.pausedSince && future.horizonExceeded && ' Arrival beyond the four-year horizon, at this pace.'}
+          {future.earliestISO && ` ${HORIZON_LABEL} — ${prettyDate(future.earliestISO)}.`}
+          {future.issue && ` ${future.issue}`}
+          {future.limitedByPrecision && ' The next change is too small to show at 0.001 mg precision.'}
         </p>
+        {future.relativeSteps?.length > 0 && <details>
+          <summary>Steps after stabilization</summary>
+          <ol className="num">{future.relativeSteps.map(step => <li key={step.relative}>{step.relative} · {fmtDose(step.dose)}
+            {step.finalReview && ` · ${FINAL_STEP_REVIEW}`}</li>)}</ol>
+        </details>}
         <p className="route-card__keep">Past days are preserved. Changes only redraw the road ahead.</p>
         <div className="route-card__tools">
-          {state.routePlanned === false ? null : state.pausedSince ? (
+          {hold?.isOpenEnded ? <button className="margin-link" onClick={actions.resumeRoute}>End Rest Point and redraw from today</button>
+            : state.routePlanned === false ? null : state.pausedSince ? (
             <button className="margin-link" onClick={actions.resumeRoute}>
               resume the route — the pencil redraws from today
             </button>
@@ -145,6 +170,22 @@ function CurrentRoute({ state, actions }) {
           ) : (
             <button className="margin-link" onClick={() => setConfirmPause(true)}>pause the route</button>
           )}
+          {restoreChoices.length > 0 && <details>
+            <summary>Route Restoration</summary>
+            <p>Stepping back to a prior dose is a recognized option when withdrawal symptoms flare. Contact your prescriber before taking a higher dose than currently prescribed.</p>
+            <label className="welcome__field">Previously tolerated dose
+              <select value={restoreDose} onChange={event => setRestoreDose(event.target.value)}>
+                <option value="">Select a dose</option>
+                {restoreChoices.map(amount => <option key={amount} value={amount}>{fmtDose(amount)}</option>)}
+              </select>
+            </label>
+            <button className="door" disabled={!restoreDose} onClick={() => {
+              if (window.confirm('Stepping back to a prior dose is a recognized option when withdrawal symptoms flare. Contact your prescriber before taking a higher dose than currently prescribed. Log this restoration?')) {
+                actions.restoreRoute(Number(restoreDose));
+                setRestoreDose('');
+              }
+            }}>Log Route Restoration</button>
+          </details>}
         </div>
       </div>
     </section>
@@ -219,7 +260,7 @@ function RouteOptions({ state, onLoad, onOpenHelper }) {
               {rest && <p className="draft-card__pace">{rest}</p>}
               <p className="draft-card__why">{shapeSentence(opt.strategy)}</p>
               <p className="draft-card__arrival">
-                Reaches {opt.strategy.targetDose > 0 ? fmtDose(opt.strategy.targetDose) : 'near-zero'}{' '}
+                Target {fmtDose(opt.strategy.targetDose)}{' '}
                 {arrivalWord(future)} · {future.horizonExceeded ? 'more than ' : ''}{future.reductionsRemaining} reductions.
               </p>
               <button className="door" onClick={() => onLoad(opt.strategy)}>
@@ -238,39 +279,36 @@ function RouteOptions({ state, onLoad, onOpenHelper }) {
   );
 }
 
-export default function MapTable({ state, actions, onOpenCalculator }) {
-  const [draft, setDraft] = useState(() => normalizeStrategy(state.strategy));
-  const [confirming, setConfirming] = useState(false);
+export default function MapTable({ state, today, actions, onOpenCalculator, reviewDraft }) {
+  const [draft, setDraft] = useState(() => normalizeStrategy(reviewDraft || state.strategy));
+  const [confirming, setConfirming] = useState(Boolean(reviewDraft));
   const [helperOpen, setHelperOpen] = useState(false);
   const [restOpen, setRestOpen] = useState(false);
+  const reviewHeading = useRef(null);
+
+  useEffect(() => {
+    if (confirming) reviewHeading.current?.focus();
+  }, [confirming]);
 
   const dose = currentDose(state);
   const origin = state.events[0];
   const cur = normalizeStrategy(state.strategy);
 
   const drafted = useMemo(
-    () => projectFuture(state, undefined, draft),
-    [state, draft]
+    () => projectFuture(state, today, draft),
+    [state, today, draft]
   );
-  const current = useMemo(
-    () => projectFuture(state, undefined, cur),
-    [state] // eslint-disable-line react-hooks/exhaustive-deps
-  );
-
-  const changed = STRATEGY_FIELDS.some(f => draft[f] !== cur[f]);
+  const changed = Boolean(draft.anchor) || state.routePlanned === false ||
+    STRATEGY_FIELDS.some(f => draft[f] !== cur[f]);
   const firstStep = drafted.steps[0];
-
-  // a calm caution, not a warning siren: a bigger single cut, or more
-  // coming off per day on average, than the route being walked.
-  // (raw rhythm doesn't decide — smaller cuts on a quicker rhythm can be
-  // the gentler route)
-  const paceOf = (s) => firstCutOf(state, s) / s.intervalDays;
-  const faster =
-    firstCutOf(state, draft) > firstCutOf(state, cur) * 1.25 ||
-    paceOf(draft) > paceOf(cur) * 1.25;
+  const baseline = draft.anchor?.dose ?? dose;
+  const draftIssue = !(baseline > draft.targetDose) ? 'Enter a target below the starting daily dose.'
+    : routeIssue(baseline, draft) || formulationIssue(draft, baseline);
+  const faster = !draftIssue && paceCaution(baseline, drafted.steps);
+  const updateDraft = patch => setDraft(previous => ({ ...previous, ...patch }));
 
   const scheduleId =
-    SCHEDULES.find(s => s.times.length === (state.doseSchedule || ['morning']).length)?.id || 'morning';
+    SCHEDULES.find(s => s.times.join(',') === (state.doseSchedule || ['morning']).join(','))?.id || 'morning';
 
   const loadDraft = (strategy) => {
     setDraft(normalizeStrategy(strategy));
@@ -309,15 +347,20 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
       <section className="plan-section plan-section--draft">
         <h2 className="plan-section__title">Draft changes</h2>
         <p className="plan-section__note">
-          Nothing changes your route until you review and commit. Past days stay recorded.
+          Review your draft before tracking it. Past days stay recorded.
         </p>
 
         <div className="facts">
           <Fact label="Medication">
             <input
               type="text"
-              value={state.medication}
-              onChange={(e) => actions.setMedication(e.target.value)}
+              key={state.medication}
+              defaultValue={state.medication}
+              onBlur={event => {
+                const name = event.target.value.trim();
+                if (name && name !== state.medication) actions.setMedication(name);
+                else event.target.value = state.medication;
+              }}
             />
           </Fact>
           <Fact label="Where you set out">
@@ -325,10 +368,10 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
               <input
                 key={`origin-${origin?.dose}`}
                 type="number" step="0.5" min="0" inputMode="decimal"
-                defaultValue={origin?.dose ?? 0}
+                defaultValue={state.baselineRecorded === false ? '' : origin?.dose ?? 0}
                 onBlur={(e) => {
                   const v = parseFloat(e.target.value);
-                  if (v > 0 && v !== origin?.dose) actions.editOrigin({ dose: v });
+                  if (v >= 0 && (v !== origin?.dose || state.baselineRecorded === false)) actions.editOrigin({ dose: v });
                 }}
               />
               <span className="fact__unit">mg on</span>
@@ -345,10 +388,10 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
               <input
                 key={`dose-${dose}`}
                 type="number" step="0.1" min="0" inputMode="decimal"
-                defaultValue={dose}
+                defaultValue={state.baselineRecorded === false && dose === 0 ? '' : dose}
                 onBlur={(e) => {
                   const v = parseFloat(e.target.value);
-                  if (!Number.isNaN(v) && v >= 0 && v !== dose) actions.adjustDoseToday(v);
+                  if (Number.isFinite(v) && v >= 0 && v !== dose) actions.adjustDoseToday(v);
                 }}
               />
               <span className="fact__unit">mg</span>
@@ -357,11 +400,12 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
           <Fact label="Where the route ends">
             <span className="fact__pair">
               <input
-                type="number" step="0.1" min="0" inputMode="decimal"
+                type="number" step="0.001" min="0" inputMode="decimal"
+                aria-label="Target dose (mg)"
                 value={draft.targetDose || 0}
                 onChange={(e) => setDraft({ ...draft, targetDose: parseFloat(e.target.value) || 0 })}
               />
-              <span className="fact__unit">mg — 0 means all the way down</span>
+              <span className="fact__unit">mg · a lower nonzero dose is a valid endpoint to discuss</span>
             </span>
           </Fact>
           <Fact label="Taken">
@@ -376,6 +420,11 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
             </select>
           </Fact>
         </div>
+        <details className="clinical-details">
+          <summary>Formulation and dose slots</summary>
+          <FormulationFields value={draft.formulation} onChange={formulation => updateDraft({ formulation })} />
+          <SlotFields strategy={draft} onChange={updateDraft} />
+        </details>
 
         {/* the shape of the descent */}
         <div className="method-row" role="group" aria-label="Route shape">
@@ -411,17 +460,23 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
             />
           </div>
         )}
+        {draft.shape === 'percent' && <CompoundingExplanation />}
+        {draft.shape === 'percent' && draft.targetDose === 0 && <label className="welcome__field">
+          Minimum measurable step (mg)
+          <input type="number" min="0.000001" step="any" value={draft.minStepFloor || ''}
+            onChange={event => updateDraft({ minStepFloor: Number(event.target.value) })} />
+        </label>}
         {draft.shape === 'linear' && (
-          <div className="dial">
-            <label>
-              <span>Step — how much comes off each time</span>
-              <span>{fmtDose(draft.amount)}</span>
+          <div className="clinical-fields">
+            <label className="welcome__field">Fixed amount (mg)
+              <input type="number" min="0" step="any" value={draft.amount || ''}
+                onChange={event => updateDraft({ amount: Number(event.target.value) })} />
             </label>
-            <input
-              type="range" min="0.1" max={Math.max(2, dose / 4)} step="0.1"
-              value={draft.amount}
-              onChange={(e) => setDraft({ ...draft, amount: parseFloat(e.target.value) })}
-            />
+            <label className="welcome__field">Percent of starting dose
+              <input type="number" min="0" step="any" disabled={!baseline}
+                value={baseline && draft.amount ? tidy(draft.amount / baseline * 100) : ''}
+                onChange={event => updateDraft({ amount: startingPercentToMg(baseline, Number(event.target.value)) })} />
+            </label>
           </div>
         )}
         {draft.shape === 'gentle' && (
@@ -476,9 +531,18 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
             className={`chip ${draft.distribution === 'micro' ? 'is-chosen' : ''}`}
             onClick={() => setDraft({ ...draft, distribution: 'micro' })}
           >
-            in small weekly slices
+            in smaller steps
           </button>
+          {draft.distribution === 'micro' && (
+            <select aria-label="Small-step timing" value={draft.sliceEveryDays}
+              onChange={event => setDraft({ ...draft, sliceEveryDays: Number(event.target.value) })}>
+              <option value={7}>About once a week</option>
+              <option value={3}>About twice a week</option>
+              <option value={1}>Up to once a day</option>
+            </select>
+          )}
         </div>
+        {draft.distribution === 'micro' && <MicroDisclosure />}
 
         <div className="rest-row">
           <span className="fact__label">Planned rest points</span>
@@ -506,33 +570,21 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
         <div className="draft-sentence">
           <span className="figure">{paceSentence(state, draft)}</span>{' '}
           {restSentence(draft) && <>{restSentence(draft)}{' '}</>}
-          This shape reaches {draft.targetDose > 0 ? fmtDose(draft.targetDose) : 'near-zero'}{' '}
-          <span className="figure">{arrivalWord(drafted)}</span>
+          Target {fmtDose(draft.targetDose)}{' '}
+          <span className="figure">{draftIssue ? 'Review the draft inputs' : arrivalWord(drafted)}</span>
           {' '}— <span className="figure">{drafted.horizonExceeded ? 'more than ' : ''}{drafted.reductionsRemaining}</span> reductions
-          from here. The pencil always redraws from today's actual dose.
+          from here. {drafted.limitedByPrecision && 'The next change is below the projection’s dose precision.'}
+          {draft.anchor && !drafted.openEnded && ` Draft starts at ${fmtDose(draft.anchor.dose)} on ${prettyDate(draft.anchor.date)}.`}
         </div>
 
-        {faster && changed && (
-          <p className="caution">
-            Larger or faster changes can be harder for some people. Consider
-            reviewing this route with your prescriber or care team before committing.
-          </p>
-        )}
+        {faster && changed && <PaceCaution />}
+        {draftIssue && changed && <p className="caution" role="status">{draftIssue}</p>}
+        {drafted.steps.concat(drafted.relativeSteps || []).some(step => step.finalReview) && <p className="caution">{FINAL_STEP_REVIEW}</p>}
 
         <div className="maptable__tools">
           {restOpen ? (
-            <span className="fact__pair">
-              <span className="fact__unit">rest here for</span>
-              {[7, 14, 21, 28].map(d => (
-                <button
-                  key={d} className="door"
-                  onClick={() => { actions.addRestPoint(d); setRestOpen(false); }}
-                >
-                  {d} days
-                </button>
-              ))}
-              <button className="margin-link" onClick={() => setRestOpen(false)}>never mind</button>
-            </span>
+            <RestPointForm openAllowed={!openRestPoint(state)} onCancel={() => setRestOpen(false)}
+              onSave={values => { actions.addRestPoint(values); setRestOpen(false); }} />
           ) : (
             <button className="door" onClick={() => setRestOpen(true)}>add a rest point from today</button>
           )}
@@ -541,10 +593,13 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
         {confirming ? (
           <>
             <div className="commit-summary">
-              {firstStep ? (
+              <h3 tabIndex={-1} ref={reviewHeading}>Review before tracking</h3>
+              {firstStep && !draftIssue ? (
                 <>Your next step becomes {fmtDose(firstStep.dose)} on {prettyDate(firstStep.date)}. </>
               ) : null}
-              Arrival moves from {arrivalWord(current)} to {arrivalWord(drafted)}.
+              {!draftIssue && drafted.earliestISO && <p className="num">{HORIZON_LABEL} · {prettyDate(drafted.earliestISO)}</p>}
+              {!draftIssue && firstStep && measureDose(firstStep.dose, baseline, draft, baseline).review &&
+                <p className="caution">{FORMULATION_REVIEW}</p>}
               The old route is kept, quietly, in your record.
               <span className="commit-summary__keep">
                 Committing redraws only the future. It does not erase holds,
@@ -555,9 +610,14 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
               <button className="door" onClick={() => setConfirming(false)}>keep drafting</button>
               <button
                 className="door door--primary"
-                onClick={() => { actions.commitStrategy(draft); setConfirming(false); }}
+                disabled={Boolean(draftIssue)}
+                onClick={() => {
+                  actions.commitStrategy(draft);
+                  setDraft(({ anchor, ...strategy }) => strategy);
+                  setConfirming(false);
+                }}
               >
-                commit this route
+                track this route
               </button>
             </div>
           </>
@@ -569,11 +629,11 @@ export default function MapTable({ state, actions, onOpenCalculator }) {
               style={!changed ? { opacity: 0.4, cursor: 'default' } : undefined}
               onClick={() => setDraft(normalizeStrategy(state.strategy))}
             >
-              discard draft
+              Discard Draft Changes
             </button>
             <button
               className="door door--primary"
-              disabled={!changed}
+              disabled={!changed || Boolean(draftIssue)}
               style={!changed ? { opacity: 0.4, cursor: 'default' } : undefined}
               onClick={() => setConfirming(true)}
             >

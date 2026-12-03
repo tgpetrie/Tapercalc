@@ -1,0 +1,70 @@
+import React, { useRef, useState } from 'react';
+import { MICRO_DISCLOSURE, PACE_CAUTION } from './route.js';
+import { SYMPTOM_TAGS } from './safetyData.js';
+import { CLINICAL_RESOURCES } from '../data/resources.js';
+
+export function UrgentGuidance({ selected, alert = false }) {
+  const includes = level => !selected || SYMPTOM_TAGS.some(tag => tag.level === level && selected.includes(tag.id));
+  return <div className="urgent-guidance" role={alert ? 'alert' : undefined}>
+    {includes('emergency') && <p><strong>Call 911 in the U.S. or go to the nearest emergency department immediately.</strong> Trouble breathing, including after taking opioids or alcohol, or a seizure.</p>}
+    {includes('immediate') && <p><strong>Contact a healthcare professional or crisis service immediately.</strong> Thoughts of suicide or harming someone else, delirium tremens (which can involve shaking, chills, sweating, and an irregular heartbeat), hallucinations or psychosis, catatonia, mania, or severe worsening depression. If you or someone else is in immediate danger, call your local emergency number.</p>}
+    {includes('prompt') && <p><strong>Seek prompt medical evaluation.</strong> Chest pain, heart palpitations, fast heartbeat, confusion, or severe agitation or restlessness.</p>}
+  </div>;
+}
+
+export function UrgentWarningLink() {
+  const dialog = useRef(null);
+  const title = React.useId();
+  return <>
+    <button className="margin-link urgent-link" type="button" onClick={() => dialog.current.showModal()}>Urgent Warning Signs</button>
+    <dialog className="clinical-dialog" ref={dialog} aria-labelledby={title}>
+      <h2 id={title}>Urgent Warning Signs</h2>
+      <UrgentGuidance />
+      <p><a href={CLINICAL_RESOURCES.fda} target="_blank" rel="noreferrer">FDA benzodiazepine safety communication</a> ·{' '}
+        <a href={CLINICAL_RESOURCES.patient} target="_blank" rel="noreferrer">ASAM patient guide</a></p>
+      <form method="dialog"><button className="door" type="submit">Close</button></form>
+    </dialog>
+  </>;
+}
+
+export function RestPointForm({ onSave, onCancel, openAllowed = true }) {
+  const [mode, setMode] = useState('scheduled');
+  const [days, setDays] = useState(14);
+  const [note, setNote] = useState('');
+  const [tags, setTags] = useState([]);
+  return <form className="clinical-fields rest-point-form" onSubmit={event => {
+    event.preventDefault();
+    onSave({ lengthDays: mode === 'scheduled' ? Number(days) : null, symptomTags: tags, note: note.trim() });
+  }}>
+    <label className="welcome__field">Rest Point
+      <select value={mode} onChange={event => setMode(event.target.value)}>
+        <option value="scheduled">Scheduled Pause</option>
+        <option value="open" disabled={!openAllowed}>Open-Ended Rest Point</option>
+      </select>
+    </label>
+    {mode === 'scheduled' && <label className="welcome__field">Duration (days)
+      <input type="number" min="1" max="1460" required value={days} onChange={event => setDays(event.target.value)} />
+    </label>}
+    <fieldset><legend>Symptoms (optional)</legend>
+      {SYMPTOM_TAGS.map(tag => <label key={tag.id}><input type="checkbox" checked={tags.includes(tag.id)}
+        onChange={event => setTags(previous => event.target.checked ? [...previous, tag.id] : previous.filter(id => id !== tag.id))} /> {tag.label}</label>)}
+    </fieldset>
+    {tags.length > 0 && <UrgentGuidance selected={tags} alert />}
+    <label className="welcome__field">Note (optional)
+      <textarea value={note} onChange={event => setNote(event.target.value)} rows={3} />
+    </label>
+    <div className="maptable__actions">
+      <button className="door door--primary" type="submit">Log Rest Point</button>
+      <button className="door" type="button" onClick={onCancel}>Cancel</button>
+    </div>
+  </form>;
+}
+
+export function CompoundingExplanation() {
+  return <details><summary>Why doesn’t 4 × 2% equal 8%?</summary>
+    <p className="num">Each reduction uses the latest dose. Starting at 28 units, 28 × (0.98)⁴ ≈ 25.83 units, a 7.76% total reduction. The absolute cuts get smaller each time.</p>
+  </details>;
+}
+
+export const MicroDisclosure = () => <p className="micro-disclosure">{MICRO_DISCLOSURE}</p>;
+export const PaceCaution = () => <p className="caution">{PACE_CAUTION}</p>;

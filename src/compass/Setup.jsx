@@ -1,18 +1,19 @@
 import Logo from './Logo.jsx';
 import { CLASSES, classify, SAMHSA } from './drugClasses.js';
-import { freshState, projectFuture, firstCutOf, fmtDose, seasonOf } from './model.js';
 import React, { useState } from 'react';
 
-/**
- * Setup — plain questions before anything is drawn.
- * What Compass offers depends on what published guidance exists for the kind
- * of medication, and on whether it was prescribed. Where stopping alone can be
- * dangerous, or the use isn't prescribed, it offers support instead of a route.
- */
 const SCHEDULES = {
   morning: ['morning'], evening: ['evening'],
   twice: ['morning', 'evening'], thrice: ['morning', 'midday', 'evening'],
+  bedtime: ['bedtime'], four: ['morning', 'midday', 'evening', 'bedtime'],
+  asNeeded: ['as needed'],
 };
+const CUSTOM_MEDICATION = 'custom';
+const MEDICATION_GROUPS = Object.values(CLASSES).filter(group => group.names.length > 0);
+
+function displayMedication(name) {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
 
 function Support({ children }) {
   return (
@@ -28,33 +29,43 @@ function Support({ children }) {
 }
 
 export default function Setup({ onDone, identity }) {
-  const [medication, setMedication] = useState('');
+  const [medicationChoice, setMedicationChoice] = useState('');
+  const [customMedication, setCustomMedication] = useState('');
   const [dose, setDose] = useState('');
   const [times, setTimes] = useState('morning');
   const [prescribed, setPrescribed] = useState('');
   const [override, setOverride] = useState('');
-  const [plan, setPlan] = useState('');
+  const [plan, setPlan] = useState('record');
+  const [exampleId, setExampleId] = useState('');
 
-  const doseNum = parseFloat(dose);
+  const medication = (medicationChoice === CUSTOM_MEDICATION ? customMedication : medicationChoice).trim();
+  const asNeeded = times === 'asNeeded';
+  const doseNum = dose === '' && asNeeded && plan === 'record' ? 0 : parseFloat(dose);
   const detected = classify(medication);
-  const classId = override || detected || (medication.trim().length >= 3 ? 'other' : null);
+  const classId = override || detected || (medication ? 'other' : null);
   const cls = classId ? CLASSES[classId] : null;
   const supervised = cls?.level === 'supervised';
-  const notPrescribed = prescribed === 'no';
-  const presets = !cls || notPrescribed ? [] : (cls.presets || []);
-  const chosen = presets.find((x) => x.id === plan) || null;
-  const ok = !supervised && medication.trim().length > 0 && doseNum > 0 && prescribed !== '' && plan !== '';
+  const presets = cls?.presets || [];
+  const chosen = presets.find(example => example.id === exampleId);
+  const ok = !supervised && Boolean(medication) && Number.isFinite(doseNum) &&
+    (doseNum > 0 || (asNeeded && plan === 'record' && doseNum === 0)) &&
+    (plan !== 'example' || Boolean(chosen));
 
-  const pickClass = (v) => { setOverride(v); setPlan(''); };
+  const resetPlan = () => { setPlan('record'); setExampleId(''); };
+  const resetMedicationOptions = () => { setOverride(''); resetPlan(); };
+  const pickClass = (v) => { setOverride(v); resetPlan(); };
 
   const submit = (e) => {
     e.preventDefault();
     if (!ok) return;
+    let draft = null;
+    if (plan === 'custom') draft = { dose: doseNum };
+    if (plan === 'example') draft = { dose: doseNum, strategy: chosen.strategy, source: chosen.source, context: chosen.why };
+    const baselineRecorded = !asNeeded || (plan === 'record' && dose !== '');
     onDone({
-      medication: medication.trim(), dose: doseNum, doseSchedule: SCHEDULES[times],
-      drugClass: classId, routePlanned: plan !== 'record',
-      strategy: chosen ? chosen.strategy(doseNum) : null,
-    });
+      medication, dose: baselineRecorded ? doseNum : 0,
+      baselineRecorded, doseSchedule: SCHEDULES[times], drugClass: classId,
+    }, draft);
   };
 
   return (
@@ -71,9 +82,25 @@ export default function Setup({ onDone, identity }) {
       <form className="welcome__form" onSubmit={submit}>
         <label className="welcome__field">
           <span>Medication or substance</span>
-          <input type="text" required value={medication} placeholder="For example, as written on your prescription"
-            onChange={(e) => { setMedication(e.target.value); setPlan(''); }} />
+          <select required value={medicationChoice}
+            onChange={(e) => { setMedicationChoice(e.target.value); resetMedicationOptions(); }}>
+            <option value="" disabled>Choose a medication or substance</option>
+            <option value={CUSTOM_MEDICATION}>Enter my own</option>
+            {MEDICATION_GROUPS.map(group => (
+              <optgroup key={group.label} label={group.label}>
+                {group.names.map(name => <option key={name}>{displayMedication(name)}</option>)}
+              </optgroup>
+            ))}
+          </select>
         </label>
+
+        {medicationChoice === CUSTOM_MEDICATION && (
+          <label className="welcome__field">
+            <span>Medication or substance name</span>
+            <input type="text" required value={customMedication} placeholder="Enter the name"
+              onChange={(e) => { setCustomMedication(e.target.value); resetMedicationOptions(); }} />
+          </label>
+        )}
 
         {cls && (
           <label className="welcome__field">
@@ -104,100 +131,124 @@ export default function Setup({ onDone, identity }) {
         ) : (
           <>
             <label className="welcome__field">
-              <span>Your dose today, in mg</span>
-              <input type="number" inputMode="decimal" min="0" step="any" required value={dose}
-                onChange={(e) => setDose(e.target.value)} />
-            </label>
-            <label className="welcome__field">
               <span>How do you take it?</span>
               <select value={times} onChange={(e) => setTimes(e.target.value)}>
                 <option value="morning">Once a day, in the morning</option>
                 <option value="evening">Once a day, in the evening</option>
                 <option value="twice">Twice a day</option>
                 <option value="thrice">Three times a day</option>
+                <option value="asNeeded">As needed</option>
+                <option value="bedtime">At bedtime</option>
+                <option value="four">Morning, midday, evening, and bedtime</option>
               </select>
             </label>
+            <label className="welcome__field">
+              <span>{asNeeded
+                ? plan === 'record' ? 'Starting amount for your record, in mg (optional)' : 'Starting amount for this draft, in mg'
+                : 'Total daily dose, in mg'}</span>
+              <input type="number" inputMode="decimal" min="0" step="any"
+                required={!asNeeded || plan !== 'record'} value={dose}
+                onChange={(e) => setDose(e.target.value)} />
+            </label>
 
-            <fieldset className="welcome__choices">
-              <legend>Was it prescribed to you?</legend>
-              {[['yes', 'Yes, a prescriber gave it to me'], ['no', 'No, or not in the way it was prescribed']].map(([v, t]) => (
-                <label key={v} className={prescribed === v ? 'is-picked' : ''}>
-                  <input type="radio" name="prescribed" value={v} checked={prescribed === v}
-                    onChange={() => { setPrescribed(v); setPlan(''); }} />
-                  <span><strong>{t}</strong></span>
-                </label>
-              ))}
-            </fieldset>
-
-            {notPrescribed && (
-              <Support>
-                <p>
-                  Compass won’t draw a taper for medicine that wasn’t prescribed to you, because
-                  stopping can carry risks that a doctor needs to weigh. Support exists that
-                  doesn’t judge, and you can still keep a private record here.
-                </p>
-              </Support>
-            )}
-
-            {cls && prescribed !== '' && (
-              <fieldset className="welcome__choices">
-                <legend>How would you like to start?</legend>
-                {!notPrescribed && cls.intro && <p className="welcome__fine welcome__fine--plain">{cls.intro}</p>}
-                {!notPrescribed && cls.caution && <p className="welcome__fine welcome__fine--plain">{cls.caution}</p>}
-                <label className={plan === 'record' ? 'is-picked' : ''}>
-                  <input type="radio" name="plan" value="record" checked={plan === 'record'} onChange={() => setPlan('record')} />
-                  <span>
-                    <strong>Just keep a record</strong>
-                    <em>No route drawn. Best if you aren’t changing your dose yet, or your prescriber already gave you a schedule — log each change as it happens.</em>
-                  </span>
-                </label>
-                {presets.map((x) => {
-                  const strat = doseNum > 0 ? x.strategy(doseNum) : null;
-                  let figures = null;
-                  if (strat) {
-                    const temp = freshState({ medication: 'x', dose: doseNum, routePlanned: true, strategy: strat });
-                    const fut = projectFuture(temp, undefined, strat);
-                    figures = `First cut ${fmtDose(firstCutOf(temp, strat))}. ` + (
-                      fut.arrivalISO ? `Near zero around ${seasonOf(fut.arrivalISO)}.`
-                      : 'Near zero is beyond the four-year view at this pace.');
-                  }
-                  return (
-                    <label key={x.id} className={plan === x.id ? 'is-picked' : ''}>
-                      <input type="radio" name="plan" value={x.id} checked={plan === x.id} onChange={() => setPlan(x.id)} />
+            {cls && (
+              <>
+                <fieldset className="welcome__choices">
+                  <legend>How would you like to start?</legend>
+                  <label className={plan === 'record' ? 'is-picked' : ''}>
+                    <input type="radio" name="plan" value="record" checked={plan === 'record'} onChange={() => setPlan('record')} />
+                    <span>
+                      <strong>Just keep a record</strong>
+                      <em>Log the doses you take and how you feel.</em>
+                    </span>
+                  </label>
+                  <label className={plan === 'custom' ? 'is-picked' : ''}>
+                    <input type="radio" name="plan" value="custom" checked={plan === 'custom'} onChange={() => setPlan('custom')} />
+                    <span>
+                      <strong>Build my own draft</strong>
+                      <em>Use your numbers to see a chart and a dated projection.</em>
+                    </span>
+                  </label>
+                  {presets.length > 0 && (
+                    <label className={plan === 'example' ? 'is-picked' : ''}>
+                      <input type="radio" name="plan" value="example" checked={plan === 'example'} onChange={() => setPlan('example')} />
                       <span>
-                        <strong>{x.name}</strong> <span className="choice__line">— {x.line}</span>
-                        <em>{x.why}</em>
-                        {figures && <span className="choice__figures">{figures}</span>}
-                        <a className="choice__source" href={x.source.url} target="_blank" rel="noreferrer">Source: {x.source.label}</a>
+                        <strong>Start from an example</strong>
+                        <em>Explore a source-linked example for this medication type. You can edit the numbers.</em>
                       </span>
                     </label>
-                  );
-                })}
-                {presets.length > 0 && (
+                  )}
+                </fieldset>
+                {plan === 'example' && (
+                  <>
+                    <label className="welcome__field">
+                      <span>Choose a draft example</span>
+                      <select required value={exampleId} onChange={e => setExampleId(e.target.value)}>
+                        <option value="" disabled>Select an example</option>
+                        {presets.map(example => (
+                          <option key={example.id} value={example.id}>{example.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {chosen && <p className="welcome__fine welcome__fine--plain">{chosen.why}{' '}
+                      <a href={chosen.source.url} target="_blank" rel="noreferrer">{chosen.source.label}</a>
+                    </p>}
+                  </>
+                )}
+                {cls.sources?.length > 0 ? (
+                  <details className="setup__details">
+                    <summary>Published guidance for {cls.label.toLowerCase()}</summary>
+                    <p>{cls.intro}</p>
+                    {cls.caution && <p>{cls.caution}</p>}
+                    <ul>{cls.sources.map(source => (
+                      <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>
+                    ))}</ul>
+                  </details>
+                ) : <p className="welcome__fine welcome__fine--plain">{cls.intro}</p>}
+                <p className="welcome__fine welcome__fine--plain">
+                  Drafts are for education and planning. Ask a prescriber to review any dose change before you make it.
+                </p>
+              </>
+            )}
+
+            <details className="setup__details">
+              <summary>Was it prescribed to you? (optional)</summary>
+              <fieldset className="welcome__choices" aria-label="Was it prescribed to you?">
+                <p className="welcome__fine welcome__fine--plain">Your answer is kept off your record and all setup options stay available.</p>
+                {[
+                  ['yes', 'Yes, a prescriber gave it to me'],
+                  ['no', 'No, or I take it differently from the prescription'],
+                  ['skip', 'Prefer not to say'],
+                ].map(([value, label]) => (
+                  <label key={value} className={prescribed === value ? 'is-picked' : ''}>
+                    <input type="radio" name="prescribed" value={value} checked={prescribed === value}
+                      onChange={() => setPrescribed(value)} />
+                    <span><strong>{label}</strong></span>
+                  </label>
+                ))}
+                {prescribed === 'no' && (
                   <p className="welcome__fine welcome__fine--plain">
-                    These are drafts drawn from published guidance, starting points to review with
-                    your prescriber, not instructions. Much of tapering guidance rests on expert
-                    consensus rather than trial evidence, and it varies between sources.
+                    For confidential support in the U.S., contact the <a href={SAMHSA.url}
+                      target="_blank" rel="noreferrer">{SAMHSA.label}</a> at <a href={SAMHSA.tel}>{SAMHSA.phone}</a>.
                   </p>
                 )}
               </fieldset>
-            )}
+            </details>
           </>
         )}
 
-        {!supervised && <button className="door door--primary" type="submit" disabled={!ok}>Continue</button>}
+        {!supervised && (
+          <button className="door door--primary" type="submit" disabled={!ok}>
+            {plan === 'record' ? 'Continue to my record' : 'Continue to calculator'}
+          </button>
+        )}
       </form>
 
       <footer className="welcome__fine">
         <p>
-          Compass covers benzodiazepines, opioid pain medicines, antidepressants and gabapentinoids
-          with published guidance, stimulants with a labelled draft only, and keeps a plain record
-          for anything else. Ask your prescriber what applies to you.
-        </p>
-        <p>
           {identity === 'guest'
             ? 'Saved on this device only. You can create an account later from Settings.'
-            : 'Saved to your account, so it follows you to any device.'}
+            : 'Saved in your local workspace on this device. You can export a backup from Settings.'}
         </p>
       </footer>
     </main>

@@ -15,11 +15,10 @@ export const PPD_PAST = 1.55;        // px per day, past (ink is dense with life
 export const PPD_FUTURE = 0.62;      // px per day, future (a sketch, compressed)
 export const TOP_PAD = 34;
 
-export function buildGeometry(state) {
-  const today = todayISO();
-  const todayDay = dayNumber(state);
-  const future = projectFuture(state);
-  const startDose = state.events[0]?.dose ?? 1;
+export function buildGeometry(state, today = todayISO()) {
+  const todayDay = dayNumber(state, today);
+  const future = projectFuture(state, today);
+  const startDose = Math.max(0.001, state.planAnchor?.dose || 0, ...state.events.map(event => event.dose));
 
   const lastFutureISO = future.arrivalISO
     || (future.steps.length ? future.steps[future.steps.length - 1].date : addDays(today, 120));
@@ -65,7 +64,7 @@ export function inkPath(state, g) {
 }
 
 export function pencilPath(state, g) {
-  const nowX = g.doseToX(currentDose(state));
+  const nowX = g.doseToX(g.future.plannedDose ?? currentDose(state));
   let d = `M ${nowX} ${g.dayToY(g.todayDay)}`;
   let prevX = nowX;
   for (const s of g.future.steps) {
@@ -74,7 +73,7 @@ export function pencilPath(state, g) {
     d += ` L ${prevX} ${y} L ${x} ${y}`;
     prevX = x;
   }
-  const endISO = g.future.arrivalISO
+  const endISO = (g.future.arrivalISO >= g.today ? g.future.arrivalISO : null)
     || (g.future.steps.length ? g.future.steps[g.future.steps.length - 1].date : g.today);
   d += ` L ${prevX} ${g.dayToY(g.isoToDay(endISO))}`;
   return d;

@@ -9,8 +9,12 @@
  */
 
 import {
-  projectRoute, normalizeStrategy, GENTLE_PACES,
+  projectRoute, normalizeStrategy, GENTLE_PACES, HORIZON_DAYS, routeIssue,
 } from './route.js';
+import { FORMULATION_REVIEW, isLiquid, measureDose, slotAmounts } from './measurement.js';
+import { symptomLabels } from './safetyData.js';
+
+export const DISCUSSION_DRAFT = 'PATIENT/CAREGIVER DISCUSSION DRAFT — NOT A PRESCRIPTION OR CLINICAL ORDER';
 
 // ── Design dials ────────────────────────────────────────────────────────────
 // The few numbers that define how Compass feels in the hand.
@@ -20,10 +24,9 @@ export const DIALS = {
   WEATHER_WORDS: ['clear', 'unsettled', 'foggy', 'stormy'],
   STORMY_RUN_LENGTH: 3,          // consecutive stormy days before the one quiet sentence
   GAP_SENTENCE_AFTER_DAYS: 4,    // unmarked days before "Welcome back."
-  ARRIVAL_DOSE: 0.15,            // mg below which we consider the descent arrived
 };
 
-const STORAGE_KEY = 'compass.guest.v2';   // guests only; accounts live in the cloud
+const STORAGE_KEY = 'compass.guest.v2';   // legacy guest record, read for migration
 const MODE_KEY = 'compass.mode.v2';
 const MS_DAY = 24 * 60 * 60 * 1000;
 
@@ -73,7 +76,7 @@ export function seasonOf(iso) {
 
 export function fmtDose(mg) {
   if (mg == null) return '';
-  const rounded = Math.round(mg * 100) / 100;
+  const rounded = Math.round(mg * 1000) / 1000;
   return `${rounded} mg`;
 }
 
@@ -124,7 +127,7 @@ function seedState() {
     startDate,
     events,
     journal,
-    strategy: { id: 'hyperbolic', percent: 9, intervalDays: 21 },
+    strategy: { id: 'hyperbolic', percent: 9, intervalDays: 21, targetDose: 4 },
     reminderHour: 20,
     theme: 'paper',
     routeHistory: [], // roads not taken, kept quietly
@@ -136,16 +139,19 @@ function seedState() {
 }
 
 /** A new, empty route: the person's own medication and dose, set out today. */
-export function freshState({ medication, dose, startDate = todayISO(), doseSchedule = ['morning'], routePlanned = false, strategy = null, drugClass = null }) {
+export function freshState({ medication, dose, startDate = todayISO(), doseSchedule = ['morning'],
+  routePlanned = false, strategy = null, drugClass = null, baselineRecorded = true }) {
   return migrate({
     doseSchedule,
+    baselineRecorded,
     drugClass,
     routePlanned,
     version: 1,
     medication: medication || 'Medication',
     unit: 'mg',
     startDate,
-    events: [{ day: 1, date: startDate, dose, kind: 'start', note: `Set out at ${fmtDose(dose)}.` }],
+    events: [{ day: 1, date: startDate, dose, kind: 'start',
+      baselineRecorded, note: baselineRecorded ? `Set out at ${fmtDose(dose)}.` : 'Record started.' }],
     journal: {},
     strategy: strategy || { id: 'hyperbolic', percent: 9, intervalDays: 21 },
     reminderHour: 20,
@@ -173,6 +179,7 @@ export function migrate(state) {
   if (!s.routeHistory) s.routeHistory = [];
   if (!s.celebrated) s.celebrated = [];
   if (!s.medication) s.medication = 'Medication';
+  if (s.baselineRecorded === undefined) s.baselineRecorded = s.events[0]?.baselineRecorded !== false;
   if (s.pausedSince === undefined) s.pausedSince = null;
   // older records were all drawn routes; only a new record-only start is false
   if (s.routePlanned === undefined) s.routePlanned = true;
@@ -186,12 +193,6 @@ export function loadGuestState() {
     if (raw) return migrate(JSON.parse(raw));
   } catch { /* storage unavailable or unreadable */ }
   return null;
-}
-
-export function saveGuestState(state) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch { /* storage unavailable — Compass still works for the session */ }
 }
 
 export function getGuestMode() {
@@ -228,32 +229,79 @@ export function dayNumber(state, onISO = todayISO()) {
 
 /** The hold we are currently inside, if any. */
 export function activeHold(state, onISO = todayISO()) {
-  for (const e of state.events) {
-    if (e.kind !== 'hold') continue;
-    const since = daysBetween(e.date, onISO);
-    if (since >= 0 && since < e.lengthDays) {
-      return { ...e, endsOn: addDays(e.date, e.lengthDays) };
-    }
-  }
-  return null;
+  return openRestPoint(state, onISO) ||
+    routeHolds(state).find(hold => hold.date <= onISO && onISO < hold.endsOn) || null;
 }
 
-/**
- * The pencil: future dose-change points derived from the current dose
- * and strategy via the taper engine. Recomputed every time — the future
- * is always a sketch, never a record.
- */
+export function openRestPoint(state, onISO = todayISO()) {
+  return state.events.findLast(event => event.kind === 'hold' && event.isOpenEnded &&
+    event.date <= onISO && (!event.endsOn || event.endsOn > onISO)) || null;
+}
+
+function routeHolds(state) {
+  const holds = state.events.filter(e => e.kind === 'hold' && (e.lengthDays > 0 || e.isOpenEnded && e.endsOn))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const merged = [];
+  for (const hold of holds) {
+    const end = hold.endsOn || addDays(hold.date, hold.lengthDays);
+    const previous = merged.at(-1);
+    if (previous && hold.date <= previous.endsOn) {
+      if (end > previous.endsOn) previous.endsOn = end;
+    } else {
+      merged.push({ ...hold, endsOn: end });
+    }
+  }
+  return merged;
+}
+
+function savedAnchor(state) {
+  if (state.planAnchor) return state.planAnchor;
+  const date = state.routeHistory?.at(-1)?.retiredOn || state.startDate;
+  return { date, dose: currentDose(state, date), medication: state.medication };
+}
+
+function datedRoute(state, strategy, anchor, asOf = todayISO()) {
+  const route = projectRoute(anchor.dose, strategy, anchor.date, null, { decimals: 3 });
+  const open = openRestPoint(state, asOf);
+  const holds = routeHolds(state).filter(hold => hold.endsOn > anchor.date);
+  let delay = 0;
+  let index = 0;
+  const dated = route.steps.map(step => {
+    while (holds[index] && holds[index].date <= addDays(step.date, delay)) {
+      const hold = holds[index++];
+      delay += daysBetween(hold.date > anchor.date ? hold.date : anchor.date, hold.endsOn);
+    }
+    return { ...step, date: addDays(step.date, delay) };
+  });
+  const withinHorizon = dated.filter(step => daysBetween(anchor.date, step.date) <= HORIZON_DAYS);
+  const delayedPastHorizon = withinHorizon.length !== dated.length;
+  const steps = open ? withinHorizon.filter(step => step.date < open.date) : withinHorizon;
+  const afterRest = open ? projectRoute(open.dose, strategy, open.date, null, { decimals: 3 }) : null;
+  const relativeSteps = afterRest?.steps.map(({ date, ...step }, index) =>
+    ({ ...step, relative: `Step +${index + 1} after stabilization` })) ?? [];
+  return {
+    ...route,
+    steps,
+    relativeSteps,
+    horizonExceeded: afterRest?.horizonExceeded ?? (delayedPastHorizon || route.horizonExceeded),
+    limitedByPrecision: afterRest?.limitedByPrecision ?? (!delayedPastHorizon && route.limitedByPrecision),
+    arrivalISO: open ? null : route.arrivalISO && !delayedPastHorizon ? steps.at(-1)?.date
+      : anchor.dose <= strategy.targetDose ? anchor.date : null,
+  };
+}
+
 export function projectFuture(state, fromISO = todayISO(), strategyOverride = null) {
   const strat = normalizeStrategy(strategyOverride || state.strategy);
-  const floor = Math.max(strat.targetDose || 0, DIALS.ARRIVAL_DOSE);
-  const hold = activeHold(state, fromISO);
-  const projectionStart = hold ? hold.endsOn : fromISO;
-  const dose = currentDose(state, fromISO);
+  const anchor = strategyOverride
+    ? { date: fromISO, dose: currentDose(state, fromISO), ...strategyOverride.anchor }
+    : savedAnchor(state);
+  const projectionStart = fromISO;
+  const open = openRestPoint(state, fromISO);
 
   // an unplanned pause: the road ahead waits, without judgment, until the
   // person resumes. drafts still project, so the map table can show what
   // resuming would look like.
-  if (state.pausedSince && !strategyOverride) {
+  if (state.pausedSince && !open && !strategyOverride) {
     return {
       steps: [], arrivalISO: null, projectionStart,
       reductionsRemaining: 0, horizonExceeded: false, paused: true,
@@ -268,22 +316,22 @@ export function projectFuture(state, fromISO = todayISO(), strategyOverride = nu
     };
   }
 
-  if (dose <= floor) {
-    return {
-      steps: [], arrivalISO: fromISO, projectionStart,
-      reductionsRemaining: 0, horizonExceeded: false,
-    };
-  }
-
-  const r = projectRoute(dose, strat, projectionStart, floor);
+  const r = datedRoute(state, strat, anchor, fromISO);
+  const steps = r.steps.filter(step => step.date >= fromISO);
   return {
-    steps: r.steps,
+    steps,
+    relativeSteps: r.relativeSteps,
+    openEnded: Boolean(open),
+    plannedDose: open?.dose ?? r.steps.findLast(step => step.date < fromISO)?.dose ?? anchor.dose,
     arrivalISO: r.arrivalISO,
+    earliestISO: open ? null : strat.initialHoldDays || strat.restEvery || routeHolds(state).length
+      ? projectRoute(anchor.dose, { ...strat, initialHoldDays: 0, restEvery: 0 }, anchor.date, null, { decimals: 3 }).arrivalISO
+      : r.arrivalISO,
     projectionStart,
-    reductionsRemaining: r.reductions,
-    // some curves approach the floor asymptotically; when the horizon runs
-    // out first, the honest answer is "beyond the horizon", never a date
-    horizonExceeded: r.arrivalISO === null,
+    reductionsRemaining: steps.length + r.relativeSteps.length,
+    horizonExceeded: r.horizonExceeded,
+    limitedByPrecision: r.limitedByPrecision,
+    issue: r.issue,
   };
 }
 
@@ -291,11 +339,12 @@ export function projectFuture(state, fromISO = todayISO(), strategyOverride = nu
 export function nextChange(state, onISO = todayISO()) {
   const hold = activeHold(state, onISO);
   const future = projectFuture(state, onISO);
+  if (hold?.isOpenEnded) return null;
   if (hold) {
     const first = future.steps[0];
     return {
       kind: 'stepAfterHold',
-      date: hold.endsOn,
+      date: first?.date || hold.endsOn,
       dose: first ? first.dose : currentDose(state, onISO),
     };
   }
@@ -464,15 +513,23 @@ export function setNote(state, note, iso = todayISO()) {
 }
 
 /** Commit a redrawn route. The old pencil is kept, quietly. */
-export function commitStrategy(state, strategy) {
+export function commitStrategy(state, strategy, iso = todayISO()) {
+  const { anchor, ...savedStrategy } = strategy;
+  if (routeIssue(anchor?.dose ?? currentDose(state, iso), normalizeStrategy(savedStrategy))) return state;
   return {
     ...state,
     routeHistory: [
-      ...state.routeHistory,
-      { retiredOn: todayISO(), strategy: state.strategy },
+      ...(state.routeHistory || []),
+      { retiredOn: state.pausedSince || iso, strategy: state.strategy,
+        effectiveOn: state.planEffectiveOn, anchor: state.routePlanned ? savedAnchor(state) : null },
     ],
-    strategy,
+    strategy: savedStrategy,
+    planAnchor: { ...(anchor || { date: iso, dose: currentDose(state, iso) }), medication: state.medication },
+    planEffectiveOn: iso,
+    pausedSince: null,
     routePlanned: true,
+    revisionHistory: [...(state.revisionHistory || []), { eventType: 'route_edit', timestamp: new Date().toISOString(),
+      summary: `Target ${fmtDose(state.strategy.targetDose)} → ${fmtDose(savedStrategy.targetDose)}. ${paceSentence(state, savedStrategy)}` }],
   };
 }
 
@@ -490,9 +547,11 @@ export function editOrigin(state, { dose, date }) {
   const limit = state.events[1]?.date ?? todayISO();
   const safeDate = date && daysBetween(date, limit) >= 0 ? date : null;
   const events = state.events.map((e, i) =>
-    i === 0 ? { ...e, dose: dose ?? e.dose, date: safeDate ?? e.date } : e
+    i === 0 ? { ...e, dose: dose ?? e.dose, date: safeDate ?? e.date,
+      ...(dose != null ? { baselineRecorded: true, note: `Set out at ${fmtDose(dose)}.` } : {}) } : e
   );
-  return { ...state, events, startDate: safeDate ?? state.startDate };
+  return { ...state, events, startDate: safeDate ?? state.startDate,
+    baselineRecorded: dose != null || state.baselineRecorded !== false };
 }
 
 /**
@@ -512,15 +571,39 @@ export function adjustDoseToday(state, mg, note = '') {
 }
 
 /** A rest point beginning today, at today's dose. Part of the route. */
-export function addRestPoint(state, lengthDays) {
-  const iso = todayISO();
+export function addRestPoint(state, values, iso = todayISO()) {
+  const { lengthDays, symptomTags = [], note = '' } = typeof values === 'number' ? { lengthDays: values } : values;
+  const isOpenEnded = lengthDays == null;
+  if (isOpenEnded ? openRestPoint(state, iso) : !Number.isInteger(lengthDays) || lengthDays < 1) return state;
+  const summary = isOpenEnded ? 'Open-ended Rest Point.' : `Scheduled Pause for ${lengthDays} days.`;
   return {
     ...state,
     events: [...state.events, {
-      kind: 'hold', dose: currentDose(state), date: iso,
-      day: dayNumber(state), lengthDays,
-      note: `Rest point — ${lengthDays} days.`,
+      kind: 'hold', dose: currentDose(state, iso), date: iso,
+      day: dayNumber(state, iso), lengthDays, isOpenEnded, symptomTags, note,
     }],
+    revisionHistory: [...(state.revisionHistory || []), { eventType: 'rest_point',
+      timestamp: new Date().toISOString(), summary }],
+  };
+}
+
+export function restorationOptions(state) {
+  const dose = currentDose(state);
+  return [...new Set(state.events.filter(event => event.kind !== 'hold' && event.date <= todayISO() &&
+    event.dose > dose).map(event => event.dose))].sort((a, b) => a - b);
+}
+
+export function restoreRoute(state, dose, iso = todayISO()) {
+  if (!restorationOptions(state).includes(dose)) return state;
+  const previous = currentDose(state, iso);
+  return { ...state,
+    events: [...state.events, { kind: 'updose', date: iso, day: dayNumber(state, iso), dose,
+      note: `Route Restoration from ${fmtDose(previous)} to ${fmtDose(dose)}.` }],
+    revisionHistory: [...(state.revisionHistory || []), { eventType: 'route_restoration',
+      timestamp: new Date().toISOString(), summary: `${fmtDose(previous)} → ${fmtDose(dose)}` }],
+    routePlanned: false,
+    routeHistory: state.routePlanned ? [...(state.routeHistory || []), { retiredOn: iso, strategy: state.strategy,
+      effectiveOn: state.planEffectiveOn, anchor: savedAnchor(state) }] : state.routeHistory,
   };
 }
 
@@ -535,18 +618,74 @@ export function journalEntries(state) {
     .filter(e => e.marked || e.weather || e.note);
 }
 
-/** How today's dose is split across the day, in mg. Even shares. */
-export function doseParts(state) {
-  const times = state.doseSchedule || ['morning'];
-  const dose = currentDose(state);
-  const share = Math.round((dose / times.length) * 100) / 100;
-  return times.map((label, i) => ({
-    label,
-    // the last part absorbs rounding so the parts always sum to the dose
-    mg: i === times.length - 1
-      ? Math.round((dose - share * (times.length - 1)) * 100) / 100
-      : share,
+export function saveDoseEntry(state, entry) {
+  const doseLog = (state.doseLog || []).filter(saved => saved.id !== entry.id);
+  return { ...state, doseLog: [...doseLog, entry] };
+}
+
+export function removeDoseEntry(state, id) {
+  return { ...state, doseLog: (state.doseLog || []).filter(entry => entry.id !== id) };
+}
+
+export function scheduleRows(state) {
+  const versions = (state.routeHistory || []).filter(version => version.anchor);
+  if (state.routePlanned) versions.push({ anchor: savedAnchor(state), strategy: state.strategy,
+    effectiveOn: state.planEffectiveOn, retiredOn: state.pausedSince });
+  const rows = [...(state.doseLog || [])];
+  for (const version of versions) {
+    const start = version.anchor.date;
+    const cutoff = version.retiredOn;
+    const route = datedRoute(state, normalizeStrategy(version.strategy), version.anchor);
+    let previous = version.anchor.dose;
+    let inRelative = false;
+    for (const step of [{ date: start, dose: previous }, ...route.steps, ...(!cutoff ? route.relativeSteps : [])]) {
+      if (step.relative && !inRelative) {
+        previous = openRestPoint(state).dose;
+        inRelative = true;
+      }
+      const measurement = measureDose(step.dose, previous, version.strategy, version.anchor.dose);
+      previous = step.dose;
+      if (step.date && version.effectiveOn && step.date < version.effectiveOn) continue;
+      if (step.date && cutoff && step.date >= cutoff) continue;
+      if (step.date === start && openRestPoint(state)?.date <= start) continue;
+      rows.push({ date: step.date, relative: step.relative, medication: version.anchor.medication || state.medication, time: '',
+        planned: step.dose, actual: null, kind: 'Route total', strategy: version.strategy, measurement,
+        finalReview: step.finalReview });
+    }
+  }
+  return rows.sort((a, b) => (a.date || '9999-12-31').localeCompare(b.date || '9999-12-31') || a.time.localeCompare(b.time));
+}
+
+function csvCell(value) {
+  const text = String(value ?? '');
+  const safe = typeof value === 'string' && /^\s*[=+\-@]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+export function scheduleCsv(state) {
+  const header = [DISCUSSION_DRAFT, 'plan_status', 'drug_name', 'formulation_unit', 'math_mode',
+    'step_date_or_relative', 'nominal_mg', 'rounded_measurable_dose', 'syringe_ml', 'slot_breakdown',
+    'is_open_ended_pause', 'symptom_trigger', 'patient_note', 'time', 'actual_mg', 'record_type', 'review_flag'];
+  const rests = state.events.filter(event => event.kind === 'hold').map(event => ({
+    date: event.date, medication: state.medication, kind: 'Rest Point', planned: event.dose, event,
   }));
+  const rows = [...scheduleRows(state), ...rests].map(row => {
+    const { measurement, strategy, event } = row;
+    const form = strategy?.formulation;
+    const mathMode = strategy?.distribution === 'micro' ? 'microtaper' : strategy?.shape === 'percent' ? 'proportional' : strategy?.shape || '';
+    return [DISCUSSION_DRAFT, 'UNREVIEWED_DRAFT', row.medication, isLiquid(form) ? 'mL' : 'mg', mathMode, row.date || row.relative,
+      row.planned, measurement?.rounded, measurement?.ml, measurement?.slots ? JSON.stringify(measurement.slots) : '',
+      Boolean(row.relative || event?.isOpenEnded), symptomLabels(event?.symptomTags).join(' · '), event?.note || row.note || '',
+      row.time, row.actual, row.kind || 'Dose entry',
+      [measurement?.review && FORMULATION_REVIEW, row.finalReview && 'Final step to zero requires prescriber review.'].filter(Boolean).join(' · ')];
+  });
+  if (!rows.length) rows.push([DISCUSSION_DRAFT, 'UNREVIEWED_DRAFT', state.medication, ...Array(header.length - 3).fill('')]);
+  return [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+}
+
+export function exportSchedule(state) {
+  downloadRecord(scheduleCsv(state),
+    'text/csv;charset=utf-8', `compass-schedule-${todayISO()}.csv`);
 }
 
 // ── The route helper: plain words in, draft routes out ─────────────────────
@@ -657,7 +796,17 @@ export function pauseRoute(state) {
 
 /** Resuming redraws the road ahead from today's actual dose. */
 export function resumeRoute(state) {
-  return { ...state, pausedSince: null };
+  const open = openRestPoint(state);
+  const iso = todayISO();
+  if (!open) return commitStrategy(state, state.strategy, iso);
+  const resumed = { ...state, events: state.events.map(event => event === open
+    ? { ...event, endsOn: iso } : event) };
+  if (!state.routePlanned) return resumed;
+  const prior = savedAnchor(state);
+  const dose = currentDose(state, iso);
+  const slots = slotAmounts(state.strategy, prior.dose, dose);
+  const next = commitStrategy(resumed, { ...state.strategy, ...(slots ? { slots } : {}) }, iso);
+  return next === resumed ? { ...resumed, routePlanned: false } : next;
 }
 
 /** The first cut a strategy would take from here, in mg. */
@@ -678,19 +827,21 @@ export function paceSentence(state, strategy) {
     : d % 7 === 0 ? (d === 7 ? 'week' : `${d / 7} weeks`)
     : `${d} days`;
   const micro = s.distribution === 'micro'
-    ? ', spread into small weekly slices' : '';
+    ? s.sliceEveryDays === 1 ? ', spread into small daily steps'
+      : s.sliceEveryDays === 3 ? ', spread into small steps about twice a week'
+        : ', spread into small weekly steps' : '';
   if (s.shape === 'linear') {
     return `Reduce by ${fmtDose(s.amount)} every ${rhythm}${micro}.`;
   }
   return `Reduce by about ${fmtDose(firstCutOf(state, s))} every ${rhythm} at first, then smaller${micro}.`;
 }
 
-export function exportEverything(state) {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+export function downloadRecord(content, type, filename) {
+  const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `compass-record-${todayISO()}.json`;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
 }

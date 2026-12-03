@@ -66,13 +66,13 @@
  * and to review with a prescriber or care team. It is never advice.
  */
 
-const HORIZON_DAYS = 1460; // four years — beyond this, honesty says "beyond the horizon"
+export const HORIZON_DAYS = 1460;
 
 export const ROUTE_SHAPES = {
   linear: {
-    title: 'Fixed amount',
-    term: 'Linear',
-    description: 'The same amount comes off each time.',
+    title: 'Linear',
+    term: 'Fixed amount',
+    description: 'The same amount comes off each time, so each cut is a larger share of the remaining dose as you approach zero.',
   },
   percent: {
     title: 'Percent of current dose',
@@ -107,8 +107,10 @@ export const STRATEGY_DEFAULTS = {
   amount: 0.5,             // linear shape: mg per cut
   pace: 'slow',            // gentle shape: which curve
   minCut: 0.1,             // gentle shape: the smallest step it will draw (mg)
+  minStepFloor: 0,         // proportional zero-target routes require a declared measurement floor
   intervalDays: 21,        // the rhythm: days between cuts
   distribution: 'step',    // 'step' | 'micro'
+  sliceEveryDays: 7,
   restEvery: 0,            // planned rest point after every N cuts (0 = none)
   restLengthDays: 28,      // how long each planned rest runs
   initialHoldDays: 0,      // hold-first: stay level this long before the first cut
@@ -120,6 +122,50 @@ export const STRATEGY_DEFAULTS = {
 export function normalizeStrategy(s = {}) {
   const shape = s.shape || (s.id === 'linear' ? 'linear' : 'percent');
   return { ...STRATEGY_DEFAULTS, ...s, shape };
+}
+
+export const HORIZON_LABEL = 'Earliest Projected Horizon (Assuming Zero Pauses — Not a Clinical Target)';
+export const PACE_CAUTION = 'ASAM’s 2025 guideline generally suggests starting at 5%–10% and staying at or below 25% every 2 weeks. Discuss faster paces with your prescriber.';
+export const MICRO_DISCLOSURE = 'Clinical consensus & lived experience — no direct randomized trials. Requires pharmacist- or prescriber-verified liquid or compounded measurements.';
+export const FINAL_STEP_REVIEW = 'Final step to zero requires prescriber review.';
+export const startingPercentToMg = (dose, percent) => dose * percent / 100;
+
+export function strategyFromCalculator(inputs) {
+  const reduction = Number(inputs.reduction);
+  return {
+    shape: inputs.shape,
+    amount: inputs.shape === 'linear' && inputs.linearUnit === 'percent'
+      ? startingPercentToMg(Number(inputs.start), reduction) : reduction,
+    percent: reduction,
+    intervalDays: Number(inputs.interval),
+    distribution: inputs.distribution,
+    sliceEveryDays: inputs.sliceEveryDays ?? 7,
+    restEvery: Number(inputs.restEvery || 0),
+    restLengthDays: Number(inputs.restLength || 0),
+    targetDose: Number(inputs.target),
+    minStepFloor: Number(inputs.minStepFloor || 0),
+    formulation: inputs.formulation,
+    slots: inputs.slots,
+    targetSlot: inputs.targetSlot,
+  };
+}
+
+export function routeIssue(fromDose, strategy, target = strategy.targetDose || 0) {
+  if (!Number.isFinite(fromDose) || fromDose < 0 || !Number.isFinite(target) || target < 0) {
+    return 'Enter valid starting and target doses.';
+  }
+  if (fromDose <= 0 || target >= fromDose) return '';
+  const cut = nextCut(fromDose, strategy, target);
+  if (!Number.isFinite(cut) || !(cut > 0)) return 'Enter a reduction greater than zero.';
+  const finalAtFloor = strategy.shape === 'percent' && target === 0 &&
+    strategy.minStepFloor > 0 && cut <= strategy.minStepFloor;
+  if (target === 0 && (cut >= fromDose || finalAtFloor)) {
+    return 'A single step to zero can be unsafe. Discuss a gradual taper with your prescriber.';
+  }
+  if (strategy.shape === 'percent' && target === 0 && !(strategy.minStepFloor > 0)) {
+    return 'Enter a lower nonzero target or a pharmacist-verified minimum measurable step.';
+  }
+  return '';
 }
 
 /** How much the next cut takes, given where the dose stands now. */
@@ -150,16 +196,23 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
   const strat = normalizeStrategy(strategy);
   const floor = floorOverride ?? Math.max(strat.targetDose || 0, 0);
   const intervalDays = strat.intervalDays;
-  if (!Number.isFinite(intervalDays) || intervalDays < 1) {
+  if (!Number.isInteger(intervalDays) || intervalDays < 1) {
     return { steps: [], arrivalISO: null, reductions: 0, horizonExceeded: false, limitedByPrecision: false };
   }
   const scale = 10 ** decimals;
   const roundDose = value => Math.round(value * scale) / scale;
-  const sliceCount = strat.distribution === 'micro' ? Math.max(1, Math.round(intervalDays / 7)) : 1;
+  const sliceDays = [1, 3, 7].includes(strat.sliceEveryDays) ? strat.sliceEveryDays : 7;
+  const sliceCount = strat.distribution === 'micro' ? Math.max(1, Math.round(intervalDays / sliceDays)) : 1;
+  const restEvery = Number.isInteger(strat.restEvery) && strat.restEvery > 0 ? strat.restEvery : 0;
+  const restLength = Number.isInteger(strat.restLengthDays) && strat.restLengthDays > 0 ? strat.restLengthDays : 28;
+  const issue = routeIssue(fromDose, strat, floor);
+  if (issue) return { steps: [], arrivalISO: null, reductions: 0, horizonExceeded: false,
+    limitedByPrecision: false, issue };
 
   const steps = [];
   let dose = fromDose;
-  let day = strat.initialHoldDays || 0;
+  let nominalDose = fromDose;
+  let day = Number.isInteger(strat.initialHoldDays) ? Math.max(0, strat.initialHoldDays) : 0;
   let cuts = 0;
   let arrivalISO = null;
   let limitedByPrecision = false;
@@ -170,28 +223,33 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
       horizonExceeded = true;
       break;
     }
-    const cut = nextCut(dose, strat, floor);
-    const endDose = cut >= dose - floor ? floor : Math.max(floor, roundDose(dose - cut));
-    if (cut <= 0 || endDose >= dose) {
+    const cut = nextCut(nominalDose, strat, floor);
+    const finalReview = strat.shape === 'percent' && floor === 0 && cut <= strat.minStepFloor;
+    const nextNominal = finalReview ? 0 : Math.max(floor, nominalDose - cut);
+    if (!(cut > 0) || nextNominal >= nominalDose) {
       limitedByPrecision = true;
       break;
     }
+    nominalDose = nextNominal;
+    const rounded = roundDose(nominalDose);
+    const endDose = nominalDose === floor ? floor : rounded <= floor ? dose : rounded;
 
     const startDose = dose;
     const dropUnits = Math.round((startDose - endDose) * scale);
-    for (let slice = 1; slice <= sliceCount; slice++) {
-      const stepDay = day + Math.round(intervalDays * slice / sliceCount);
+    const count = finalReview ? 1 : sliceCount;
+    for (let slice = 1; slice <= count; slice++) {
+      const stepDay = day + Math.round(intervalDays * slice / count);
       if (stepDay > HORIZON_DAYS) {
         horizonExceeded = true;
         break;
       }
       // Allocate the whole reduction across the interval, carrying fractional
       // units forward so a small slice cannot lose part of the intended cut.
-      const drop = Math.floor(dropUnits * slice / sliceCount);
-      const nextDose = slice === sliceCount ? endDose : Math.max(endDose, roundDose(startDose - drop / scale));
+      const drop = Math.floor(dropUnits * slice / count);
+      const nextDose = slice === count ? endDose : Math.max(endDose, roundDose(startDose - drop / scale));
       if (nextDose >= dose) continue;
       dose = nextDose;
-      steps.push({ date: shiftISO(startISO, stepDay), dose });
+      steps.push({ date: shiftISO(startISO, stepDay), dose, ...(finalReview ? { finalReview: true } : {}) });
     }
 
     if (horizonExceeded) break;
@@ -201,11 +259,12 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
       arrivalISO = steps[steps.length - 1].date;
       break;
     }
-    if (strat.restEvery > 0 && cuts % strat.restEvery === 0) {
-      day += strat.restLengthDays || 28;
+    if (restEvery && cuts % restEvery === 0) {
+      day += restLength;
     }
   }
 
+  if (!steps.length && dose > floor && !arrivalISO && !horizonExceeded) limitedByPrecision = true;
   return {
     steps,
     arrivalISO,
@@ -213,6 +272,18 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
     horizonExceeded,
     limitedByPrecision,
   };
+}
+
+export function paceCaution(start, steps) {
+  if (!(start > 0) || !steps.length) return false;
+  if ((start - steps[0].dose) / start > 0.1 + 1e-9) return true;
+  let first = 0;
+  return steps.some((step, index) => {
+    const date = Date.parse(step.date);
+    while (first < index && date - Date.parse(steps[first].date) >= 14 * 86400000) first++;
+    const base = first ? steps[first - 1].dose : start;
+    return base > 0 && (base - step.dose) / base > 0.25 + 1e-9;
+  });
 }
 
 /** The rest-point rhythm as one plain sentence, or nothing. */

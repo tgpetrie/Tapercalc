@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { draftRoutes, projectFuture, seasonOf, paceSentence, fmtDose, currentDose } from './model.js';
-import { restSentence, ROUTE_SHAPES } from './route.js';
+import { draftRoutes, projectFuture, prettyDate, paceSentence, fmtDose, currentDose } from './model.js';
+import { HORIZON_LABEL, restSentence, ROUTE_SHAPES } from './route.js';
 
 /**
  * The Route Helper — say what you're trying to do, in your own words,
@@ -14,9 +14,6 @@ import { restSentence, ROUTE_SHAPES } from './route.js';
 
 function DraftCard({ state, draft, onAdopt }) {
   const future = projectFuture(state, undefined, draft.strategy);
-  const arrival = future.horizonExceeded
-    ? 'beyond the four-year horizon'
-    : future.arrivalISO ? `around ${seasonOf(future.arrivalISO)}` : '—';
   const rest = restSentence(draft.strategy);
   return (
     <div className="draft-card">
@@ -26,7 +23,9 @@ function DraftCard({ state, draft, onAdopt }) {
       {rest && <p className="draft-card__pace">{rest}</p>}
       <p className="draft-card__why">{draft.why}</p>
       <p className="draft-card__arrival">
-        Reaches near-zero {arrival} · {future.horizonExceeded ? 'more than ' : ''}{future.reductionsRemaining} reductions.
+        {future.openEnded ? 'Steps after stabilization' : future.earliestISO
+          ? `${HORIZON_LABEL} · ${prettyDate(future.earliestISO)}` : future.issue || 'No horizon shown'}
+        {future.reductionsRemaining > 0 && ` · ${future.reductionsRemaining} reductions`}
       </p>
       <button className="door" onClick={() => onAdopt(draft.strategy)}>
         load into draft changes →

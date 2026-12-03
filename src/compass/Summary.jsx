@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import { daysWalked, fmtDose, currentDose, prettyDate } from './model.js';
+import { DISCUSSION_DRAFT, activeHold, addDays, dayNumber, daysBetween, fmtDose, currentDose, prettyDate,
+  projectFuture, scheduleRows, exportSchedule, todayISO } from './model.js';
+import { FINAL_STEP_REVIEW, GENTLE_PACES, normalizeStrategy } from './route.js';
+import { FORMULATION_REVIEW, SLOTS, incrementMg, isLiquid, measureDose, tidy } from './measurement.js';
+import { symptomLabels } from './safetyData.js';
 import WeatherIcon from './WeatherIcon.jsx';
 
 /**
@@ -14,21 +18,64 @@ const fullDate = (iso) => {
 
 const kindLabel = (e) =>
   e.kind === 'start' ? 'Started'
-  : e.kind === 'hold' ? `Held${e.lengthDays ? ` for ${e.lengthDays} days` : ''}`
-  : e.kind === 'updose' ? 'Stepped back up'
+  : e.kind === 'hold' ? e.isOpenEnded ? 'Open-Ended Rest Point' : `Scheduled Pause for ${e.lengthDays} days`
+  : e.kind === 'updose' ? 'Route Restoration'
   : 'Stepped down';
+
+function dispenseEstimate(state, strategy, today, baseline) {
+  const form = strategy.formulation;
+  if (!incrementMg(form) || state.baselineRecorded === false || state.doseSchedule.includes('as needed')) return 'Review with pharmacist';
+  const future = projectFuture(state, today);
+  let dose = future.plannedDose ?? currentDose(state, today);
+  let quantity = 0;
+  const steps = new Map(future.steps.map(step => [step.date, step]));
+  for (let day = 0; day < 30; day++) {
+    const step = steps.get(addDays(today, day));
+    const next = step?.dose ?? dose;
+    const measurement = measureDose(next, dose, strategy, baseline);
+    if (measurement.review || step?.finalReview) return 'Review measurement flags with pharmacist';
+    dose = next;
+    quantity += isLiquid(form) ? measurement.ml : measurement.rounded / form.strength;
+  }
+  return `${tidy(quantity)} ${isLiquid(form) ? 'mL' : 'tablets'}`;
+}
+
+function formula(strategy) {
+  const target = fmtDose(strategy.targetDose);
+  const cut = strategy.shape === 'linear' ? fmtDose(strategy.amount)
+    : strategy.shape === 'gentle' ? `the larger of ${GENTLE_PACES[strategy.pace]?.percent ?? 5}% of the current dose or ${fmtDose(strategy.minCut)}`
+      : `${strategy.percent}% of the current dose`;
+  const micro = strategy.distribution === 'micro' ? `, divided into steps about every ${strategy.sliceEveryDays} days` : '';
+  return `Subtract ${cut} every ${strategy.intervalDays} days${micro}. Target ${target}.`;
+}
 
 export default function Summary({ state, onBack, readOnly = false, sharedNotes = null }) {
   // Owner chooses whether notes are included; a shared view is told by the sender.
   const [withNotes, setWithNotes] = useState(false);
+  const [withSchedule, setWithSchedule] = useState(false);
   const includeNotes = readOnly ? !!sharedNotes : withNotes;
+  const schedule = !readOnly && withSchedule ? scheduleRows(state) : [];
 
   const days = Object.entries(state.journal).filter(([, v]) => v.marked);
   const weather = { clear: 0, unsettled: 0, foggy: 0, stormy: 0 };
   Object.values(state.journal).forEach((v) => { if (v.weather in weather) weather[v.weather] += 1; });
   const notes = Object.entries(state.journal).filter(([, v]) => v.note).sort(([a], [b]) => (a < b ? 1 : -1));
-  const changes = state.events;
+  const changes = state.events.filter(event => event.kind !== 'start' || state.baselineRecorded !== false);
   const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const iso = todayISO();
+  const strategy = normalizeStrategy(state.strategy);
+  const form = strategy.formulation;
+  const baseline = state.planAnchor?.dose ?? state.events[0]?.dose ?? 0;
+  const dose = currentDose(state);
+  const measurement = measureDose(dose, dose, strategy, baseline);
+  const hold = activeHold(state);
+  const restsWithSymptoms = state.events.filter(event => event.kind === 'hold' && event.symptomTags?.length);
+  const symptoms = symptomLabels([...new Set(restsWithSymptoms.flatMap(event => event.symptomTags))]);
+  const revisions = (state.revisionHistory || []).slice(-5).reverse();
+  const clinicNotes = state.clinicNotes || [];
+  const upcoming = readOnly ? [] : scheduleRows(state).filter(row => row.relative || row.date >= iso);
+  const formulationReview = upcoming.some(row => row.measurement?.review);
+  const finalReview = upcoming.some(row => row.finalReview);
 
   return (
     <div className="reading summary">
@@ -40,19 +87,61 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
               <input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} />
               <span>include my daily notes</span>
             </label>
+            <label className="summary__check">
+              <input type="checkbox" checked={withSchedule} onChange={event => setWithSchedule(event.target.checked)} />
+              <span>Include dose schedule</span>
+            </label>
+            <button className="door" onClick={() => exportSchedule(state)}>Download schedule CSV</button>
             <button className="door door--primary" onClick={() => window.print()}>print or save as PDF</button>
           </>
         )}
       </div>
 
-      <h2>Taper summary</h2>
+      <p className="draft-watermark">{DISCUSSION_DRAFT}</p>
+      <h2>{readOnly ? 'Taper summary' : 'Clinician Printout'}</h2>
       <p className="summary__meta">
         {state.medication} · started {fullDate(state.startDate)} · prepared {today}
       </p>
+      {!readOnly && <div className="clinician-overview num">
+        <p><strong>Active Workspace Draft</strong></p>
+        {symptoms.length > 0 && <div className="urgent-guidance">
+          <strong>Logged urgent symptom triggers</strong><p>{symptoms.join(' · ')}</p>
+        </div>}
+        <p><strong>Rest Points</strong> {hold ? hold.isOpenEnded
+          ? `Open-ended at ${fmtDose(hold.dose)} since ${fullDate(hold.date)} (${daysBetween(hold.date, iso)} days so far). Upcoming steps follow stabilization.`
+          : `Scheduled Pause for ${daysBetween(hold.date, hold.endsOn)} days. Pause ends ${fullDate(hold.endsOn)}.` : 'No active Rest Point.'}</p>
+        <p><strong>Formulation</strong> {isLiquid(form) ? `${form.type} oral preparation · ${form.concentration} mg/mL · ${form.syringeSize} mL syringe`
+          : form?.type === 'tablet' ? `${form.strength} mg tablets · ${form.scoring === 0.5 ? 'scored halves' : 'whole only'}` : 'Unspecified'}</p>
+        <dl className="slot-grid">
+          {SLOTS.map(slot => <div key={slot}><dt>{slot}</dt><dd>{measurement.slots ? fmtDose(measurement.slots[slot]) : '—'}</dd></div>)}
+          <div><dt>Daily total</dt><dd>{state.baselineRecorded === false ? '—' : fmtDose(dose)}</dd></div>
+          <div><dt>Estimated 30-day dispense</dt><dd>{dispenseEstimate(state, strategy, iso, baseline)}</dd></div>
+        </dl>
+        <p><strong>Calculation assumptions</strong> {state.routePlanned ? `${formula(strategy)} Baseline ${fmtDose(baseline)}.` : 'Record only.'}
+          {incrementMg(form) != null && ` Measurement increment ${isLiquid(form) ? `${form.graduation} mL` : fmtDose(incrementMg(form))}.`}
+          {strategy.targetDose === 0 && strategy.minStepFloor > 0 && ` Minimum measurable step ${fmtDose(strategy.minStepFloor)}.`}</p>
+        {formulationReview && <p className="review-flag">{FORMULATION_REVIEW}. See schedule rows or CSV for details.</p>}
+        {finalReview && <p className="review-flag">{FINAL_STEP_REVIEW}</p>}
+        {revisions.length > 0 && <><strong>Recent revisions</strong>
+          <ul>{revisions.map((revision, index) => <li key={index}>{prettyDate(revision.timestamp.slice(0, 10))} · {revision.eventType === 'route_restoration' ? 'Route Restoration · ' : ''}{revision.summary}</li>)}</ul></>}
+        <p><strong>Clinic Review Notes</strong> {clinicNotes.length ? <>{clinicNotes[0].content.slice(0, 180)}{clinicNotes[0].content.length > 180 ? '…' : ''}
+          {(clinicNotes.length > 1 || clinicNotes[0].content.length > 180) && ' · Full notes follow.'}</> : 'No clinic notes recorded.'}</p>
+        <section className="clinician-review">
+          <strong>Clinician &amp; Pharmacist Review</strong>
+          <div className="slot-grid">{['Reviewed With', 'Date', 'Agreed Modifications', 'Next Check-In'].map(label =>
+            <span key={label}>{label} __________________</span>)}</div>
+        </section>
+      </div>}
+
+      {!readOnly && clinicNotes.length > 0 && <section className="summary__clinic-notes">
+        <h3>Clinic Review Notes</h3>
+        <p>UNREVIEWED DISCUSSION DRAFT</p>
+        <ul className="clinic-note-list">{clinicNotes.map(note => <li key={note.id}>{note.content}</li>)}</ul>
+      </section>}
 
       <dl className="summary__facts">
-        <div><dt>Dose today</dt><dd>{fmtDose(currentDose(state))}</dd></div>
-        <div><dt>Days since starting</dt><dd>{daysWalked(state).toLocaleString()}</dd></div>
+        <div><dt>Recorded baseline</dt><dd>{state.baselineRecorded === false ? '—' : fmtDose(currentDose(state))}</dd></div>
+        <div><dt>Days since starting</dt><dd>{Math.max(0, dayNumber(state) - 1).toLocaleString()}</dd></div>
         <div><dt>Days marked</dt><dd>{days.length.toLocaleString()}</dd></div>
       </dl>
 
@@ -64,11 +153,35 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
             <tr key={i}>
               <td>{fullDate(e.date)}</td>
               <td>{fmtDose(e.dose)}</td>
-              <td>{kindLabel(e)}{includeNotes && e.note ? ` — ${e.note}` : ''}</td>
+              <td>{kindLabel(e)}{e.symptomTags?.length ? ` · ${symptomLabels(e.symptomTags).join(' · ')}` : ''}
+                {includeNotes && e.note ? ` — ${e.note}` : ''}</td>
             </tr>
           ))}
         </tbody>
       </table>
+
+      {!readOnly && withSchedule && <>
+        <h3>Planned and actual doses</h3>
+        <p>Route totals are projected changes. Individual dose entries contain the amounts you logged.</p>
+        {schedule.length > 0 ? (
+          <table className="summary__table">
+            <thead><tr><th>Date or relative step</th><th>Medication / time</th><th>Nominal</th><th>Measurable</th><th>Actual</th></tr></thead>
+            <tbody>{schedule.map((row, index) => (
+              <tr key={row.id || index}>
+                <td>{row.date ? fullDate(row.date) : row.relative}</td>
+                <td>{row.medication}{(row.kind || row.time) && ` · ${row.kind || row.time}`}</td>
+                <td>{row.planned == null ? '—' : fmtDose(row.planned)}</td>
+                <td>{row.measurement?.rounded == null ? '—' : fmtDose(row.measurement.rounded)}
+                  {row.measurement?.ml != null && ` · ${row.measurement.ml} mL`}
+                  {row.measurement?.review && <div className="review-flag">{FORMULATION_REVIEW}</div>}
+                  {row.finalReview && <div className="review-flag">{FINAL_STEP_REVIEW}</div>}
+                </td>
+                <td>{row.actual == null ? '—' : fmtDose(row.actual)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        ) : <p>No schedule entries yet.</p>}
+      </>}
 
       <h3>How the days felt</h3>
       <ul className="summary__weather">

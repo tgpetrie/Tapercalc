@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
-  loadGuestState, saveGuestState, getGuestMode, setGuestMode, eraseGuest,
+  loadGuestState, getGuestMode, setGuestMode, eraseGuest,
   freshState, sampleState, markDay, setWeather, setNote, commitStrategy,
   claimMilestones, setMedication, setDoseSchedule, editOrigin,
-  adjustDoseToday, addRestPoint, pauseRoute, resumeRoute,
+  adjustDoseToday, addRestPoint, pauseRoute, resumeRoute, restoreRoute,
+  saveDoseEntry, removeDoseEntry,
+  todayISO, migrate,
 } from './model.js';
 import Today from './Today.jsx';
 import Celebration from './Celebration.jsx';
@@ -18,9 +20,12 @@ import SharedView from './SharedView.jsx';
 import './install.js';
 import Welcome from './Welcome.jsx';
 import Setup from './Setup.jsx';
+import { UrgentWarningLink } from './Safety.jsx';
+import { BackupImport } from './BackupControls.jsx';
 import {
-  getSession, onAuthChange, signOut, loadCloudState, saveCloudState, deleteCloudState,
+  getSession, onAuthChange, signOut, loadCloudState, deleteCloudState,
 } from './auth.js';
+import { repository, LOCAL_OWNER } from '../db/repository.js';
 import './compass.css';
 
 /**
@@ -60,19 +65,28 @@ function applyTextSize(size) {
  * The route itself. `identity` is { kind: 'guest' | 'user', userId?, email? };
  * guests persist to this device, accounts to the cloud (debounced).
  */
-function Compass({ initialState, identity, onAccount, onSignOut, onEraseAll, onHome, onSignIn }) {
-  const [state, setState] = useState(initialState);
-  const [syncError, setSyncError] = useState(false);
+function Compass({ state, setState, calculatorDraft, identity, onAccount, onSignOut, onEraseAll, onHome, onSignIn,
+  storageError, profiles, profileId, onSwitchProfile, onNewProfile }) {
+  const [today, setToday] = useState(todayISO);
   const [hardDayOpen, setHardDayOpen] = useState(false);
-  const [tab, setTab] = useState('today');
+  const [tab, setTab] = useState(calculatorDraft ? 'plan' : 'today');
   const [planView, setPlanView] = useState('calculator');
+  const [reviewDraft, setReviewDraft] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [librarySection, setLibrarySection] = useState(null);
   const [celebrating, setCelebrating] = useState(null);
   const showCalculator = tab === 'plan' && planView === 'calculator' && !settingsOpen && !hardDayOpen;
 
+  useEffect(() => {
+    const updateDate = () => setToday(todayISO());
+    const interval = setInterval(updateDate, 30_000);
+    window.addEventListener('focus', updateDate);
+    return () => { clearInterval(interval); window.removeEventListener('focus', updateDate); };
+  }, []);
+
   function navigate(id) {
     setTab(id);
+    setReviewDraft(null);
     if (id === 'plan') setPlanView('calculator');
     if (id !== 'library') setLibrarySection(null);
   }
@@ -82,17 +96,6 @@ function Compass({ initialState, identity, onAccount, onSignOut, onEraseAll, onH
     setLibrarySection(section);
     setTab('library');
   }
-
-  useEffect(() => {
-    if (identity.kind === 'sample') return undefined;   // a sample is never saved
-    if (identity.kind === 'guest') { saveGuestState(state); return undefined; }
-    const t = setTimeout(() => {
-      saveCloudState(identity.userId, state)
-        .then(() => setSyncError(false))
-        .catch(() => setSyncError(true));
-    }, 700);
-    return () => clearTimeout(t);
-  }, [state, identity]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
@@ -119,19 +122,29 @@ function Compass({ initialState, identity, onAccount, onSignOut, onEraseAll, onH
     },
     setWeather: (w) => setState(s => setWeather(s, w)),
     setNote: (n) => setState(s => setNote(s, n)),
-    commitStrategy: (strat) => setState(s => commitStrategy(s, strat)),
+    commitStrategy: (strat) => {
+      setState(s => commitStrategy(s, strat));
+      setReviewDraft(null);
+    },
     setMedication: (name) => setState(s => setMedication(s, name)),
     setDoseSchedule: (times) => setState(s => setDoseSchedule(s, times)),
     editOrigin: (patch) => setState(s => editOrigin(s, patch)),
     adjustDoseToday: (mg) => setState(s => adjustDoseToday(s, mg)),
     addRestPoint: (days) => setState(s => addRestPoint(s, days)),
+    restoreRoute: dose => setState(s => restoreRoute(s, dose)),
     pauseRoute: () => setState(s => pauseRoute(s)),
     resumeRoute: () => setState(s => resumeRoute(s)),
+    saveDoseEntry: entry => setState(s => saveDoseEntry(s, entry)),
+    removeDoseEntry: id => setState(s => removeDoseEntry(s, id)),
     setReminderHour: (h) => setState(s => ({ ...s, reminderHour: h })),
     setTheme: (t) => setState(s => ({ ...s, theme: t })),
     setTextSize: (t) => setState(s => ({ ...s, textSize: t })),
     openHardDay: () => setHardDayOpen(true),
     openSupport: () => openLibrarySection('support'),
+    addClinicNote: (source, content) => setState(s => ({ ...s, clinicNotes: [...(s.clinicNotes || []),
+      { id: crypto.randomUUID(), source, content, createdAt: new Date().toISOString() }] })),
+    deleteClinicNote: id => setState(s => ({ ...s, clinicNotes: (s.clinicNotes || []).filter(note => note.id !== id) })),
+    renameProfile: label => setState(s => ({ ...s, profileLabel: label })),
   };
 
   let surface;
@@ -144,7 +157,8 @@ function Compass({ initialState, identity, onAccount, onSignOut, onEraseAll, onH
       />
     );
   } else if (settingsOpen) {
-    surface = <Settings state={state} actions={actions} identity={identity} syncError={syncError}
+    surface = <Settings state={state} actions={actions} identity={identity} profileId={profileId}
+        profiles={profiles} onSwitchProfile={onSwitchProfile} onNewProfile={onNewProfile}
         onAccount={onAccount} onSignOut={onSignOut} onEraseAll={onEraseAll}
         onClose={() => setSettingsOpen(false)} />;
   } else if (tab === 'today') {
@@ -155,13 +169,15 @@ function Compass({ initialState, identity, onAccount, onSignOut, onEraseAll, onH
       </>
     );
   } else if (tab === 'path') {
-    surface = <Path state={state} onOpenPlanning={() => { setPlanView('route'); setTab('plan'); }} />;
+    surface = <Path state={state} today={today} onOpenSummary={() => openLibrarySection('summary')}
+      onOpenPlanning={() => { setReviewDraft(null); setPlanView('route'); setTab('plan'); }} />;
   } else if (tab === 'plan') {
     surface = !showCalculator
-      ? <MapTable state={state} actions={actions} onOpenCalculator={() => setPlanView('calculator')} />
+      ? <MapTable state={state} today={today} actions={actions} reviewDraft={reviewDraft}
+          onOpenCalculator={() => setPlanView('calculator')} />
       : null;
   } else {
-    surface = <Library state={state} openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={navigate} />;
+    surface = <Library state={state} actions={actions} openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={navigate} />;
   }
 
   return (
@@ -171,6 +187,7 @@ function Compass({ initialState, identity, onAccount, onSignOut, onEraseAll, onH
           <Logo size={30} />
           <span>Compass</span>
         </button>
+        <UrgentWarningLink />
         {identity.kind === 'user' ? (
           <button className="appbar__account" onClick={() => setSettingsOpen(true)} aria-label="Account and settings">
             {(identity.email || '?').slice(0, 1).toUpperCase()}
@@ -182,9 +199,14 @@ function Compass({ initialState, identity, onAccount, onSignOut, onEraseAll, onH
         )}
       </header>
 
+      {storageError && <p className="storage-error caution" role="alert">{storageError}</p>}
       {surface}
       <div hidden={!showCalculator}>
-        <Calculator onOpenRoute={() => setPlanView('route')} onOpenSupport={() => openLibrarySection('taper-support')} />
+        <Calculator initialDraft={state.calculatorDraft || calculatorDraft} medication={state.medication}
+          onSaveDraft={draft => setState(s => ({ ...s, calculatorDraft: draft }))}
+          onReviewDraft={draft => { setReviewDraft(draft); setPlanView('route'); }}
+          onOpenRoute={() => { setReviewDraft(null); setPlanView('route'); }}
+          onOpenSupport={() => openLibrarySection('taper-support')} />
       </div>
 
       {celebrating && (
@@ -236,6 +258,7 @@ function PublicTools({ onClose }) {
           <Logo size={30} />
           <span>Compass</span>
         </button>
+        <UrgentWarningLink />
         {showLibrary && (
           <button className="appbar__signin" type="button" onClick={() => setShowLibrary(false)}>Calculator</button>
         )}
@@ -260,33 +283,55 @@ function CompassGate() {
   const [phase, setPhase] = useState('loading');
   const [identity, setIdentity] = useState(null);
   const [state, setState] = useState(null);
+  const [profiles, setProfiles] = useState([]);
+  const [profileId, setProfileId] = useState(null);
+  const [storageError, setStorageError] = useState('');
+  const [calculatorDraft, setCalculatorDraft] = useState(null);
   const [notice, setNotice] = useState('');
   const [welcomeMode, setWelcomeMode] = useState('home');
   const [showPublicTools, setShowPublicTools] = useState(() => window.location.hash === '#calculator');
 
-  const enterGuest = (existing) => {
+  const enterGuest = async () => {
     setGuestMode(true);
     setIdentity({ kind: 'guest' });
-    const have = existing || loadGuestState();
-    if (have) { setState(have); setPhase('app'); } else { setPhase('setup'); }
+    try {
+      const plans = await repository.list(LOCAL_OWNER);
+      if (plans.length) {
+        const planId = plans[0].id;
+        setState(await repository.load(LOCAL_OWNER, planId));
+        setProfileId(planId);
+        setProfiles(plans);
+        setPhase('app');
+        return;
+      }
+      const legacy = loadGuestState();
+      if (legacy) {
+        const planId = crypto.randomUUID();
+        await repository.save(LOCAL_OWNER, planId, legacy);
+        setProfileId(planId);
+        setState(legacy);
+        setPhase('app');
+        return;
+      }
+      setPhase('setup');
+    } catch {
+      setNotice('Compass could not open local storage. Check whether your browser allows site storage.');
+      setPhase('welcome');
+    }
   };
 
   const enterUser = async (session) => {
     const user = { kind: 'user', userId: session.user.id, email: session.user.email };
     try {
-      let cloud = await loadCloudState(user.userId);
-      if (!cloud) {
-        // First sign-in: bring a guest route along if there is one, else start fresh.
-        const guest = loadGuestState();
-        if (guest && !guest.sample) {
-          await saveCloudState(user.userId, guest);
-          eraseGuest();
-          cloud = guest;
-        }
-      }
+      const plans = await repository.list(user.userId);
+      const planId = plans[0]?.id || crypto.randomUUID();
+      const cloud = plans.length ? await repository.load(user.userId, planId) : await loadCloudState(user.userId);
+      if (cloud && !plans.length) await repository.save(user.userId, planId, migrate(cloud));
       setGuestMode(false);
       setIdentity(user);
-      if (cloud) { setState(cloud); setPhase('app'); } else { setPhase('setup'); }
+      setProfiles(plans);
+      setProfileId(cloud ? planId : null);
+      if (cloud) { setState(migrate(cloud)); setPhase('app'); } else { setPhase('setup'); }
     } catch {
       setNotice('We couldn’t load your route just now. Check your connection and sign in again.');
       await signOut();
@@ -300,7 +345,7 @@ function CompassGate() {
     const take = (session) => {
       if (!alive || !session || handled === session.user.id) return;
       handled = session.user.id;
-      enterUser(session);
+      setTimeout(() => { if (alive) enterUser(session); }, 0);
     };
     const off = onAuthChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') { handled = null; setPhase('recovery'); return; }
@@ -323,15 +368,29 @@ function CompassGate() {
 
   useEffect(() => { window.scrollTo(0, 0); }, [phase, welcomeMode]);
 
-  const finishSetup = (answers) => {
+  const owner = identity?.kind === 'user' ? identity.userId : LOCAL_OWNER;
+  useEffect(() => {
+    if (!state || !profileId || !identity || identity.kind === 'sample') return undefined;
+    let active = true;
+    repository.save(owner, profileId, state)
+      .then(() => repository.list(owner))
+      .then(plans => { if (active) { setProfiles(plans); setStorageError(''); } })
+      .catch(() => { if (active) setStorageError('Compass could not save your latest changes to this device.'); });
+    return () => { active = false; };
+  }, [state, profileId, identity, owner]);
+
+  const finishSetup = (answers, draft) => {
     const fresh = freshState(answers);
+    setProfileId(crypto.randomUUID());
     setState(fresh);
+    setCalculatorDraft(draft);
     setPhase('app');
   };
 
   // Back to the front door without losing the route in memory: "Continue" returns to it.
   const goHome = (mode = 'home') => {
     setNotice('');
+    setCalculatorDraft(null);
     setWelcomeMode(mode);
     setPhase('welcome');
   };
@@ -340,16 +399,28 @@ function CompassGate() {
   const leaveToWelcome = () => {
     setGuestMode(false);
     setState(null); setIdentity(null); setNotice('');
+    setProfileId(null); setProfiles([]);
+    setCalculatorDraft(null);
     setWelcomeMode('home');
     setPhase('welcome');
   };
 
   const resumeKind = state && identity && identity.kind !== 'sample' ? identity.kind : null;
 
+  async function switchProfile(id) {
+    if (state && profileId) await repository.save(owner, profileId, state);
+    const record = await repository.load(owner, id);
+    if (!record) throw new Error('Compass could not open that profile.');
+    setCalculatorDraft(null);
+    setState(record);
+    setProfileId(id);
+    setPhase('app');
+  }
+
   if (phase === 'loading') return <div className="compass" aria-busy="true" />;
 
   if (phase === 'recovery') {
-    return <div className="compass"><Welcome initialMode="reset" /></div>;
+    return <div className="compass"><header className="appbar front-urgent"><UrgentWarningLink /></header><Welcome initialMode="reset" /></div>;
   }
 
   if (showPublicTools) {
@@ -364,6 +435,7 @@ function CompassGate() {
   if (phase === 'welcome') {
     return (
       <div className="compass">
+        <header className="appbar front-urgent"><UrgentWarningLink /></header>
         <Welcome
           key={welcomeMode + (resumeKind || '')}
           initialMode={welcomeMode}
@@ -371,10 +443,11 @@ function CompassGate() {
           onResume={() => setPhase('app')}
           notice={notice}
           onCalculator={() => setShowPublicTools(true)}
-          onGuest={() => enterGuest(resumeKind === 'guest' ? state : undefined)}
+          onGuest={() => resumeKind === 'guest' ? setPhase('app') : enterGuest()}
           onSample={() => {
             setGuestMode(false);
             setIdentity({ kind: 'sample' });
+            setProfileId(null);
             setState(sampleState());
             setPhase('app');
           }}
@@ -384,23 +457,37 @@ function CompassGate() {
   }
 
   if (phase === 'setup') {
-    return <div className="compass"><Setup identity={identity.kind} onDone={finishSetup} /></div>;
+    return <div className="compass"><header className="appbar front-urgent"><UrgentWarningLink /></header>
+      <Setup identity={identity.kind} onDone={finishSetup} />
+      <div className="setup-backup"><BackupImport owner={owner} onImported={id => switchProfile(id)} />
+        {profileId && <button className="door" onClick={() => setPhase('app')}>Return to current profile</button>}</div>
+    </div>;
   }
 
   // A sample route is never saved anywhere; leaving it returns to the welcome page.
   return (
     <Compass
-      key={identity.userId || identity.kind}
-      initialState={state}
+      key={profileId || identity.kind}
+      state={state}
+      setState={setState}
+      calculatorDraft={calculatorDraft}
       identity={identity}
+      profiles={profiles}
+      profileId={profileId}
+      storageError={storageError}
+      onSwitchProfile={switchProfile}
+      onNewProfile={() => setPhase('setup')}
       onAccount={() => goHome('signin')}
       onHome={() => goHome('home')}
       onSignIn={() => (identity.kind === 'sample' ? leaveToWelcome() : goHome('signin'))}
       onSignOut={async () => { await signOut(); leaveToWelcome(); }}
       onEraseAll={async () => {
-        if (identity.kind === 'user') { try { await deleteCloudState(identity.userId); } catch { /* shown by reload */ } }
-        eraseGuest();
-        window.location.reload();
+        try {
+          if (identity.kind === 'user') await deleteCloudState(identity.userId);
+          await repository.erase(owner);
+          if (identity.kind === 'guest') eraseGuest();
+          leaveToWelcome();
+        } catch { setStorageError('Compass could not finish deleting this workspace. Please try again.'); }
       }}
     />
   );

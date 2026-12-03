@@ -91,8 +91,7 @@ export default function Welcome({ initialMode = 'home', resume = null, onResume,
 
         <footer className="welcome__fine">
           <p>
-            An account keeps your route safe and the same on every device. As a guest, your
-            route stays on this device only.
+            Your workspace stays on this device. Use a Compass backup to move profiles between devices.
           </p>
           <p>
             Compass is a record and a planning aid, not medical advice. Decide changes to a

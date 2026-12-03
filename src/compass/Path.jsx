@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { HORIZON_LABEL } from './route.js';
 import {
-  todayISO, addDays, prettyDate, seasonOf, fmtDose,
+  todayISO, addDays, prettyDate, fmtDose,
   currentDose, weatherSentence,
 } from './model.js';
 import {
@@ -20,13 +21,13 @@ function captionFor(state, g, day) {
     let sentence = '';
     for (const e of state.events) {
       if (Math.abs(g.isoToDay(e.date) - day) <= 2) {
-        if (e.kind === 'start') sentence = e.note;
+        if (e.kind === 'start') sentence = state.baselineRecorded === false ? 'Record started.' : e.note;
         else if (e.kind === 'hold') sentence = e.note || 'A rest point, honored.';
         else if (e.kind === 'updose') sentence = e.note || `Stepped back up to ${fmtDose(e.dose)}.`;
         else sentence = `Stepped down to ${fmtDose(e.dose)}.`;
       }
     }
-    if (!sentence) sentence = `${fmtDose(doseOnDay(state, day))}, holding the line.`;
+    if (!sentence && state.baselineRecorded !== false) sentence = `${fmtDose(doseOnDay(state, day))}, holding the line.`;
     const weather = weatherSentence(state, iso);
     const note = state.journal[iso]?.note;
     return {
@@ -35,7 +36,8 @@ function captionFor(state, g, day) {
     };
   }
   // the future, honestly provisional
-  let dose = currentDose(state);
+  if (g.future.openEnded) return { date: 'After stabilization', text: 'Open-Ended Rest Point. The route waits here.' };
+  let dose = g.future.plannedDose ?? currentDose(state);
   for (const s of g.future.steps) {
     if (g.isoToDay(s.date) <= day) dose = s.dose;
   }
@@ -44,25 +46,25 @@ function captionFor(state, g, day) {
   }
   return {
     date: `Around ${prettyDate(iso)} · pencil`,
-    text: `${fmtDose(dose)}, if the current pace holds. Nothing here is fixed.`,
+    text: `${fmtDose(dose)} planned, if the current pace holds.`,
   };
 }
 
-export default function Path({ state, onOpenPlanning }) {
-  const g = useMemo(() => buildGeometry(state), [state]);
+export default function Path({ state, today, onOpenPlanning, onOpenSummary }) {
+  const g = useMemo(() => buildGeometry(state, today), [state, today]);
   const [caption, setCaption] = useState(null);
   const [pick, setPick] = useState(g.todayDay);
 
   const runs = useMemo(() => journalRuns(state, g), [state, g]);
   const nowX = g.doseToX(currentDose(state));
   const nowY = g.dayToY(g.todayDay);
+  const showBaseline = state.baselineRecorded !== false;
+  const baselineLabel = showBaseline ? `${fmtDose(currentDose(state))} recorded baseline` : 'as-needed record';
 
   const doseChanges = state.events.filter((e, i) =>
-    i === 0 || e.dose !== state.events[i - 1].dose || e.kind === 'hold');
+    (i === 0 && showBaseline) || (i > 0 && (e.dose !== state.events[i - 1].dose || e.kind === 'hold')));
 
-  const arrival = g.future.horizonExceeded
-    ? 'beyond the current horizon'
-    : g.future.arrivalISO ? `around ${seasonOf(g.future.arrivalISO)}` : null;
+  const arrival = g.future.earliestISO ? prettyDate(g.future.earliestISO) : null;
   const arrivalY = g.future.arrivalISO
     ? g.dayToY(g.isoToDay(g.future.arrivalISO))
     : g.height - 110;
@@ -81,10 +83,10 @@ export default function Path({ state, onOpenPlanning }) {
   return (
     <div className="page path">
       <div className="path__header">
-        Day {g.todayDay}. {fmtDose(currentDose(state))}.{' '}
-        {g.future.paused
+        Day {g.todayDay} · {baselineLabel}.{' '}
+        {g.future.paused || g.future.openEnded
           ? 'Paused — the road ahead waits.'
-          : arrival && `Arrival ${arrival}, at your current pace.`}
+          : arrival && `${HORIZON_LABEL} · ${arrival}.`}
       </div>
       <div className="path__subheader">touch the line — it remembers</div>
 
@@ -93,8 +95,8 @@ export default function Path({ state, onOpenPlanning }) {
         <input
           type="range"
           min="1"
-          max={g.todayDay + 120}
-          value={pick}
+          max={g.todayDay + (g.future.openEnded ? 0 : 120)}
+          value={g.future.openEnded ? Math.min(pick, g.todayDay) : pick}
           aria-valuetext={`Day ${pick}`}
           onChange={(e) => {
             const d = parseInt(e.target.value, 10);
@@ -109,13 +111,13 @@ export default function Path({ state, onOpenPlanning }) {
         <svg
           className="path__svg"
           role="img"
-          aria-label={`Your route: day ${g.todayDay}, ${fmtDose(currentDose(state))} today. Use the Look at a day slider to hear about any day.`}
+          aria-label={`Your route: day ${g.todayDay}, ${baselineLabel}. Use the Look at a day slider to hear about any day.`}
           viewBox={`0 0 ${W} ${g.height}`}
           onPointerDown={scrub}
           onPointerMove={(e) => { if (e.buttons || e.pointerType === 'mouse') scrub(e); }}
         >
           {/* storm washes — visible when you look, invisible when you don't */}
-          {runs.storms.map((r, i) => {
+          {showBaseline && runs.storms.map((r, i) => {
             const x = g.doseToX(doseOnDay(state, r.start));
             return (
               <rect key={`s${i}`} x={x - 9} y={g.dayToY(r.start)} width={18}
@@ -125,11 +127,11 @@ export default function Path({ state, onOpenPlanning }) {
           })}
 
           {/* the ink */}
-          <path d={inkPath(state, g)} fill="none" stroke="var(--ink)"
-            strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+          {showBaseline && <path d={inkPath(state, g)} fill="none" stroke="var(--ink)"
+            strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />}
 
           {/* gaps: absence rendered as silence, not censure */}
-          {runs.gaps.map((r, i) => {
+          {showBaseline && runs.gaps.map((r, i) => {
             const x = g.doseToX(doseOnDay(state, r.start));
             return (
               <line key={`g${i}`} x1={x} y1={g.dayToY(r.start)} x2={x} y2={g.dayToY(r.end)}
@@ -138,8 +140,8 @@ export default function Path({ state, onOpenPlanning }) {
           })}
 
           {/* the pencil */}
-          <path d={pencilPath(state, g)} fill="none" stroke="var(--pencil)"
-            strokeWidth="1.8" strokeDasharray="3 5" strokeLinejoin="round" strokeLinecap="round" />
+          {g.future.steps.length > 0 && <path d={pencilPath(state, g)} fill="none" stroke="var(--pencil)"
+            strokeWidth="1.8" strokeDasharray="3 5" strokeLinejoin="round" strokeLinecap="round" />}
 
           {/* uncertainty fan at the arrival */}
           {g.future.arrivalISO && (
@@ -183,19 +185,16 @@ export default function Path({ state, onOpenPlanning }) {
           })}
 
           {/* the seam: you are here */}
+          {showBaseline && <>
           <circle cx={nowX} cy={nowY} r="6.5" fill="var(--accent)" />
           <circle cx={nowX} cy={nowY} r="11" fill="none" stroke="var(--accent)" strokeWidth="1" opacity="0.4" />
           <text x={nowX + 22} y={nowY + 24} fontSize="11" fill="var(--accent)"
             style={{ letterSpacing: '0.1em', fontWeight: 600 }}>
             YOU ARE HERE
           </text>
+          </>}
 
           {/* arrival, as a season */}
-          {arrival && (
-            <text x={X_ZERO - 4} y={arrivalY + 44} fontSize="11" textAnchor="start">
-              arrival: {arrival}
-            </text>
-          )}
         </svg>
 
         {caption && (
@@ -207,7 +206,7 @@ export default function Path({ state, onOpenPlanning }) {
       </div>
 
       <div className="path__actions">
-        <button className="door" onClick={() => window.print()}>share a snapshot</button>
+        <button className="door" onClick={onOpenSummary}>Clinician Printout</button>
         <button className="door door--primary" onClick={onOpenPlanning}>open the map table →</button>
       </div>
     </div>

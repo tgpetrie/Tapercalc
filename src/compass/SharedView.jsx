@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { loadSharedSummary } from './auth.js';
 import { migrate } from './model.js';
 import Summary from './Summary.jsx';
+import { UrgentWarningLink } from './Safety.jsx';
 
 /** What a trusted person sees: the summary, read-only, no sign-in. */
 export default function SharedView({ token }) {
@@ -17,7 +18,7 @@ export default function SharedView({ token }) {
   if (data === undefined) return <div className="compass" aria-busy="true" />;
   if (!data) {
     return (
-      <div className="compass"><main className="page welcome">
+      <div className="compass"><header className="appbar front-urgent"><UrgentWarningLink /></header><main className="page welcome">
         <header className="welcome__brand"><Logo size={40} /><span className="welcome__mark">Compass</span></header>
         <h1 className="welcome__title">This link isn’t active.</h1>
         <p className="welcome__lede">
@@ -37,9 +38,10 @@ export default function SharedView({ token }) {
   });
   return (
     <div className="compass">
+      <header className="appbar front-urgent"><UrgentWarningLink /></header>
       <main className="page">
         <p className="summary__shared">
-          Shared with you, read-only. It updates as they use Compass
+          Read-only snapshot shared with you
           {data.updatedAt ? ` · last updated ${new Date(data.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}.
         </p>
         <Summary state={state} readOnly sharedNotes={data.includeNotes} />

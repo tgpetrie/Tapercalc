@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { projectRoute } from './route.js';
+import { paceCaution, projectRoute, startingPercentToMg } from './route.js';
+import { activeHold, addRestPoint, commitStrategy, currentDose, freshState, paceSentence, projectFuture, saveDoseEntry,
+  scheduleCsv, scheduleRows, resumeRoute, todayISO } from './model.js';
+import { FORMULATION_REVIEW, formulationIssue, measureDose } from './measurement.js';
+import { ASAM_EQUIVALENTS, convertEquivalent, dailyTier } from './equivalents.js';
 
 const start = '2026-11-30';
 const linear = { shape: 'linear', amount: 0.5, intervalDays: 14, targetDose: 8 };
@@ -42,17 +46,133 @@ test('adds the requested hold after a full reduction', () => {
   assert.deepEqual(route.steps[2], { date: '2027-01-18', dose: 8.5 });
 });
 
-test('distinguishes insufficient precision from the four-year limit', () => {
+test('distinguishes a missing proportional stopping rule from the four-year limit', () => {
   const small = projectRoute(0.01, {
     shape: 'percent', percent: 0.1, intervalDays: 14, targetDose: 0,
   }, start, null, calculator);
   assert.deepEqual(small.steps, []);
   assert.equal(small.arrivalISO, null);
-  assert.equal(small.limitedByPrecision, true);
+  assert.match(small.issue, /nonzero target or a pharmacist-verified minimum/);
   assert.equal(small.horizonExceeded, false);
 
   const long = projectRoute(10, { ...linear, intervalDays: 1461 }, start, null, calculator);
   assert.deepEqual(long.steps, []);
   assert.equal(long.horizonExceeded, true);
   assert.equal(long.limitedByPrecision, false);
+});
+
+test('fixed mg and percent of starting dose produce the same linear schedule', () => {
+  const fixed = projectRoute(10, linear, start, null, calculator);
+  const percentage = projectRoute(10, { ...linear, amount: startingPercentToMg(10, 5) }, start, null, calculator);
+  assert.deepEqual(fixed.steps, percentage.steps);
+});
+
+test('proportional reductions compound, reach a nonzero target, and flag a floor-based final step', () => {
+  const strategy = { shape: 'percent', percent: 2, intervalDays: 14, targetDose: 24 };
+  const projection = projectRoute(28, strategy, start, null, calculator);
+  assert.equal(projection.steps[3].dose.toFixed(2), '25.83');
+  assert.equal(((1 - 0.98 ** 4) * 100).toFixed(2), '7.76');
+  assert.equal(projection.steps.at(-1).dose, 24);
+
+  const zero = projectRoute(10, { ...strategy, percent: 10, targetDose: 0, minStepFloor: 0.05 }, start, null, calculator);
+  assert.equal(zero.steps.at(-1).dose, 0);
+  assert.equal(zero.steps.at(-1).finalReview, true);
+  assert.ok(zero.steps.at(-2).dose > 0);
+  assert.ok(zero.arrivalISO);
+});
+
+test('blocks instant zero and checks the rolling fourteen-day cumulative reduction', () => {
+  const zero = projectRoute(10, { ...linear, amount: 10, targetDose: 0 }, start);
+  assert.match(zero.issue, /single step to zero/);
+  assert.equal(zero.steps.length, 0);
+  assert.equal(paceCaution(10, [{ date: '2026-12-01', dose: 9 }, { date: '2026-12-07', dose: 8 },
+    { date: '2026-12-14', dose: 7.4 }]), true);
+  assert.equal(paceCaution(10, [{ date: '2026-12-01', dose: 9 }, { date: '2026-12-15', dose: 8 }]), false);
+});
+
+test('rounds liquid volumes to 0.01 mL or 0.05 mL and flags tablet measurement jumps', () => {
+  const liquid = { formulation: { type: 'liquid', concentration: 2, syringeSize: 1, graduation: 0.01 } };
+  assert.equal(measureDose(0.53, 0.6, liquid, 0.6).ml, 0.27);
+  liquid.formulation.graduation = 0.05;
+  const rounded = measureDose(0.53, 0.6, liquid, 0.6);
+  assert.equal(rounded.ml, 0.25);
+  assert.equal(rounded.rounded, 0.5);
+  const tablet = { formulation: { type: 'tablet', strength: 2, scoring: 0.5 } };
+  assert.equal(measureDose(1.49, 1.51, tablet, 1.51).review, true);
+  assert.match(formulationIssue({ ...tablet, distribution: 'micro', sliceEveryDays: 1 }, 2), /verified liquid/);
+});
+
+test('targeting one dose slot leaves the others intact and checks its available dose', () => {
+  const strategy = { slots: { Morning: 2, Bedtime: 2 }, targetSlot: 'Morning', targetDose: 2 };
+  assert.equal(formulationIssue(strategy, 4), '');
+  assert.match(formulationIssue({ ...strategy, targetDose: 1 }, 4), /without changing the other slots/);
+  assert.deepEqual(measureDose(3, 4, strategy, 4).slots, { Morning: 1, Midday: 0, Evening: 0, Bedtime: 2 });
+});
+
+test('open-ended rest hides downstream calendars and exports symptom and relative step labels', () => {
+  const record = freshState({ medication: 'Example', dose: 10, startDate: todayISO(), routePlanned: true,
+    strategy: { ...linear, formulation: { type: 'tablet', strength: 2, scoring: 1 } } });
+  const state = addRestPoint(record, { lengthDays: null, symptomTags: ['suicidal'], note: 'Test note' });
+  const projection = projectFuture(state);
+  assert.equal(projection.arrivalISO, null);
+  assert.equal(projection.earliestISO, null);
+  assert.equal(projection.plannedDose, 10);
+  assert.equal(projection.steps.length, 0);
+  assert.ok(projection.relativeSteps.every(step => !('date' in step)));
+  assert.equal(projection.relativeSteps[0].relative, 'Step +1 after stabilization');
+  assert.match(scheduleCsv(state), /UNREVIEWED_DRAFT/);
+  assert.match(scheduleCsv(state), /Suicidal thoughts \/ chemical SI/);
+  assert.match(scheduleCsv(state), /Step \+1 after stabilization/);
+  assert.match(scheduleCsv(state), new RegExp(FORMULATION_REVIEW));
+  assert.ok(projectFuture(resumeRoute(state)).steps[0].date);
+});
+
+test('ASAM explorer retains Ashton ranges and recomputes both diazepam tiers', () => {
+  const drug = name => ASAM_EQUIVALENTS.find(entry => entry.id === name);
+  const diazepam = drug('diazepam');
+  assert.equal(ASAM_EQUIVALENTS.length, 12);
+  assert.deepEqual(convertEquivalent(diazepam, drug('estazolam'), 10), { va: 1, ashtonMin: 1, ashtonMax: 2 });
+  assert.deepEqual(convertEquivalent(diazepam, drug('flurazepam'), 10), { va: 15, ashtonMin: 15, ashtonMax: 30 });
+  const tier = dose => Object.values(convertEquivalent(drug('alprazolam'), diazepam, dose)).map(dailyTier);
+  assert.deepEqual(tier(0.5), ['Lower', 'Lower', 'Lower']);
+  assert.deepEqual(tier(0.75), ['Lower', 'Moderate', 'Moderate']);
+  assert.deepEqual(tier(1.6), ['Higher', 'Higher', 'Higher']);
+});
+
+test('a tracked calculator draft keeps its anchor through rollover and reload', () => {
+  const record = freshState({ medication: 'Example', dose: 10, startDate: start });
+  const strategy = { ...linear, targetDose: 8.005, anchor: { date: start, dose: 10 } };
+  const saved = JSON.parse(JSON.stringify(commitStrategy(record, strategy, start)));
+  const monday = projectFuture(saved, start);
+  const tuesday = projectFuture(saved, '2026-12-01');
+  assert.deepEqual(monday.steps, tuesday.steps);
+  assert.equal(tuesday.steps.at(-1).dose, 8.005);
+  assert.equal(projectFuture(saved, '2026-12-15').steps[0].date, '2026-12-28');
+});
+
+test('overlapping holds shift future dates by the union of both holds', () => {
+  const tracked = freshState({ medication: 'Example', dose: 1, startDate: start,
+    routePlanned: true, strategy: { ...linear, targetDose: 0 } });
+  tracked.events.push(
+    { kind: 'hold', date: '2026-12-01', lengthDays: 7, dose: 1 },
+    { kind: 'hold', date: '2026-12-04', lengthDays: 10, dose: 1 },
+  );
+  assert.equal(activeHold(tracked, '2026-12-05').endsOn, '2026-12-14');
+  const future = projectFuture(tracked, '2026-12-05');
+  assert.deepEqual(future.steps[0], { date: '2026-12-27', dose: 0.5 });
+  assert.equal(future.steps.at(-1).dose, 0);
+});
+
+test('daily microsteps reach the exact target and a log keeps planned and actual doses separate', () => {
+  const record = freshState({ medication: 'Example', dose: 0.01, startDate: start });
+  const tracked = commitStrategy(record, {
+    shape: 'linear', targetDose: 0.006, amount: 0.004, intervalDays: 4,
+    distribution: 'micro', sliceEveryDays: 1,
+  }, start);
+  assert.deepEqual(projectFuture(tracked, start).steps.map(step => step.dose), [0.009, 0.008, 0.007, 0.006]);
+  assert.match(paceSentence(tracked, tracked.strategy), /small daily steps/);
+  const entry = { id: 'second-med', date: start, medication: 'Example B', time: '18:00', planned: 0.003, actual: 0 };
+  const logged = saveDoseEntry(tracked, entry);
+  assert.equal(currentDose(logged, start), 0.01);
+  assert.deepEqual(scheduleRows(logged).find(row => row.id === entry.id), entry);
 });

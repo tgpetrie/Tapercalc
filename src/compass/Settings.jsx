@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { canPromptInstall, promptInstall, isStandalone, isIOS, downloadReminder } from './install.js';
-import { getShare, createShare, deleteShare } from './auth.js';
-import { daysWalked, fmtDose, currentDose, exportEverything } from './model.js';
+import { getShare, createShare, deleteShare, saveCloudState } from './auth.js';
+import { daysWalked, fmtDose, currentDose } from './model.js';
+import { BackupExport, BackupImport } from './BackupControls.jsx';
+import { LOCAL_OWNER } from '../db/repository.js';
 
 /**
  * Settings — a door, not a destination. One flat list.
@@ -28,7 +30,7 @@ function InstallRow() {
   );
 }
 
-function ShareRow({ userId }) {
+function ShareRow({ userId, state }) {
   const [share, setShare] = useState(undefined); // undefined = loading, null = none
   const [includeNotes, setIncludeNotes] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,12 +48,20 @@ function ShareRow({ userId }) {
     try { await fn(); } catch { setError('That didn’t work just now. Please try again.'); }
     setBusy(false);
   };
+  const saveSharedSnapshot = include => {
+    const { clinicNotes, revisionHistory, calculatorDraft, profileLabel, ...record } = state;
+    const events = record.events.map(({ symptomTags, note, ...event }) => ({ ...event,
+      ...(include && event.kind !== 'hold' && note ? { note } : {}) }));
+    const journal = Object.fromEntries(Object.entries(record.journal).map(([date, { note, ...entry }]) =>
+      [date, { ...entry, ...(include && note ? { note } : {}) }]));
+    return saveCloudState(userId, { ...record, events, journal });
+  };
 
   return (
     <div className="settings__block">
       <div className="settings__label">A trusted person can see your summary</div>
       <p className="settings__value">
-        A private link to a read-only, one-page summary — doses, dates and how the days felt.
+        A private link to a read-only snapshot of the current profile. Use Update snapshot to publish later changes.
         {' '}Anyone with the link can see it, so share it only with someone you trust. You can stop any time.
       </p>
       {share === undefined ? null : share ? (
@@ -63,6 +73,7 @@ function ShareRow({ userId }) {
           </p>
           <div className="settings__actions">
             <button className="door" onClick={() => navigator.clipboard?.writeText(url)}>copy link</button>
+            <button className="door" disabled={busy} onClick={() => run(() => saveSharedSnapshot(share.include_notes))}>Update snapshot</button>
             <button className="door" disabled={busy}
               onClick={() => run(async () => { await deleteShare(userId); setShare(null); })}>stop sharing</button>
           </div>
@@ -75,7 +86,10 @@ function ShareRow({ userId }) {
           </label>
           <div className="settings__actions">
             <button className="door" disabled={busy}
-              onClick={() => run(async () => setShare(await createShare(userId, includeNotes)))}>
+              onClick={() => run(async () => {
+                await saveSharedSnapshot(includeNotes);
+                setShare(await createShare(userId, includeNotes));
+              })}>
               create a private link
             </button>
           </div>
@@ -86,9 +100,12 @@ function ShareRow({ userId }) {
   );
 }
 
-export default function Settings({ state, actions, identity, syncError, onAccount, onSignOut, onEraseAll, onClose }) {
+export default function Settings({ state, actions, identity, profileId, profiles, onSwitchProfile, onNewProfile,
+  onAccount, onSignOut, onEraseAll, onClose }) {
   const [confirmErase, setConfirmErase] = useState(false);
+  const [profileError, setProfileError] = useState('');
   const walked = daysWalked(state);
+  const owner = identity.userId || LOCAL_OWNER;
 
   return (
     <div className="page settings">
@@ -115,18 +132,30 @@ export default function Settings({ state, actions, identity, syncError, onAccoun
         )}
       </div>
 
-      {syncError && (
-        <p className="settings__value" role="alert" style={{ margin: '0.4rem 0 0.8rem' }}>
-          Your latest changes haven’t reached your account yet. They’ll keep trying while this page is open.
-        </p>
-      )}
+      {identity.kind !== 'sample' && <div className="settings__block">
+        <h2 className="settings__label">Profiles on this device</h2>
+        <label className="welcome__field">Current profile
+          <select value={profileId || ''} onChange={event => {
+            setProfileError('');
+            onSwitchProfile(event.target.value).catch(error => setProfileError(error.message));
+          }}>
+            {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.label}</option>)}
+          </select>
+        </label>
+        {profileError && <p role="alert">{profileError}</p>}
+        <label className="welcome__field">Profile label
+          <input key={profileId} defaultValue={state.profileLabel || state.medication} maxLength={100}
+            onBlur={event => { if (event.target.value.trim()) actions.renameProfile(event.target.value.trim()); }} />
+        </label>
+        <div className="settings__actions">
+          <button className="door" onClick={onNewProfile}>Add profile</button>
+          <BackupExport owner={owner} />
+          <BackupImport owner={owner} onImported={onSwitchProfile} />
+        </div>
+        <p className="settings__value">The backup contains every profile in this workspace. Imported profiles are added as copies.</p>
+      </div>}
 
-      <div className="settings__row">
-        <span className="settings__label">Your record, yours — export everything</span>
-        <button className="door" onClick={() => exportEverything(state)}>export</button>
-      </div>
-
-      <div className="settings__row">
+      {identity.kind !== 'sample' && <div className="settings__row">
         <span className="settings__label settings__danger">
           {confirmErase ? 'Erase every trace? This cannot be undone.' : 'Delete everything'}
         </span>
@@ -140,7 +169,7 @@ export default function Settings({ state, actions, identity, syncError, onAccoun
         ) : (
           <button className="door" onClick={() => setConfirmErase(true)}>delete…</button>
         )}
-      </div>
+      </div>}
 
       <div className="settings__row">
         <span className="settings__label">Medication</span>
@@ -171,7 +200,7 @@ export default function Settings({ state, actions, identity, syncError, onAccoun
 
       <InstallRow />
 
-      {identity.kind === 'user' && <ShareRow userId={identity.userId} />}
+      {identity.kind === 'user' && <ShareRow userId={identity.userId} state={state} />}
 
       <div className="settings__row">
         <span className="settings__label">Text size</span>

@@ -5,19 +5,36 @@
 
 /* Warm paper, readable ink. Never hospital white; never black glass. */
 :root {
-  --paper: #f1ead9;         /* warm bone — parchment, not glare */
-  --paper-raised: #e8dfc9;
-  --ink: #3a352c;           /* primary ink — reads at ~9:1 on the paper */
-  --ink-soft: #5b544a;      /* secondary sentences — ~6:1 */
+  --color-parchment: #F5EFE3;
+  --color-paper: #FAF7F0;
+  --color-vellum: #ECE4D5;
+  --color-ink: #3B352E;
+  --color-ink-muted: #6E665C;
+  --color-ink-faint: #9A9185;
+  --color-rule: #DDD4C3;
+  --color-rule-strong: #C2B7A3;
+  --color-espresso: #423B33;
+  --color-espresso-hover: #2F2A24;
+  --color-hold: #8C6226;
+  --color-hold-bg: #F3EAD8;
+  --color-urgent: #8F322C;
+  --color-urgent-bg: #F7E9E7;
+  --font-serif: "Newsreader", "Lora", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --paper: var(--color-parchment);
+  --paper-raised: var(--color-paper);
+  --ink: var(--color-ink);
+  --ink-soft: var(--color-ink-muted);
   --ink-faint: #6f665b;     /* margins & hints — still ~4.8:1, never ghosted */
   --pencil: #978c78;
-  --hairline: #d3c7ac;
+  --hairline: var(--color-rule);
   --accent: #4d6a59;        /* moss — the one quiet color Compass owns */
   --accent-soft: #d8dcc6;
   --storm-wash: #6f7987;
   --daymark-shadow: rgba(84, 66, 37, 0.22);
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --serif: var(--font-serif);
+  --sans: var(--font-sans);
 }
 
 /* Night: dim warm ink on soft dark paper — a lamp, not a screen. */
@@ -35,28 +52,8 @@
   --daymark-shadow: rgba(0, 0, 0, 0.5);
 }
 
-/* The map table cools the whole room — slate over the parchment. */
-[data-mode='planning'] {
-  --paper: #e8e9de;
-  --paper-raised: #dee0d0;
-  --ink: #30352e;
-  --ink-soft: #4f574e;
-  --ink-faint: #5e675c;
-  --pencil: #8d9385;
-  --hairline: #c6cbb4;
-  --accent: #43606b;
-  --accent-soft: #d1dad4;
-}
-[data-theme='night'][data-mode='planning'] {
-  --paper: #171b17;
-  --paper-raised: #1f2520;
-  --ink: #dfe5da;
-  --ink-soft: #aeb8aa;
-  --ink-faint: #8b9685;
-  --pencil: #5c6858;
-  --hairline: #2d372e;
-  --accent: #8bada6;
-  --accent-soft: #263731;
+.num, .figure, .summary__table td, .calculator-table td, input[type='number'], input[type='date'] {
+  font-variant-numeric: tabular-nums;
 }
 
 * { box-sizing: border-box; }
@@ -195,14 +192,12 @@ body {
   padding: 0;
   -webkit-tap-highlight-color: transparent;
   touch-action: none;
-  filter: drop-shadow(0 2px 5px var(--daymark-shadow));
   transition: transform 0.25s ease, filter 0.25s ease;
 }
 
 /* the seal presses into the paper while held */
 .daymark.is-holding {
   transform: scale(0.96);
-  filter: drop-shadow(0 1px 2px var(--daymark-shadow));
 }
 
 .daymark svg { display: block; width: 100%; height: 100%; }
@@ -508,7 +503,6 @@ body {
   font-size: 0.95rem;
   line-height: 1.5;
   color: var(--ink);
-  box-shadow: 0 6px 24px rgba(0,0,0,0.06);
   animation: settle 0.3s ease both;
 }
 
@@ -555,12 +549,12 @@ body {
 .door:hover { border-color: var(--pencil); color: var(--ink); }
 
 .door--primary {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
+  background: var(--color-espresso);
+  color: var(--color-paper);
+  border-color: var(--color-espresso);
 }
 
-.door--primary:hover { color: var(--paper); opacity: 0.9; }
+.door--primary:hover { color: var(--color-paper); background: var(--color-espresso-hover); }
 
 /* ── The Map Table (Planning Mode) ──────────────────────────────────────── */
 
@@ -643,10 +637,11 @@ body {
 /* a calm caution — worth a look, never a siren */
 .caution {
   font-size: 0.875rem;
-  color: var(--ink-soft);
+  color: var(--color-hold);
+  background: var(--color-hold-bg);
   line-height: 1.6;
-  border-left: 2px solid var(--pencil);
-  padding-left: 0.9rem;
+  border: 1px solid var(--color-rule);
+  padding: 0.7rem 0.9rem;
   margin: 1.2rem 0;
 }
 
@@ -866,7 +861,6 @@ body {
 
 .method.is-chosen {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--ink);
   background: var(--paper-raised);
 }
@@ -1178,7 +1172,6 @@ body {
   border: 1px solid var(--hairline);
   border-radius: 999px;
   padding: 0.3rem 0.5rem;
-  box-shadow: 0 8px 30px rgba(0,0,0,0.08);
   z-index: 10;
 }
 
@@ -1460,10 +1453,6 @@ html[data-text=larger] .tabbar .tabbar__settings { padding: 0.45rem 0.5rem; }
 .welcome__choices strong { color: var(--ink); font-weight: 600; }
 
 .welcome__choices em { display: block; font-style: normal; margin-top: 0.2rem; font-size: 0.88rem; line-height: 1.5; color: var(--ink-faint); }
-.welcome__choices .choice__line { color: var(--ink-soft); }
-.welcome__choices .choice__figures { display: block; margin-top: 0.35rem; font-size: 0.88rem; color: var(--accent); }
-.welcome__choices .choice__source { display: inline-block; margin-top: 0.35rem; font-size: 0.82rem; color: var(--ink-faint); text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 0.2em; }
-.welcome__choices .choice__source:hover { color: var(--ink); }
 .welcome__fine--plain { margin: 0; font-size: 0.84rem; line-height: 1.55; color: var(--ink-faint); }
 
 /* ── App bar: the way home, and the way in ──────────────────────────────── */
@@ -1495,7 +1484,110 @@ html[data-text=larger] .tabbar .tabbar__settings { padding: 0.45rem 0.5rem; }
 .appbar__account:hover { border-color: var(--pencil); }
 @media print { .appbar { display: none; } }
 
+.front-urgent { justify-content: flex-end; }
+.urgent-link { color: var(--color-urgent); font-size: 0.8rem !important; }
+[data-theme='night'] .urgent-link { color: #ead2cd; }
+.clinical-dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--hairline);
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+.clinical-dialog::backdrop { background: rgb(59 53 46 / 45%); }
+.clinical-dialog h2 { margin-top: 0; font: 1.8rem var(--serif); }
+.clinical-drawer { margin: 0 0 0 auto; min-height: 100dvh; max-height: 100dvh; }
+.urgent-guidance {
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--color-rule);
+  background: var(--color-urgent-bg);
+  color: var(--color-urgent);
+}
+.urgent-guidance p { margin: 0.4rem 0; }
+.micro-disclosure, .reference-card, .clinician-review {
+  border: 1px solid var(--hairline);
+  padding: 0.65rem 0.9rem;
+  background: var(--paper-raised);
+}
+.clinical-fields {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  min-width: 0;
+}
+fieldset.clinical-fields, .rest-point-form fieldset { border: 1px solid var(--hairline); }
+.clinical-fields textarea {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px solid var(--hairline);
+  padding: 0.5rem;
+}
+.rest-point-form fieldset label { display: block; }
+.clinical-details { padding: 0.75rem 0; }
+.clinical-details summary, .reference-card summary { cursor: pointer; }
+.review-flag { color: var(--color-hold); background: var(--color-hold-bg); }
+.measurement { margin: 1rem auto; max-width: 28rem; color: var(--ink); }
+.measurement__volume { font: 2.3rem var(--serif); }
+.syringe { display: block; width: min(100%, 20rem); margin: 0.4rem auto; }
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 0.65rem;
+  margin: 0.7rem 0;
+}
+.slot-grid dd { margin: 0; }
+.slot-grid dt { font-weight: 600; }
+.table-scroll { overflow-x: auto; }
+.table-scroll .summary__table { min-width: 30rem; }
+.reference-card h3 { margin-top: 0; }
+.summary__table thead { background: var(--color-vellum); }
+[data-theme='night'] .summary__table thead { background: var(--paper-raised); }
+.summary__table td, .summary__table th { padding-inline: 0.35rem; }
+.table-scroll .margin-link { display: block; text-align: left; }
+.clinic-note-list { white-space: pre-wrap; overflow-wrap: anywhere; }
+.draft-watermark { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.03em; }
+.setup-backup, .storage-error { width: min(100% - 2rem, 32rem); margin: 1rem auto; }
+
+@media print {
+  @page compass-clinician {
+    margin: 0.55in;
+    @top-center {
+      content: "PATIENT/CAREGIVER DISCUSSION DRAFT — NOT A PRESCRIPTION OR CLINICAL ORDER";
+      font: 700 8pt sans-serif;
+    }
+  }
+  .compass:has(.summary) { page: compass-clinician; }
+  .compass:has(.summary) .summary {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    color: #222;
+    font-size: 9pt;
+    line-height: 1.28;
+  }
+  .summary .draft-watermark { margin: 0 0 0.15in; font-size: 7pt; }
+  .summary > h2 { margin: 0; }
+  .clinician-overview { break-after: page; }
+  .clinician-overview p, .clinician-overview ul { margin: 0.35rem 0; }
+  .clinician-review, .summary__table tr, .clinic-note-list li { break-inside: avoid; }
+  .summary__table thead { display: table-header-group; }
+  .summary .urgent-guidance, .summary .review-flag { print-color-adjust: exact; }
+  .summary__shared { display: none; }
+}
+
 /* ── Setup: support notices ── */
+.setup__details { border: 1px solid var(--hairline); border-radius: 10px; padding: 0.75rem 0.9rem; font-size: 0.88rem; }
+.setup__details summary { color: var(--ink); cursor: pointer; }
+.setup__details p,
+.setup__details ul { margin: 0.65rem 0 0; line-height: 1.55; }
+.setup__details ul { padding-inline-start: 1.2rem; }
+.dose-entry-form, .setup__details .welcome__field, .setup__details > .door { margin-top: 0.8rem; }
+.setup__details a,
+.welcome__fine--plain a { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
 .setup__notice { border: 1px solid var(--hairline); border-left: 3px solid var(--accent); background: var(--paper-raised); padding: 0.9rem 1rem; border-radius: 4px; }
 .setup__notice p { margin: 0 0 0.6rem; line-height: 1.5; }
 .setup__notice p:last-child { margin-bottom: 0; }
