@@ -6,6 +6,7 @@ import { FORMULATION_REVIEW, SLOTS, incrementMg, isLiquid, measureDose, tidy } f
 import { symptomLabels } from './safetyData.js';
 import { ConcurrentMedicationList } from './ConcurrentMedications.jsx';
 import { RecentPatterns } from './PatternStats.jsx';
+import { isExcludedTaperProfile } from './drugClasses.js';
 import WeatherIcon from './WeatherIcon.jsx';
 
 /**
@@ -126,7 +127,7 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
           <div><dt>Daily total</dt><dd>{state.baselineRecorded === false ? '—' : fmtDose(dose)}</dd></div>
           <div><dt>Estimated 30-day dispense</dt><dd>{dispenseEstimate(state, strategy, iso, baseline)}</dd></div>
         </dl>
-        <p><strong>Calculation assumptions</strong> {state.routePlanned ? `${formula(strategy)} Baseline ${fmtDose(baseline)}.` : 'Record only.'}
+        <p><strong>Calculation assumptions</strong> {state.routePlanned && !isExcludedTaperProfile(state) ? `${formula(strategy)} Baseline ${fmtDose(baseline)}.` : 'Record only.'}
           {incrementMg(form) != null && ` Measurement increment ${isLiquid(form) ? `${form.graduation} mL` : fmtDose(incrementMg(form))}.`}
           {strategy.targetDose === 0 && strategy.minStepFloor > 0 && ` Minimum measurable step ${fmtDose(strategy.minStepFloor)}.`}</p>
         {formulationReview && <p className="review-flag">{FORMULATION_REVIEW}. See schedule rows or CSV for details.</p>}

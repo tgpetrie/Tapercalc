@@ -8,6 +8,7 @@ import { FINAL_STEP_REVIEW, HORIZON_LABEL, normalizeStrategy, GENTLE_PACES, rest
 import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution, RestPointForm } from './Safety.jsx';
+import { SCOPE_RECORD_ONLY, taperClassFor } from './drugClasses.js';
 import RouteHelper from './RouteHelper.jsx';
 
 /**
@@ -284,6 +285,7 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
   const [confirming, setConfirming] = useState(Boolean(reviewDraft));
   const [helperOpen, setHelperOpen] = useState(false);
   const [restOpen, setRestOpen] = useState(false);
+  const [medicationError, setMedicationError] = useState('');
   const reviewHeading = useRef(null);
 
   useEffect(() => {
@@ -304,7 +306,8 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
   const baseline = draft.anchor?.dose ?? dose;
   const draftIssue = !(baseline > draft.targetDose) ? 'Enter a target below the starting daily dose.'
     : routeIssue(baseline, draft) || formulationIssue(draft, baseline);
-  const faster = !draftIssue && paceCaution(baseline, drafted.steps);
+  const drugClass = taperClassFor(state.medication, state.drugClass);
+  const faster = drugClass === 'benzodiazepine' && !draftIssue && paceCaution(baseline, drafted.steps);
   const updateDraft = patch => setDraft(previous => ({ ...previous, ...patch }));
 
   const scheduleId =
@@ -315,6 +318,12 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
     setConfirming(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  if (!drugClass) return <div className="page maptable">
+    <h1 className="maptable__title">{state.medication} record</h1>
+    <p>{SCOPE_RECORD_ONLY}</p>
+    <p>To plan for a different medication, add a profile in Settings.</p>
+  </div>;
 
   if (helperOpen) {
     return (
@@ -354,14 +363,21 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
           <Fact label="Medication">
             <input
               type="text"
+              aria-label="Medication name"
               key={state.medication}
               defaultValue={state.medication}
               onBlur={event => {
                 const name = event.target.value.trim();
-                if (name && name !== state.medication) actions.setMedication(name);
-                else event.target.value = state.medication;
+                setMedicationError('');
+                if (name && taperClassFor(name, drugClass) === drugClass) {
+                  if (name !== state.medication) actions.setMedication(name);
+                } else {
+                  event.target.value = state.medication;
+                  if (name) setMedicationError('To plan for a different medication class, add a profile in Settings.');
+                }
               }}
             />
+            {medicationError && <p role="status">{medicationError}</p>}
           </Fact>
           <Fact label="Where you set out">
             <span className="fact__pair">

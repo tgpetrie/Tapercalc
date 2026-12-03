@@ -211,12 +211,21 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       <h2 ref={headingRef} tabIndex={isTaperSupport ? -1 : undefined}>{section.title}</h2>
       {section.intro && <p>{section.intro}</p>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-      {section.topics?.map(([title, copy]) => <section key={title}><h3>{title}</h3><p>{copy}</p></section>)}
+      {section.topics?.map(([title, copy, references]) => <section key={title}>
+        <h3>{title}</h3><p>{copy}</p>
+        {references && <ul>{references.map(([label, url]) =>
+          <li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul>}
+      </section>)}
       {['caregivers', 'nervous-system'].includes(section.id) && <><h3>Urgent Warning Signs</h3><UrgentGuidance /><CrisisSupport /></>}
       {section.id === 'interactions' && <div className="settings__actions">
         {hasRecord && <button className="door" onClick={() => onOpenSection('summary')}>Clinician Printout</button>}
         <button className="door" onClick={() => onOpenSection('print-pocket')}>Open Pocket Card</button>
+        <button className="margin-link" onClick={() => onOpenSection('benzodiazepine-supplements')}>Vitamins &amp; supplements</button>
+        <button className="margin-link" onClick={() => onOpenSection('benzodiazepine-vaccination')}>Vaccination</button>
       </div>}
+      {section.id === 'caregivers' && <button className="margin-link" onClick={() => onOpenSection('dependence-and-addiction')}>
+        Read Addiction vs. Physical Dependence
+      </button>}
       {section.id === 'what-to-expect' && <div className="settings__actions">
         <button className="door" onClick={() => onOpenSection('print-journal')}>Open Pattern Log</button>
         <button className="door" onClick={() => onOpenSection('print-cbt')}>Open CBT and CBT-I Guide Sheet</button>

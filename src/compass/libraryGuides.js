@@ -2,6 +2,56 @@ import { CLINICAL_RESOURCES as sources } from '../data/resources.js';
 
 export const LIBRARY_GUIDES = [
   {
+    id: 'dependence-and-addiction',
+    title: 'Addiction vs. Physical Dependence',
+    hint: 'what withdrawal, tolerance, and use disorder mean',
+    topics: [
+      ['Physical dependence', 'The body adapts to regular use. A reduction or abrupt stop can then cause withdrawal, even when you have taken every dose exactly as prescribed. Withdrawal alone does not establish that someone has a use disorder.'],
+      ['Tolerance', 'Tolerance means the same dose has less of a particular effect over time. It can occur alongside physical dependence. Both describe how the body responds to the medicine.'],
+      ['Addiction and benzodiazepine use disorder', 'Use disorder describes a pattern that can involve difficulty controlling use and continuing despite harm. Physical dependence can occur with or without a use disorder. A clinician can assess the full pattern and help you find support.'],
+      ['What to discuss with your prescriber', 'Bring questions about withdrawal symptoms, any difficulty controlling use, and what support would help. If you take a benzodiazepine regularly, speak with your prescriber before reducing or stopping it. Abrupt discontinuation can cause serious withdrawal.'],
+    ],
+    links: [['ASAM patient guide', sources.patient], ['FDA benzodiazepine boxed warning', sources.fda]],
+  },
+  {
+    id: 'benzodiazepine-supplements',
+    title: 'Vitamins & Supplements While Taking Benzodiazepines',
+    hint: 'documented interactions and what the evidence can tell us',
+    topics: [
+      ['Vitamins and minerals', 'People may need a vitamin or mineral for a documented deficiency or another health reason. The ASAM tapering guideline does not recommend a routine vitamin or supplement regimen for benzodiazepine withdrawal. Check the dose and ingredients with a pharmacist, especially if you take several products.', [
+        ['NIH Office of Dietary Supplements', 'https://ods.od.nih.gov/factsheets/WYNTK-Consumer/'], ['ASAM benzodiazepine tapering guideline', sources.guideline],
+      ]],
+      ['Kava and valerian', 'NIH’s National Center for Complementary and Integrative Health advises against combining kava with benzodiazepines and against taking valerian with sedatives. Bring the full ingredient list of any sleep or calming blend to your pharmacist.', [
+        ['NCCIH on kava', 'https://www.nccih.nih.gov/health/kava'], ['NCCIH on valerian', 'https://www.nccih.nih.gov/health/valerian'],
+      ]],
+      ['St. John’s wort and alprazolam', 'A small study in healthy volunteers found that St. John’s wort lowered alprazolam exposure. The result concerns alprazolam and the product studied. Ask a pharmacist before starting or stopping St. John’s wort, which can interact with many medicines.', [
+        ['Alprazolam interaction study', 'https://pubmed.ncbi.nlm.nih.gov/13129991/'], ['NCCIH on St. John’s wort', 'https://www.nccih.nih.gov/health/st-johns-wort'],
+      ]],
+      ['Prescription cannabidiol and clobazam', 'Epidiolex prescribing information reports that prescription cannabidiol increased exposure to an active clobazam breakdown product by about threefold in a study. If you take clobazam, bring any CBD product to your pharmacist for review. Product strength and formulation matter.', [
+        ['Epidiolex prescribing information, sections 7.2 and 12.3', 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8bf27097-4870-43fb-94f0-f3d0871d1eec'],
+      ]],
+      ['Magnesium and withdrawal reports', 'ASAM records patient-panel reports of difficulty tolerating some products, including magnesium, during protracted withdrawal. These reports describe patient experiences. They do not establish an interaction or show that everyone taking a benzodiazepine should avoid magnesium. Review why you take it and any symptoms with your care team.', [
+        ['ASAM guideline, patient-panel observations', sources.guideline + '#page=63'],
+      ]],
+    ],
+  },
+  {
+    id: 'benzodiazepine-vaccination',
+    title: 'Vaccination While Taking Benzodiazepines',
+    hint: 'what CDC screening guidance says and what to tell your provider',
+    topics: [
+      ['Is taking a benzodiazepine a reason to skip a vaccine?', 'CDC’s general and adult vaccine screening tables do not list benzodiazepine use as a universal contraindication. A vaccination provider checks the specific vaccine and your health history. Tell them your medication, whether you are tapering, any current illness, and any past severe vaccine reaction.', [
+        ['CDC adult vaccine contraindications and precautions', 'https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-appendix.html'],
+      ]],
+      ['What might change the decision?', 'Depending on the vaccine, a severe allergic reaction to a previous dose or ingredient can rule out that product. A moderate or severe acute illness can lead to postponement. Certain live vaccines have additional restrictions in pregnancy or severe immune suppression.', [
+        ['CDC vaccine screening guidance', 'https://www.cdc.gov/vaccines/hcp/imz-best-practices/contraindications-precautions.html'],
+      ]],
+      ['What to expect and how to prepare', 'Ask for the information sheet for the specific vaccine, including expected side effects and when to seek care. Discuss any change to your benzodiazepine with the prescriber. Stopping suddenly after regular use can cause serious withdrawal.', [
+        ['CDC Vaccine Information Statements', 'https://www.cdc.gov/vaccines/hcp/current-vis/'], ['FDA benzodiazepine boxed warning', sources.fda],
+      ]],
+    ],
+  },
+  {
     id: 'interactions',
     title: 'Other Medicines, Alcohol & Interactions',
     hint: 'bring your full medicine list to a review',

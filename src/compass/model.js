@@ -15,6 +15,7 @@ import { FORMULATION_REVIEW, isLiquid, measureDose, slotAmounts } from './measur
 import { symptomLabels } from './safetyData.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { checkInCatalogs, checkInLabels } from './dailyCheckIn.js';
+import { classify, isExcludedMedication, isExcludedTaperProfile, SCOPE_RECORD_ONLY, taperClassFor } from './drugClasses.js';
 
 export const DISCUSSION_DRAFT = 'PATIENT/CAREGIVER DISCUSSION DRAFT — NOT A PRESCRIPTION OR CLINICAL ORDER';
 
@@ -182,6 +183,7 @@ export function migrate(state) {
   if (!s.routeHistory) s.routeHistory = [];
   if (!s.celebrated) s.celebrated = [];
   if (!s.medication) s.medication = 'Medication';
+  if (s.drugClass === undefined) s.drugClass = classify(s.medication) || 'other';
   s.concurrentMedications = cleanConcurrentMedications(s.concurrentMedications);
   Object.assign(s, checkInCatalogs(s));
   if (s.baselineRecorded === undefined) s.baselineRecorded = s.events[0]?.baselineRecorded !== false;
@@ -316,6 +318,10 @@ function datedRoute(state, strategy, anchor, asOf = todayISO()) {
 }
 
 export function projectFuture(state, fromISO = todayISO(), strategyOverride = null) {
+  if (isExcludedTaperProfile(state)) {
+    return { steps: [], arrivalISO: null, projectionStart: fromISO, reductionsRemaining: 0,
+      horizonExceeded: false, recording: true, issue: SCOPE_RECORD_ONLY };
+  }
   const strat = normalizeStrategy(strategyOverride || state.strategy);
   const anchor = strategyOverride
     ? { date: fromISO, dose: currentDose(state, fromISO), ...strategyOverride.anchor }
@@ -539,6 +545,7 @@ export function setNote(state, note, iso = todayISO()) {
 
 /** Commit a redrawn route. The old pencil is kept, quietly. */
 export function commitStrategy(state, strategy, iso = todayISO()) {
+  if (isExcludedTaperProfile(state)) return state;
   const { anchor, ...savedStrategy } = strategy;
   if (routeIssue(anchor?.dose ?? currentDose(state, iso), normalizeStrategy(savedStrategy))) return state;
   return {
@@ -559,7 +566,11 @@ export function commitStrategy(state, strategy, iso = todayISO()) {
 }
 
 export function setMedication(state, medication) {
-  return { ...state, medication };
+  if (isExcludedMedication(medication) || isExcludedTaperProfile(state)) return state;
+  const currentClass = taperClassFor(state.medication, state.drugClass);
+  const nextClass = taperClassFor(medication, currentClass);
+  if (!nextClass || (currentClass && nextClass !== currentClass)) return state;
+  return { ...state, medication, drugClass: nextClass };
 }
 
 export function setDoseSchedule(state, doseSchedule) {
@@ -678,7 +689,7 @@ export function removeDoseEntry(state, id) {
 
 export function scheduleRows(state) {
   const versions = (state.routeHistory || []).filter(version => version.anchor);
-  if (state.routePlanned) versions.push({ anchor: savedAnchor(state), strategy: state.strategy,
+  if (state.routePlanned && !isExcludedTaperProfile(state)) versions.push({ anchor: savedAnchor(state), strategy: state.strategy,
     effectiveOn: state.planEffectiveOn, retiredOn: state.pausedSince });
   const rows = [...(state.doseLog || [])];
   for (const version of versions) {

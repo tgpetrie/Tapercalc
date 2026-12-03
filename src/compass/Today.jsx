@@ -4,6 +4,7 @@ import { DailyMeasurement } from './Measurement.jsx';
 import { FINAL_STEP_REVIEW } from './route.js';
 import { RestPointEntry } from './Safety.jsx';
 import DailyCheckIn from './DailyCheckIn.jsx';
+import { isExcludedTaperProfile } from './drugClasses.js';
 import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
   nextChange, weekdayName, prettyDate, gapLength, stormyRun, daysBetween, projectFuture,
@@ -37,7 +38,7 @@ function composeSentence(state) {
       inDays <= 0 ? `Today’s tracked step is ${fmtDose(next.dose)}.`
       : inDays <= 3 ? `A step down is coming ${weekdayName(next.date)}.`
       : `Steady until ${prettyDate(next.date)}, then ${fmtDose(next.dose)}.`;
-  } else if (state.routePlanned === false) {
+  } else if (state.routePlanned === false || isExcludedTaperProfile(state)) {
     phaseLine = 'Keeping a record. No changes are planned.';
   } else {
     phaseLine = 'Steady. Nothing changes today.';

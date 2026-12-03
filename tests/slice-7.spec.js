@@ -3,7 +3,7 @@ import { freshState, addDays, todayISO } from '../src/compass/model.js';
 
 test('the public calculator links directly to both ASAM comparison models and the support directory', async ({ page }) => {
   await page.goto('/#calculator');
-  await expect(page.getByText('COMPASS v1 is designed specifically for benzodiazepines.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Compass supports taper planning for benzodiazepines, antidepressants, Z-drugs, and gabapentinoids.')).toBeVisible();
   await page.getByRole('button', { name: 'ASAM Dose-Equivalents Reference & Explorer' }).click();
   await page.getByRole('spinbutton', { name: 'Source daily dose (mg)' }).fill('1');
   const result = page.locator('.equivalence-comparison');
@@ -19,7 +19,7 @@ test('the public calculator links directly to both ASAM comparison models and th
 test('medicines and saved questions reach the clinician header and all three sheets print', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue as a guest' }).click();
-  await page.getByRole('combobox', { name: 'Medication or substance', exact: true }).selectOption('Diazepam');
+  await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton', { name: 'Total daily dose, in mg' }).fill('10');
   await page.getByRole('button', { name: 'Add concurrent medication' }).click();
   await page.getByRole('textbox', { name: 'Medication name' }).fill('Example medicine');

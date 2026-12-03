@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 async function newGuest(page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue as a guest' }).click();
-  await page.getByRole('combobox', { name: 'Medication or substance', exact: true }).selectOption('Diazepam');
+  await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton').first().fill('10');
   await page.getByRole('button', { name: 'Continue to my record' }).click();
   await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeVisible();

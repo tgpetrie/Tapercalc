@@ -10,6 +10,7 @@ import {
 } from './model.js';
 import Today from './Today.jsx';
 import CalendarView from './CalendarView.jsx';
+import { taperClassFor } from './drugClasses.js';
 import { changeCheckInTag, saveCheckInTag, toggleCheckInTag, updateCheckIn } from './dailyCheckIn.js';
 import Celebration from './Celebration.jsx';
 import Path from './Path.jsx';
@@ -235,6 +236,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
       {surface}
       <div hidden={!showCalculator}>
         <Calculator initialDraft={state.calculatorDraft || calculatorDraft} medication={state.medication}
+          drugClass={taperClassFor(state.medication, state.drugClass)}
           onSaveDraft={draft => setState(s => ({ ...s, calculatorDraft: draft }))}
           onReviewDraft={draft => { setReviewDraft(draft); setPlanView('route'); }}
           onOpenRoute={() => { setReviewDraft(null); setPlanView('route'); }}

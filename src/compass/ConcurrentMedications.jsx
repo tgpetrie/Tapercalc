@@ -1,7 +1,5 @@
 import React from 'react';
 
-export const BENZODIAZEPINE_SCOPE = 'COMPASS v1 is designed specifically for benzodiazepines. Other medications (such as antidepressants, Z-drugs, or gabapentinoids) follow different reduction rules and safety warnings—always consult your prescriber before planning a taper for another drug class.';
-
 const emptyMedication = { name: '', purposeOrNotes: '', isDependenceForming: false };
 
 export function ConcurrentMedicationFields({ medications, onChange, onCommit }) {

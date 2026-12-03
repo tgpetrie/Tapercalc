@@ -5,7 +5,7 @@ import { FINAL_STEP_REVIEW, HORIZON_LABEL, paceCaution, projectRoute, routeIssue
 import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution } from './Safety.jsx';
-import { BENZODIAZEPINE_SCOPE } from './ConcurrentMedications.jsx';
+import { CLASSES, SCOPE_RECORD_ONLY, TAPER_SCOPE } from './drugClasses.js';
 import './calculator.css';
 
 const DECIMALS = 3;
@@ -162,7 +162,7 @@ function Projection({ result, stale, headingRef }) {
         <div><dt>Dose changes shown</dt><dd>{steps.length}</dd></div>
       </dl>
       {result.earliest && <p className="calculator-status num">{HORIZON_LABEL} <strong>{formatDate(result.earliest)}</strong></p>}
-      {paceCaution(start, steps) && <PaceCaution />}
+      {result.drugClass === 'benzodiazepine' && paceCaution(start, steps) && <PaceCaution />}
       {steps.some(step => step.finalReview) && <p className="caution">{FINAL_STEP_REVIEW}</p>}
       {horizonExceeded && <p className="calculator-status">The projection covers four years. The target falls outside that window.</p>}
       {limitedByPrecision && <p className="calculator-status">
@@ -201,12 +201,14 @@ function Projection({ result, stale, headingRef }) {
   );
 }
 
-export default function Calculator({ initialDraft, medication, onOpenRoute, onOpenSupport, onOpenEquivalents, onSaveDraft, onReviewDraft }) {
+export default function Calculator({ initialDraft, medication, drugClass, onOpenRoute, onOpenSupport, onOpenEquivalents, onSaveDraft, onReviewDraft }) {
   const [inputs, setInputs] = useState(() => initialInputs(initialDraft));
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [savedInputs, setSavedInputs] = useState(initialDraft?.inputs);
+  const [publicClass, setPublicClass] = useState('benzodiazepine');
+  const selectedClass = medication ? drugClass : publicClass;
   const targetRef = useRef(null);
   const headingRef = useRef(null);
   const nextResultId = useRef(0);
@@ -245,7 +247,7 @@ export default function Calculator({ initialDraft, medication, onOpenRoute, onOp
     const earliest = projectRoute(start, { ...strategy, restEvery: 0 }, inputs.startDate, null, { decimals: DECIMALS }).arrivalISO;
     setResult({
       ...projectRoute(start, strategy, inputs.startDate, null, { decimals: DECIMALS }),
-      start, target, startDate: inputs.startDate, inputs, strategy, earliest, id: nextResultId.current++,
+      start, target, startDate: inputs.startDate, inputs, strategy, earliest, drugClass: selectedClass, id: nextResultId.current++,
     });
   }
 
@@ -263,8 +265,8 @@ export default function Calculator({ initialDraft, medication, onOpenRoute, onOp
         <div>
           <h1>Taper calculator</h1>
           <p>{medication
-            ? <>Explore a hypothetical taper for <strong>{medication}</strong>.</>
-            : 'Explore how a benzodiazepine taper could look using your numbers.'}</p>
+            ? selectedClass ? <>Explore a hypothetical taper for <strong>{medication}</strong>.</> : <strong>{medication}</strong>
+            : 'Explore a hypothetical taper using your numbers.'}</p>
         </div>
         <div className="calculator-header__actions">
           <button className="door" type="button" onClick={onOpenSupport}>Taper support</button>
@@ -274,11 +276,17 @@ export default function Calculator({ initialDraft, medication, onOpenRoute, onOp
       <p className="calculator-notice" id="calculator-notice">
         For education and planning only. Ask your prescriber to review any proposed change before changing how you take your medication.
       </p>
-      <p className="calculator-hint">{BENZODIAZEPINE_SCOPE}</p>
+      <p className="calculator-hint">{selectedClass ? TAPER_SCOPE : SCOPE_RECORD_ONLY}</p>
       <button className="margin-link calculator-reference" type="button" onClick={onOpenEquivalents}>
         ASAM Dose-Equivalents Reference &amp; Explorer
       </button>
-      <div className="calculator-grid">
+      {!medication && <label className="welcome__field calculator-class">
+        Medication class
+        <select value={publicClass} onChange={event => { setPublicClass(event.target.value); setResult(null); }}>
+          {Object.entries(CLASSES).map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
+        </select>
+      </label>}
+      {selectedClass && <div className="calculator-grid">
         <form className="calculator-form" onSubmit={submit} aria-describedby="calculator-notice"
           onInvalid={event => {
             const options = event.target.closest('details');
@@ -348,8 +356,8 @@ export default function Calculator({ initialDraft, medication, onOpenRoute, onOp
                 Hyperbolic tapering aims for smaller dose reductions as the dose gets lower.
                 Taking a percentage of the current dose is one way to approximate that pattern.
                 COMPASS projects dose amounts using your inputs.
-                {' '}<a href="https://link.springer.com/article/10.1007/s11606-025-09499-2"
-                  target="_blank" rel="noreferrer">ASAM guideline</a>
+                {selectedClass === 'benzodiazepine' && <> <a href="https://link.springer.com/article/10.1007/s11606-025-09499-2"
+                  target="_blank" rel="noreferrer">ASAM benzodiazepine guideline</a></>}
               </p>
             </details>
           </fieldset>
@@ -416,7 +424,7 @@ export default function Calculator({ initialDraft, medication, onOpenRoute, onOp
               <h2 id="projection-placeholder">Your projection</h2>
               <p>Enter your numbers to see a chart and a dated list of projected dose changes.</p>
             </section>}
-      </div>
+      </div>}
     </main>
   );
 }

@@ -29,6 +29,7 @@
   color: var(--ink-soft);
   margin: 0.65rem 0 0;
 }
+.calculator-class { max-width: 20rem; margin-bottom: 1.2rem; }
 
 .calculator-header__actions {
   display: flex;

@@ -1,7 +1,7 @@
 import Logo from './Logo.jsx';
-import { CLASSES, classify, SAMHSA } from './drugClasses.js';
+import { CLASSES, classify, isExcludedMedication, SAMHSA, TAPER_SCOPE, taperClassFor } from './drugClasses.js';
 import React, { useState } from 'react';
-import { BENZODIAZEPINE_SCOPE, ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
+import { ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
 
 const SCHEDULES = {
   morning: ['morning'], evening: ['evening'],
@@ -14,19 +14,6 @@ const MEDICATION_GROUPS = Object.values(CLASSES).filter(group => group.names.len
 
 function displayMedication(name) {
   return name.charAt(0).toUpperCase() + name.slice(1);
-}
-
-function Support({ children }) {
-  return (
-    <div className="setup__notice" role="note">
-      {children}
-      <p>
-        Free, confidential help, any time: <a href={SAMHSA.tel}>{SAMHSA.phone}</a> ({SAMHSA.label}),{' '}
-        <a href={SAMHSA.url} target="_blank" rel="noreferrer">samhsa.gov</a>.
-        In an emergency, call your local emergency number.
-      </p>
-    </div>
-  );
 }
 
 export default function Setup({ onDone, identity }) {
@@ -44,12 +31,12 @@ export default function Setup({ onDone, identity }) {
   const asNeeded = times === 'asNeeded';
   const doseNum = dose === '' && asNeeded && plan === 'record' ? 0 : parseFloat(dose);
   const detected = classify(medication);
-  const classId = override || detected || (medication ? 'other' : null);
+  const excluded = isExcludedMedication(medication);
+  const classId = taperClassFor(medication, override);
   const cls = classId ? CLASSES[classId] : null;
-  const supervised = cls?.level === 'supervised';
   const presets = cls?.presets || [];
   const chosen = presets.find(example => example.id === exampleId);
-  const ok = !supervised && Boolean(medication) && Number.isFinite(doseNum) &&
+  const ok = Boolean(cls && medication) && Number.isFinite(doseNum) &&
     (doseNum > 0 || (asNeeded && plan === 'record' && doseNum === 0)) &&
     (plan !== 'example' || Boolean(chosen));
 
@@ -80,15 +67,15 @@ export default function Setup({ onDone, identity }) {
           A few questions first, so Compass starts from your real situation. You can change
           any of this later.
         </p>
-        <p className="welcome__fine--plain">{BENZODIAZEPINE_SCOPE}</p>
+        <p className="welcome__fine--plain">{TAPER_SCOPE}</p>
       </section>
 
       <form className="welcome__form" onSubmit={submit}>
         <label className="welcome__field">
-          <span>Medication or substance</span>
+          <span>Medication</span>
           <select required value={medicationChoice}
             onChange={(e) => { setMedicationChoice(e.target.value); resetMedicationOptions(); }}>
-            <option value="" disabled>Choose a medication or substance</option>
+            <option value="" disabled>Choose a medication</option>
             <option value={CUSTOM_MEDICATION}>Enter my own</option>
             {MEDICATION_GROUPS.map(group => (
               <optgroup key={group.label} label={group.label}>
@@ -100,39 +87,26 @@ export default function Setup({ onDone, identity }) {
 
         {medicationChoice === CUSTOM_MEDICATION && (
           <label className="welcome__field">
-            <span>Medication or substance name</span>
+            <span>Medication name</span>
             <input type="text" required value={customMedication} placeholder="Enter the name"
               onChange={(e) => { setCustomMedication(e.target.value); resetMedicationOptions(); }} />
           </label>
         )}
 
-        {cls && (
+        {medicationChoice === CUSTOM_MEDICATION && medication && !detected && !excluded && (
           <label className="welcome__field">
-            <span>
-              {override ? 'Type of medication' : detected ? `This looks like: ${cls.label}. Not right?` : 'What kind is it?'}
-            </span>
-            <select value={override || classId} onChange={(e) => pickClass(e.target.value)}>
+            <span>Medication class</span>
+            <select required value={override} onChange={(e) => pickClass(e.target.value)}>
+              <option value="">Choose the medication class</option>
               {Object.entries(CLASSES).map(([id, c]) => (
-                <option key={id} value={id}>{id === 'other' ? 'Something else / not sure' : c.label}</option>
+                <option key={id} value={id}>{c.label}</option>
               ))}
             </select>
           </label>
         )}
 
-        {supervised ? (
-          <Support>
-            <p><strong>Please don’t cut down alcohol on your own with a plan from an app.</strong></p>
-            <p>
-              Stopping or cutting back sharply after heavy, regular drinking can cause serious
-              withdrawal, including seizures, and is best done with medical supervision. A
-              doctor or a treatment service can help you do it safely.
-            </p>
-            <p>
-              <a href={cls.source.url} target="_blank" rel="noreferrer">{cls.source.label}</a>
-            </p>
-            <p>If this isn’t what you meant, change the medication or type above.</p>
-          </Support>
-        ) : (
+        {excluded && <p className="setup__notice" role="status">Choose a medication from one of the four supported classes. Ask your prescriber for help with this entry.</p>}
+        {cls && (
           <>
             <label className="welcome__field">
               <span>How do you take it?</span>
@@ -243,7 +217,7 @@ export default function Setup({ onDone, identity }) {
           </>
         )}
 
-        {!supervised && (
+        {!excluded && (
           <button className="door door--primary" type="submit" disabled={!ok}>
             {plan === 'record' ? 'Continue to my record' : 'Continue to calculator'}
           </button>
