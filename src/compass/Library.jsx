@@ -80,7 +80,7 @@ const SECTIONS = [
   {
     id: 'support',
     title: 'Finding support',
-    hint: 'people to talk to — today if needed',
+    hint: 'urgent warning signs, crisis support, and people to talk to',
     intro: 'Find peer communities, help connecting with a professional, and urgent support. Choose the kind of help that fits today.',
     categories: ['Urgent / Crisis Support', 'Finding Professional Support', 'Support Communities'],
   },
@@ -217,7 +217,7 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
         {references && <ul>{references.map(([label, url]) =>
           <li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul>}
       </section>)}
-      {['caregivers', 'nervous-system'].includes(section.id) && <><h3>Urgent Warning Signs</h3><UrgentGuidance /><CrisisSupport /></>}
+      {['support', 'caregivers', 'nervous-system'].includes(section.id) && <><h3>Urgent Warning Signs</h3><UrgentGuidance /><CrisisSupport /></>}
       {section.id === 'interactions' && <div className="settings__actions">
         {hasRecord && <button className="door" onClick={() => onOpenSection('summary')}>Clinician Printout</button>}
         <button className="door" onClick={() => onOpenSection('print-pocket')}>Open Pocket Card</button>

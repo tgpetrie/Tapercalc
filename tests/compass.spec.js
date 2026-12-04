@@ -11,8 +11,11 @@ async function newGuest(page) {
 
 test('urgent symptom guidance appears before saving, and an open Rest Point hides projected dates', async ({ page }, testInfo) => {
   await newGuest(page);
-  await page.getByRole('button', { name: 'Urgent Warning Signs' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Trouble breathing');
+  const safetyLink = page.getByRole('contentinfo').getByRole('link', { name: 'Urgent warning signs & 988', exact: true });
+  await safetyLink.click();
+  const safetyDialog = page.getByRole('dialog', { name: 'Urgent Warning Signs' });
+  await expect(safetyDialog).toContainText('Trouble breathing');
+  await expect(safetyDialog.getByRole('link', { name: 'call 988', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
@@ -23,7 +26,9 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await page.getByRole('button', { name: 'add a rest point from today' }).click();
   await page.getByRole('combobox', { name: 'Rest Point', exact: true }).selectOption('open');
   await page.getByRole('checkbox', { name: 'Suicidal thoughts / chemical SI' }).check();
-  await expect(page.getByRole('alert')).toContainText('Contact a healthcare professional or crisis service immediately');
+  const restAlert = page.getByRole('alert');
+  await expect(restAlert).toContainText('Contact a healthcare professional or crisis service immediately');
+  await expect(restAlert.getByRole('link', { name: 'call 988', exact: true })).toBeVisible();
   await expect(page.getByText('Open-Ended Rest Point at', { exact: false })).toHaveCount(0);
   await page.getByRole('button', { name: 'Log Rest Point' }).click();
   await expect(page.getByText('Open-Ended Rest Point at', { exact: false })).toHaveCount(1);
@@ -32,6 +37,12 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await expect(page.getByText('Step +1 after stabilization', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await page.getByRole('button', { name: 'Support & videos', exact: true }).click();
+  await page.getByRole('button', { name: /Finding support/ }).click();
+  const library = page.getByRole('main');
+  await expect(library.getByRole('heading', { name: 'Urgent Warning Signs', exact: true })).toBeVisible();
+  await expect(library.getByRole('link', { name: 'text 988', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '← the shelf', exact: true }).click();
   await page.getByRole('button', { name: 'Your records', exact: true }).click();
   await page.getByRole('button', { name: /Clinician Printout/ }).click();
   await expect(page.getByText('PATIENT/CAREGIVER DISCUSSION DRAFT', { exact: false })).toBeVisible();

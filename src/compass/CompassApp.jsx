@@ -23,7 +23,7 @@ import SharedView from './SharedView.jsx';
 import './install.js';
 import Welcome from './Welcome.jsx';
 import Setup from './Setup.jsx';
-import { UrgentWarningLink } from './Safety.jsx';
+import { SafetyFooter } from './Safety.jsx';
 import { BackupImport } from './BackupControls.jsx';
 import {
   getSession, onAuthChange, signOut, loadCloudState, deleteCloudState,
@@ -210,7 +210,6 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
             ))}
           </nav>
         )}
-        <UrgentWarningLink />
       </header>
       <div className="app-utilities">
         {!settingsOpen && !hardDayOpen &&
@@ -237,7 +236,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
           onOpenEquivalents={() => openLibrarySection('equivalents')}
           onOpenSupport={() => openLibrarySection('taper-support')} />
       </div>
-
+      <SafetyFooter />
     </div>
   );
 }
@@ -265,7 +264,6 @@ function PublicTools({ onClose }) {
           <button type="button" aria-current={showLibrary ? 'page' : undefined}
             onClick={() => { setLibrarySection(null); setShowLibrary(true); }}>Library</button>
         </nav>
-        <UrgentWarningLink />
       </header>
       <div hidden={showLibrary}>
         <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}
@@ -276,6 +274,7 @@ function PublicTools({ onClose }) {
         <Library openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={() => setShowLibrary(false)}
           showEquivalents={publicClass === 'benzodiazepine'} />
       )}
+      <SafetyFooter />
     </div>
   );
 }
@@ -427,7 +426,7 @@ function CompassGate() {
   if (phase === 'loading') return <div className="compass" aria-busy="true" />;
 
   if (phase === 'recovery') {
-    return <div className="compass"><header className="appbar front-urgent"><UrgentWarningLink /></header><Welcome initialMode="reset" /></div>;
+    return <div className="compass"><Welcome initialMode="reset" /><SafetyFooter /></div>;
   }
 
   if (showPublicTools) {
@@ -442,7 +441,6 @@ function CompassGate() {
   if (phase === 'welcome') {
     return (
       <div className="compass">
-        <header className="appbar front-urgent"><UrgentWarningLink /></header>
         <Welcome
           key={welcomeMode + (resumeKind || '')}
           initialMode={welcomeMode}
@@ -459,15 +457,17 @@ function CompassGate() {
             setPhase('app');
           }}
         />
+        <SafetyFooter />
       </div>
     );
   }
 
   if (phase === 'setup') {
-    return <div className="compass"><header className="appbar front-urgent"><UrgentWarningLink /></header>
+    return <div className="compass">
       <Setup identity={identity.kind} onDone={finishSetup} />
       <div className="setup-backup"><BackupImport owner={owner} onImported={id => switchProfile(id)} />
         {profileId && <button className="door" onClick={() => setPhase('app')}>Return to current profile</button>}</div>
+      <SafetyFooter />
     </div>;
   }
 

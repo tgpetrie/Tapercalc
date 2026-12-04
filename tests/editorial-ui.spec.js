@@ -15,16 +15,21 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await page.goto('/');
 
   const nav = page.getByRole('navigation', { name: 'Compass' });
-  const urgent = page.getByRole('button', { name: 'Urgent Warning Signs' });
+  const header = page.getByRole('banner');
+  const safetyLink = page.getByRole('contentinfo').getByRole('link', { name: 'Urgent warning signs & 988', exact: true });
   const fit = async locator => {
     await expect(locator).toBeVisible();
     const { x, width } = await locator.boundingBox();
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x + width).toBeLessThanOrEqual(375);
   };
-  await fit(urgent);
+  await expect(header.getByText(/urgent warning signs/i)).toHaveCount(0);
+  await fit(safetyLink);
+  await expect(safetyLink).toHaveCSS('color', 'rgb(110, 102, 92)');
+  const homeBox = await header.getByRole('button', { name: 'Compass home' }).boundingBox();
   const navBox = await nav.boundingBox();
-  expect(Math.abs(navBox.y - (await urgent.boundingBox()).y)).toBeLessThan(5);
+  expect(Math.abs(homeBox.y - navBox.y)).toBeLessThan(5);
+  expect(navBox.height).toBeLessThanOrEqual(44);
   for (const button of await nav.getByRole('button').all()) {
     await fit(button);
     const insideNav = await button.evaluate(element => {

@@ -27,15 +27,21 @@ export function UrgentGuidance({ selected, alert = false }) {
     {includes('emergency') && <p><strong>Call 911 in the U.S. or go to the nearest emergency department immediately.</strong> Trouble breathing, including after taking opioids or alcohol, or a seizure.</p>}
     {includes('immediate') && <p><strong>Contact a healthcare professional or crisis service immediately.</strong> Thoughts of suicide or harming someone else, delirium tremens (which can involve shaking, chills, sweating, and an irregular heartbeat), hallucinations or psychosis, catatonia, mania, or severe worsening depression. If you or someone else is in immediate danger, call your local emergency number.</p>}
     {includes('prompt') && <p><strong>Seek prompt medical evaluation.</strong> Chest pain, heart palpitations, fast heartbeat, confusion, or severe agitation or restlessness.</p>}
+    {selected?.includes('suicidal') && <CrisisSupport />}
   </div>;
 }
 
-export function UrgentWarningLink() {
+export function SafetyFooter() {
   const dialog = useRef(null);
-  const title = React.useId();
-  return <>
-    <button className="margin-link urgent-link" type="button" onClick={() => dialog.current.showModal()}>Urgent Warning Signs</button>
-    <dialog className="clinical-dialog" ref={dialog} aria-labelledby={title}>
+  const dialogId = React.useId();
+  const title = `${dialogId}-title`;
+  return <footer className="safety-footer">
+    <a className="safety-footer__link" href={`#${dialogId}`} aria-haspopup="dialog"
+      onClick={event => {
+        event.preventDefault();
+        dialog.current.showModal();
+      }}>Urgent warning signs &amp; 988</a>
+    <dialog className="clinical-dialog" id={dialogId} ref={dialog} aria-labelledby={title}>
       <h2 id={title}>Urgent Warning Signs</h2>
       <UrgentGuidance />
       <CrisisSupport />
@@ -43,7 +49,7 @@ export function UrgentWarningLink() {
         <a href={CLINICAL_RESOURCES.patient} target="_blank" rel="noreferrer">ASAM patient guide</a></p>
       <form method="dialog"><button className="door" type="submit">Close</button></form>
     </dialog>
-  </>;
+  </footer>;
 }
 
 export function RestPointForm({ onSave, onCancel, openAllowed = true }) {
