@@ -18,6 +18,7 @@ import Calculator from './Calculator.jsx';
 import Library from './Library.jsx';
 import Settings from './Settings.jsx';
 import HardDay from './HardDay.jsx';
+import { CompassIcon } from './CompassIcons.jsx';
 import { CompassMark } from './Logo.jsx';
 import SharedView from './SharedView.jsx';
 import './install.js';
@@ -38,6 +39,30 @@ import './compass.css';
  */
 
 const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Calculator'], ['library', 'Library']];
+
+function ShellHeader({ tab, resting, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, publicTools }) {
+  const selected = tab === 'calendar' ? 'path' : tab;
+  const tabs = publicTools ? MAIN_TABS.slice(2) : MAIN_TABS;
+  return <header className="appbar">
+    <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home"
+      aria-description={resting ? 'Resting steadily' : undefined}>
+      <CompassMark direction={selected} resting={resting} />
+      <span>Compass</span>
+    </button>
+    <nav className="tabbar" aria-label="Compass">
+      {onSignIn && <button className="appbar__sign-in" type="button" aria-label={signInLabel} title={signInLabel} onClick={onSignIn}>
+        <CompassIcon name="account" /><span>{signInLabel}</span>
+      </button>}
+      {tabs.map(([id, label]) => <button key={id} type="button" title={label} aria-label={label}
+        aria-current={!settingsOpen && selected === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
+        <CompassIcon name={id === 'library' ? 'book' : id} /><span>{label}</span>
+      </button>)}
+      {onSettings && <button className="appbar__settings" type="button" aria-label="Settings" title="Settings"
+        aria-current={settingsOpen ? 'page' : undefined} onClick={onSettings}><CompassIcon name="settings" /></button>}
+    </nav>
+  </header>;
+}
+
 
 /** Text size is also kept on the device so the welcome page honors it before sign-in. */
 function applyTextSize(size) {
@@ -75,10 +100,12 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
   }, []);
 
   function navigate(id) {
+    setSettingsOpen(false);
+    setHardDayOpen(false);
     setTab(id);
     setReviewDraft(null);
     if (id === 'plan') setPlanView('calculator');
-    if (id !== 'library') setLibrarySection(null);
+    setLibrarySection(null);
   }
 
   function openLibrarySection(section) {
@@ -193,38 +220,10 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
 
   return (
     <div className="compass">
-      <header className="appbar">
-        <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home"
-          aria-description={resting ? 'Resting steadily' : undefined}>
-          <CompassMark direction={tab === 'calendar' ? 'path' : tab} resting={resting} />
-          <span>Compass</span>
-        </button>
-        {!settingsOpen && !hardDayOpen && (
-          <nav className="tabbar" aria-label="Compass">
-            {MAIN_TABS.map(([id, label]) => (
-              <button key={id} type="button"
-                aria-current={tab === id || (tab === 'calendar' && id === 'path') ? 'page' : undefined}
-                onClick={() => navigate(id)}>
-                {label}
-              </button>
-            ))}
-          </nav>
-        )}
-      </header>
-      <div className="app-utilities">
-        {!settingsOpen && !hardDayOpen &&
-          <button className="margin-link" type="button" onClick={() => setSettingsOpen(true)}>Settings</button>}
-        {identity.kind === 'user' ? (
-          <button className="appbar__account" type="button" onClick={() => setSettingsOpen(true)} aria-label="Account and settings">
-            {(identity.email || '?').slice(0, 1).toUpperCase()}
-          </button>
-        ) : (
-          <button className="margin-link" type="button" onClick={onSignIn}>
-            {identity.kind === 'sample' ? 'Leave sample' : 'Sign in'}
-          </button>
-        )}
-      </div>
-
+      <ShellHeader tab={tab} resting={resting} onHome={onHome} onNavigate={navigate}
+        onSignIn={identity.kind === 'user' ? undefined : onSignIn}
+        signInLabel={identity.kind === 'sample' ? 'Leave sample' : 'Sign in'}
+        onSettings={() => setSettingsOpen(true)} settingsOpen={settingsOpen} />
       {storageError && <p className="storage-error caution" role="alert">{storageError}</p>}
       {surface}
       <div hidden={!showCalculator}>
@@ -241,9 +240,10 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
   );
 }
 
-function PublicTools({ onClose }) {
-  const [showLibrary, setShowLibrary] = useState(false);
-  const [librarySection, setLibrarySection] = useState('taper-support');
+function PublicTools({ initialView, onClose, onSignIn }) {
+  const [showLibrary, setShowLibrary] = useState(initialView !== 'calculator');
+  const [librarySection, setLibrarySection] = useState(initialView === 'library' ? null : initialView);
+  const openLibrary = section => { setLibrarySection(section); setShowLibrary(true); };
   const [publicClass, setPublicClass] = useState('benzodiazepine');
 
   useEffect(() => {
@@ -254,21 +254,12 @@ function PublicTools({ onClose }) {
 
   return (
     <div className="compass">
-      <header className="appbar">
-        <button className="appbar__home" type="button" onClick={onClose} aria-label="Compass home">
-          <CompassMark direction={showLibrary ? 'library' : 'plan'} />
-          <span>Compass</span>
-        </button>
-        <nav className="tabbar" aria-label="Compass">
-          <button type="button" aria-current={!showLibrary ? 'page' : undefined} onClick={() => setShowLibrary(false)}>Calculator</button>
-          <button type="button" aria-current={showLibrary ? 'page' : undefined}
-            onClick={() => { setLibrarySection(null); setShowLibrary(true); }}>Library</button>
-        </nav>
-      </header>
+      <ShellHeader tab={showLibrary ? 'library' : 'plan'} publicTools onHome={onClose} onSignIn={onSignIn}
+        onNavigate={id => id === 'library' ? openLibrary(null) : setShowLibrary(false)} />
       <div hidden={showLibrary}>
         <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}
-          onOpenSupport={() => { setLibrarySection('taper-support'); setShowLibrary(true); }}
-          onOpenEquivalents={() => { setLibrarySection('equivalents'); setShowLibrary(true); }} />
+          onOpenSupport={() => openLibrary('taper-support')}
+          onOpenEquivalents={() => openLibrary('equivalents')} />
       </div>
       {showLibrary && (
         <Library openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={() => setShowLibrary(false)}
@@ -295,7 +286,7 @@ function CompassGate() {
   const [calculatorDraft, setCalculatorDraft] = useState(null);
   const [notice, setNotice] = useState('');
   const [welcomeMode, setWelcomeMode] = useState('home');
-  const [showPublicTools, setShowPublicTools] = useState(() => window.location.hash === '#calculator');
+  const [publicView, setPublicView] = useState(() => window.location.hash === '#calculator' ? 'calculator' : null);
 
   const enterGuest = async () => {
     setGuestMode(true);
@@ -429,13 +420,15 @@ function CompassGate() {
     return <div className="compass"><Welcome initialMode="reset" /><SafetyFooter /></div>;
   }
 
-  if (showPublicTools) {
-    return <PublicTools onClose={() => {
+  if (publicView) {
+    const closePublic = () => {
       if (window.location.hash === '#calculator') {
         window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
       }
-      setShowPublicTools(false);
-    }} />;
+      setPublicView(null);
+    };
+    return <PublicTools initialView={publicView} onClose={closePublic}
+      onSignIn={identity?.kind === 'user' ? undefined : () => { closePublic(); goHome('signin'); }} />;
   }
 
   if (phase === 'welcome') {
@@ -447,7 +440,8 @@ function CompassGate() {
           resume={resumeKind}
           onResume={() => setPhase('app')}
           notice={notice}
-          onCalculator={() => setShowPublicTools(true)}
+          onCalculator={() => setPublicView('calculator')}
+          onExplore={setPublicView}
           onGuest={() => resumeKind === 'guest' ? setPhase('app') : enterGuest()}
           onSample={() => {
             setGuestMode(false);

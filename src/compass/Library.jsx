@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import LibraryIndex from './LibraryIndex.jsx';
 import WeatherIcon from './WeatherIcon.jsx';
 import Summary from './Summary.jsx';
 import EquivalenceReference, { ClinicNotes } from './EquivalenceReference.jsx';
@@ -96,6 +97,8 @@ const SECTIONS = [
   },
 ];
 
+const SEARCHABLE_GUIDES = LIBRARY_GUIDES.filter(guide => guide.category);
+
 const PAGE = 30;
 
 const TAPER_SUPPORT_STEPS = [
@@ -172,10 +175,18 @@ function Resource({ resource }) {
   );
 }
 
-function AllResources({ onBack }) {
+function FieldGuideCard({ guide, onOpen }) {
+  return <button className="field-guide-card" type="button" onClick={() => onOpen(guide.id)}>
+    <strong>{guide.title}</strong>
+    <span className="shelf__hint">{guide.hint}</span>
+  </button>;
+}
+
+function AllResources({ onBack, onOpenGuide }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const list = filterResources(STARTER_RESOURCES, query, category);
+  const guides = filterResources(SEARCHABLE_GUIDES, query, category);
   return (
     <div className="reading">
       <button className="back-link" onClick={onBack}>← the shelf</button>
@@ -192,7 +203,8 @@ function AllResources({ onBack }) {
           {RESOURCE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
-      {list.length === 0 && <p className="resource__desc">Nothing matches that. Try fewer words.</p>}
+      {!list.length && !guides.length && <p className="resource__desc">Nothing matches that. Try fewer words.</p>}
+      {guides.map(guide => <FieldGuideCard key={guide.id} guide={guide} onOpen={onOpenGuide} />)}
       {list.map(r => <Resource key={r.id} resource={r} />)}
     </div>
   );
@@ -211,6 +223,10 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       <button className="back-link" onClick={onBack}>← the shelf</button>
       <h2 ref={headingRef} tabIndex={isTaperSupport ? -1 : undefined}>{section.title}</h2>
       {section.intro && <p>{section.intro}</p>}
+      {section.boundary && <aside className="caution field-guide-boundary" aria-label={section.boundary.title}>
+        <h3>{section.boundary.title}</h3>
+        <p>{section.boundary.text}</p>
+      </aside>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       {section.topics?.map(([title, copy, references]) => <section key={title}>
         <h3>{title}</h3><p>{copy}</p>
@@ -227,6 +243,8 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       {section.id === 'caregivers' && <button className="margin-link" onClick={() => onOpenSection('dependence-and-addiction')}>
         Read Addiction vs. Physical Dependence
       </button>}
+      {section.id === 'nervous-system' && <button className="margin-link" type="button"
+        onClick={() => onOpenSection('waves')}>Read about waves and windows</button>}
       {['nervous-system', 'waves', 'what-to-expect'].includes(section.id) && <button className="margin-link"
         onClick={() => onOpenSection('vision-and-sensory-symptoms')}>Read about vision and sensory changes</button>}
       {section.id === 'what-to-expect' && <div className="settings__actions">
@@ -302,13 +320,17 @@ function PrescriberQuestions({ onBack, onAdd, onOpenNotes, notes = [] }) {
   </div>;
 }
 
-function VideoLibrary({ onBack }) {
+function VideoLibrary({ onBack, onOpen }) {
   const [topic, setTopic] = useState('all');
   const entries = topic === 'all' ? CURATED_VIDEOS : CURATED_VIDEOS.filter(video => video.topics.includes(topic));
   return <div className="reading">
     <button className="back-link" onClick={onBack}>← the shelf</button>
     <h2>Video Library</h2>
     <p>Compass groups these links by topic without using YouTube’s recommendations. You can choose what feels useful to watch. The list includes clinical discussion, personal stories, and caregiver perspectives.</p>
+    <div className="settings__actions">
+      <button className="door" type="button" onClick={() => onOpen('people')}>People &amp; Support Groups</button>
+      <button className="door" type="button" onClick={() => onOpen('support')}>Finding support</button>
+    </div>
     <div className="video-topics" role="group" aria-label="Video topic">
       {VIDEO_TOPICS.map(({ id, label }) => <button className="check-in-chip" type="button" key={id}
         aria-pressed={topic === id} onClick={() => setTopic(id)}>{label}</button>)}
@@ -326,70 +348,59 @@ function VideoLibrary({ onBack }) {
   </div>;
 }
 
-const GUIDES = [
-  ['Medication & safety', ['descent', 'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination', 'dependence-and-addiction', 'liquid-supplies', 'crossover-restoration']],
-  ['Symptoms & recovery', ['what-to-expect', 'nervous-system', 'vision-and-sensory-symptoms', 'waves', 'caregivers']],
+const GUIDE_TOPICS = {
+  body: ['nervous-system', 'waves', 'what-to-expect', 'vision-and-sensory-symptoms', 'caregivers'],
+  meds: ['descent', 'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination', 'psychedelics-and-tapering',
+    'dependence-and-addiction', 'liquid-supplies', 'crossover-restoration'],
+  tools: ['prescriber', 'how-compass-calculates'],
+  support: ['taper-support', 'support'],
+};
+const TOPIC_ICONS = { body: 'wave', meds: 'medicine', tools: 'sheet', support: 'video' };
+
+const GUIDE_ENTRIES = Object.entries(GUIDE_TOPICS).flatMap(([topic, ids]) => ids.map(id => {
+  const guide = SECTIONS.find(section => section.id === id);
+  return {
+    ...guide, topic, icon: TOPIC_ICONS[topic], preview: guide.boundary?.text || guide.intro || guide.topics?.[0]?.[1],
+    search: [guide.intro, ...(guide.tags || []), ...(guide.paragraphs || []), ...(guide.topics || []).flatMap(([title, copy]) => [title, copy])].join(' '),
+  };
+}));
+
+const toolEntry = (id, title, hint, icon = 'sheet') => ({ id, title, hint, icon, topic: 'tools', action: 'Open tool' });
+const SUPPORT_ENTRIES = [
+  { id: 'videos', title: 'Video Library', hint: 'Seven talks and personal accounts, sorted by topic', topic: 'support', icon: 'video', action: 'Open video library' },
+  { id: 'people', title: 'People & Support Groups', hint: 'Find a clinician, peer community, or specialist support line', topic: 'support', icon: 'account', action: 'Open directory' },
 ];
 
-function LibraryShelf({ state, noteCount, showEquivalents, openGroup, onOpenGroup, onOpenSection, onOpenNotes }) {
-  const entry = (id, title, hint) => ({ id, title, hint });
-  const guide = id => SECTIONS.find(section => section.id === id);
-  const groups = [
-    ...GUIDES.map(([label, ids]) => ({ label, entries: ids.map(guide) })),
-    { label: 'Tools & references', entries: [
-      ...(showEquivalents ? [entry('equivalents', 'ASAM dose-equivalents reference', 'compare published estimates for 12 benzodiazepines')] : []),
-      entry('questions', 'Questions to Ask Your Prescriber or Pharmacist'), entry('printables', 'Printable tools'),
-      guide('prescriber'), guide('how-compass-calculates'),
-      entry('all', 'All resources', 'search the reference library'),
-    ] },
-    { label: 'Support & videos', entries: [
-      entry('people', 'People & Support Groups'), entry('videos', 'Video Library', 'find seven links by topic'),
-      guide('taper-support'), guide('support'),
-    ] },
-    ...(state ? [{ label: 'Your records', entries: [
-      entry('journal', 'Journal', noteCount ? `${noteCount} ${noteCount === 1 ? 'note' : 'notes'}` : 'your days, weather, and notes'),
-      entry('summary', 'Clinician Printout', 'bring your record to a prescriber or pharmacist'),
-      entry('notes', 'Clinic Review Notes', 'questions to bring to your care team'),
-    ] }] : []),
-  ];
-  return <>
-    <h1 tabIndex={-1}>Library</h1>
-    <div className="library-index">
-      {groups.map(({ label, entries }, index) => {
-        const open = openGroup === label;
-        const id = `library-shelf-${index}`;
-        return <section className="library-group" key={label}>
-          <h2><button type="button" className="library-group__toggle" aria-expanded={open} aria-controls={id}
-            onClick={() => onOpenGroup(open ? null : label)}>
-            {label}<span aria-hidden="true">{open ? '−' : '+'}</span>
-          </button></h2>
-          <div className="editorial-disclosure" id={id} data-open={open} inert={!open}>
-            <div className="editorial-disclosure__inner">
-              <ul className="shelf">
-                {entries.map(({ id, title, hint }) => <li key={id}>
-                  <button type="button" onClick={() => id === 'notes' ? onOpenNotes() : onOpenSection(id)}>
-                    {title}{hint && <span className="shelf__hint num">{hint}</span>}
-                  </button>
-                </li>)}
-              </ul>
-            </div>
-          </div>
-        </section>;
-      })}
-    </div>
-  </>;
-}
+const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
+  id: video.id, title: video.title, hint: `${video.source} · ${video.context}`,
+  preview: VIDEO_TOPICS.filter(topic => video.topics.includes(topic.id)).map(topic => topic.label).join(' · '),
+  search: VIDEO_TOPICS.filter(topic => video.topics.includes(topic.id)).map(topic => topic.label).join(' '),
+  url: video.url, topic: 'support', icon: 'video',
+}));
 
 export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents }) {
   const section = SECTIONS.find(s => s.id === openSection);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [openGroup, setOpenGroup] = useState(null);
+  const [query, setQuery] = useState('');
+  const [topic, setTopic] = useState('all');
   const pageRef = useRef(null);
-  const noteCount = state ? journalEntries(state).filter(e => e.note).length : 0;
+  const entries = [
+    ...GUIDE_ENTRIES,
+    ...(showEquivalents ? [toolEntry('equivalents', 'ASAM dose-equivalents reference', 'Compare VA/DoD and Ashton estimates for benzodiazepines', 'balance')] : []),
+    toolEntry('questions', 'Questions to Ask Your Prescriber or Pharmacist', 'Prepare questions for your next appointment'),
+    toolEntry('printables', 'Printable tools', 'Pocket interaction card, pattern log, and CBT guide'),
+    ...PRINTABLE_TOOLS.map(item => toolEntry(item.id, item.label, item.title)),
+    toolEntry('all', 'All resources', 'Browse the reference library by category', 'book'),
+    ...SUPPORT_ENTRIES,
+    ...(state ? [
+      toolEntry('journal', 'Journal', 'Revisit your days, weather, and notes', 'book'),
+      toolEntry('summary', 'Clinician Printout', 'Bring your record to a prescriber or pharmacist'),
+      toolEntry('notes', 'Clinic Review Notes', 'Review questions and notes for your care team'),
+    ] : []),
+  ];
   useEffect(() => {
     const page = pageRef.current;
-    const heading = openSection ? page.querySelector('h2')
-      : page.querySelector('.library-group__toggle[aria-expanded="true"]') ?? page.querySelector('h1');
+    const heading = openSection ? page.querySelector('h2') : page.querySelector('h1');
     if (heading && heading.tabIndex < 0) heading.tabIndex = -1;
     heading?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -404,22 +415,24 @@ export default function Library({ state, actions, openSection, onOpenSection, on
         <EquivalenceReference onBack={() => onOpenSection(null)} onAdd={actions?.addClinicNote}
           onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'all' ? (
-        <AllResources onBack={() => onOpenSection(null)} />
+        <AllResources onBack={() => onOpenSection(null)} onOpenGuide={onOpenSection} />
       ) : openSection === 'people' ? (
         <PeopleDirectory onBack={() => onOpenSection(null)} />
       ) : openSection === 'videos' ? (
-        <VideoLibrary onBack={() => onOpenSection(null)} />
+        <VideoLibrary onBack={() => onOpenSection(null)} onOpen={onOpenSection} />
       ) : openSection === 'questions' ? (
         <PrescriberQuestions onBack={() => onOpenSection(null)} onAdd={actions?.addClinicQuestion}
           notes={state?.clinicNotes} onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'printables' || PRINTABLE_TOOLS.some(item => item.id === openSection) ? (
-        <PrintableTools selected={openSection} state={state} onBack={() => onOpenSection(null)} onOpen={onOpenSection} />
+        <PrintableTools selected={openSection} state={state} onBack={() => onOpenSection(null)} onOpen={onOpenSection}
+          onQuestions={() => onOpenSection('questions')} />
       ) : section ? (
         <Section section={section} onBack={() => onOpenSection(null)} onOpenSection={onOpenSection}
           onNavigate={onNavigate} hasRecord={Boolean(state)} />
       ) : (
-        <LibraryShelf state={state} noteCount={noteCount} showEquivalents={showEquivalents} openGroup={openGroup}
-          onOpenGroup={setOpenGroup} onOpenSection={onOpenSection} onOpenNotes={() => setNotesOpen(true)} />
+        <LibraryIndex entries={entries} videos={VIDEO_ENTRIES} showEquivalents={showEquivalents}
+          query={query} setQuery={setQuery} topic={topic} setTopic={setTopic}
+          onOpen={id => id === 'notes' ? setNotesOpen(true) : onOpenSection(id)} />
       )}
       {notesOpen && state && actions && <ClinicNotes notes={state.clinicNotes || []}
         onAdd={actions.addClinicNote} onDelete={actions.deleteClinicNote} onBack={() => setNotesOpen(false)} />}

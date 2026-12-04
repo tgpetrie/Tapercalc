@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { openLibraryCard } from './library-helpers.js';
 
 async function newGuest(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Continue as a guest' }).click();
+  await page.getByRole('button', { name: 'Start a taper record' }).click();
   await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton').first().fill('10');
   await page.getByRole('button', { name: 'Continue to my record' }).click();
@@ -37,14 +38,12 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await expect(page.getByText('Step +1 after stabilization', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await page.getByRole('button', { name: 'Support & videos', exact: true }).click();
-  await page.getByRole('button', { name: /Finding support/ }).click();
+  await openLibraryCard(page, /Finding support/);
   const library = page.getByRole('main');
   await expect(library.getByRole('heading', { name: 'Urgent Warning Signs', exact: true })).toBeVisible();
   await expect(library.getByRole('link', { name: 'text 988', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '← the shelf', exact: true }).click();
-  await page.getByRole('button', { name: 'Your records', exact: true }).click();
-  await page.getByRole('button', { name: /Clinician Printout/ }).click();
+  await openLibraryCard(page, /Clinician Printout/);
   await expect(page.getByText('PATIENT/CAREGIVER DISCUSSION DRAFT', { exact: false })).toBeVisible();
   await expect(page.getByText('Logged urgent symptom triggers')).toBeVisible();
   await page.getByLabel('Include dose schedule', { exact: true }).check();
@@ -81,8 +80,7 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
 test('explorer switches tiers and saves a clinic note that survives offline reload', async ({ page, context }) => {
   await newGuest(page);
   await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await page.getByRole('button', { name: 'Tools & references', exact: true }).click();
-  await page.getByRole('button', { name: /ASAM dose-equivalents reference/ }).click();
+  await openLibraryCard(page, /ASAM dose-equivalents reference/);
   await expect(page.getByRole('row')).toHaveCount(6);
   await page.getByRole('button', { name: 'Show all 12 medications' }).click();
   await expect(page.getByRole('row')).toHaveCount(13);
@@ -108,7 +106,6 @@ test('explorer switches tiers and saves a clinic note that survives offline relo
   await context.setOffline(true);
   await page.reload();
   await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await page.getByRole('button', { name: 'Your records', exact: true }).click();
-  await page.getByRole('button', { name: /Clinic Review Notes/ }).click();
+  await openLibraryCard(page, /Clinic Review Notes/);
   await expect(page.getByText('Discuss the approximate equivalence', { exact: false })).toBeVisible();
 });

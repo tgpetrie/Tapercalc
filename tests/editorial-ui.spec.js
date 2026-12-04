@@ -77,7 +77,26 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(needle).toHaveCSS('--needle-angle', '-24deg');
   await nav.getByRole('button', { name: 'Library' }).click();
   await expect(needle).toHaveCSS('--needle-angle', '42deg');
-  await page.getByRole('button', { name: 'Medication & safety' }).click();
-  await expect(page.locator('.editorial-disclosure[data-open=true]')).toHaveCSS('transition-duration', '0s');
+  const waveTab = page.getByRole('tab', { name: 'Nervous System Overload' });
+  await waveTab.click();
+  await expect(page.getByRole('tabpanel', { name: 'Nervous System Overload' })).toBeVisible();
+  await expect(page.getByRole('tabpanel', { name: 'Nervous System Overload' })).toHaveCSS('transition-duration', '0s');
+  await page.getByRole('button', { name: 'Meds & Supplements', exact: true }).click();
+  const guide = page.locator('.library-entry').filter({ hasText: 'Vaccination While Taking Benzodiazepines' });
+  await guide.getByRole('button', { name: /Vaccination While Taking Benzodiazepines/ }).click();
+  await expect(guide.locator('.editorial-disclosure')).toHaveCSS('transition-duration', '0s');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const desktopHeader = await header.boundingBox();
+  const buttons = nav.getByRole('button');
+  await expect(buttons).toHaveCount(6);
+  for (const button of await buttons.all()) {
+    const box = await button.boundingBox();
+    expect(Math.abs(box.y + box.height / 2 - (desktopHeader.y + desktopHeader.height / 2))).toBeLessThan(2);
+    expect(box.x).toBeGreaterThan(desktopHeader.x);
+    expect(box.x + box.width).toBeLessThan(desktopHeader.x + desktopHeader.width);
+  }
+  await expect(nav.getByRole('button', { name: 'Sign in' }).getByText('Sign in')).toBeVisible();
+  await nav.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 });

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openLibraryCard } from './library-helpers.js';
 import { freshState, addDays, todayISO } from '../src/compass/model.js';
 
 test('the public calculator links directly to both ASAM comparison models and the support directory', async ({ page }) => {
@@ -10,8 +11,7 @@ test('the public calculator links directly to both ASAM comparison models and th
   await expect(result).toContainText('VA/DoD 202110 mg');
   await expect(result).toContainText('Ashton 200220 mg');
   await page.getByRole('button', { name: '← the shelf' }).click();
-  await page.getByRole('button', { name: 'Support & videos', exact: true }).click();
-  await page.getByRole('button', { name: 'People & Support Groups', exact: true }).click();
+  await openLibraryCard(page, /People & Support Groups/);
   await expect(page.getByRole('link', { name: /Inner Compass Initiative/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /therapy provider|CBT-I provider by telemedicine/ })).toBeVisible();
   await expect(page.getByRole('link', { name: '9-8-8 Suicide Crisis Helpline' })).toBeVisible();
@@ -19,7 +19,7 @@ test('the public calculator links directly to both ASAM comparison models and th
 
 test('medicines and saved questions reach the clinician header and all three sheets print', async ({ page }, testInfo) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Continue as a guest' }).click();
+  await page.getByRole('button', { name: 'Start a taper record' }).click();
   await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton', { name: 'Total daily dose, in mg' }).fill('10');
   await page.getByRole('button', { name: 'Add concurrent medication' }).click();
@@ -33,8 +33,7 @@ test('medicines and saved questions reach the clinician header and all three she
   await page.getByRole('button', { name: '← back' }).click();
 
   await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await page.getByRole('button', { name: 'Tools & references', exact: true }).click();
-  await page.getByRole('button', { name: 'Questions to Ask Your Prescriber or Pharmacist' }).click();
+  await openLibraryCard(page, /Questions to Ask Your Prescriber or Pharmacist/);
   const questions = page.locator('.question-list button');
   await expect(questions).toHaveCount(6);
   for (const question of await questions.all()) await question.click();
@@ -43,15 +42,13 @@ test('medicines and saved questions reach the clinician header and all three she
   await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(6);
   await page.getByRole('button', { name: 'Close notes' }).click();
   await page.getByRole('button', { name: '← the shelf' }).click();
-  await page.getByRole('button', { name: 'Your records', exact: true }).click();
-  await page.getByRole('button', { name: /Clinician Printout/ }).click();
+  await openLibraryCard(page, /Clinician Printout/);
   await expect(page.getByRole('region', { name: 'Concurrent Medications' })).toContainText('Example medicine');
   await expect(page.locator('.clinic-questions-print li')).toHaveCount(6);
   await page.pdf({ path: testInfo.outputPath('slice-7-clinician.pdf'), format: 'Letter' });
 
   await page.getByRole('button', { name: '← the shelf' }).click();
-  await page.getByRole('button', { name: 'Tools & references', exact: true }).click();
-  await page.getByRole('button', { name: 'Printable tools', exact: true }).click();
+  await openLibraryCard(page, /Printable tools/);
   for (const [label, requiredText, filename] of [
     ['Pocket Card', 'Example medicine', 'pocket.pdf'],
     ['Journal Sheet', 'Date & Days Since Last Cut', 'journal.pdf'],

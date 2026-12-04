@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { openLibraryCard, libraryCard } from './library-helpers.js';
 import { freshState } from '../src/compass/model.js';
 
 test('setup offers four taper classes and blocks excluded medications entered by hand', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Continue as a guest' }).click();
+  await page.getByRole('button', { name: 'Start a taper record' }).click();
   const picker = page.getByRole('combobox', { name: 'Medication', exact: true });
   await expect(picker).toBeVisible();
   expect(await picker.locator('optgroup').evaluateAll(groups => groups.map(group => group.label)))
@@ -48,15 +49,44 @@ test('the public Library provides three evidence-linked benzodiazepine guides', 
   await expect(classes.locator('option')).toHaveCount(4);
   await page.getByRole('button', { name: 'Taper support' }).click();
   await page.getByRole('button', { name: '← the shelf' }).click();
-  await page.getByRole('button', { name: 'Medication & safety', exact: true }).click();
+  await page.getByRole('button', { name: 'Meds & Supplements', exact: true }).click();
   for (const [title, source, host] of [
     ['Vitamins & Supplements While Taking Benzodiazepines', 'NCCIH on kava', 'nccih.nih.gov'],
     ['Vaccination While Taking Benzodiazepines', 'CDC adult vaccine contraindications and precautions', 'cdc.gov'],
     ['Addiction vs. Physical Dependence', 'ASAM patient guide', 'asam.org'],
   ]) {
-    await page.getByRole('button', { name: new RegExp(title.replace('.', '\\.')) }).click();
+    await openLibraryCard(page, new RegExp(title.replace('.', '\\.')));
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: source, exact: true })).toHaveAttribute('href', new RegExp(host));
     await page.getByRole('button', { name: '← the shelf' }).click();
   }
+});
+
+test('the psychedelics guide opens from its shelf and matches the requested Library search terms', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#calculator');
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library' }).click();
+  const guideName = "Psychedelics, 'How to Change Your Mind' & Tapering";
+  const guideCard = libraryCard(page, new RegExp(guideName));
+  await page.getByRole('button', { name: 'Meds & Supplements', exact: true }).click();
+  await expect(guideCard).toHaveCSS('background-color', 'rgb(250, 247, 240)');
+  await openLibraryCard(page, new RegExp(guideName));
+  await expect(page.getByRole('heading', { name: guideName, exact: true })).toBeVisible();
+  const boundary = page.getByRole('complementary', { name: 'Research & Educational Context — Not a Taper Treatment' });
+  await expect(boundary).toHaveCSS('border-left-color', 'rgb(140, 98, 38)');
+  await expect(boundary).toContainText('withdrawal seizures');
+  await expect(page.getByRole('link', { name: 'FDA guidance on psychedelic clinical trials' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Concurrent medications matter' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+
+  await page.getByRole('button', { name: '← the shelf' }).click();
+  const search = page.getByRole('searchbox', { name: 'Search the Library' });
+  await search.fill('no-match-for-this-guide');
+  await expect(guideCard).toHaveCount(0);
+  for (const term of ['psychedelics', 'psilocybin', 'mdma', 'ketamine', 'how to change your mind', 'pollan']) {
+    await search.fill(term);
+    await expect(guideCard).toBeVisible();
+  }
+  await openLibraryCard(page, new RegExp(guideName));
+  await expect(page.getByRole('heading', { name: guideName, exact: true })).toBeVisible();
 });

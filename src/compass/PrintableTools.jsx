@@ -52,11 +52,12 @@ function BehavioralGuide() {
   </>;
 }
 
-export default function PrintableTools({ selected, state, onBack, onOpen }) {
+export default function PrintableTools({ selected, state, onBack, onOpen, onQuestions }) {
   const tool = PRINTABLE_TOOLS.find(item => item.id === selected);
   if (!tool) return <div className="reading">
     <button className="back-link" onClick={onBack}>← the shelf</button>
     <h2>Printable tools</h2>
+    <button type="button" className="door" onClick={onQuestions}>Questions to Ask Your Prescriber or Pharmacist</button>
     <ul className="shelf">{PRINTABLE_TOOLS.map(item => <li key={item.id}><button type="button" onClick={() => onOpen(item.id)}>
       {item.label}<span className="shelf__hint">{item.title}</span>
     </button></li>)}</ul>
