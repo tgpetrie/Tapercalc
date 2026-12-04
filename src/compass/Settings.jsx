@@ -6,6 +6,7 @@ import { daysWalked, fmtDose, currentDose } from './model.js';
 import { BackupExport, BackupImport } from './BackupControls.jsx';
 import { LOCAL_OWNER } from '../db/repository.js';
 import { ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
+import { CompassIcon } from './CompassIcons.jsx';
 
 /**
  * Settings — a door, not a destination. One flat list.
@@ -242,10 +243,10 @@ export default function Settings({ state, actions, identity, profileId, profiles
 
       <div className="settings__row">
         <span className="settings__label">Appearance</span>
-        <select value={state.theme} onChange={(e) => actions.setTheme(e.target.value)}>
-          <option value="paper">paper</option>
-          <option value="night">night</option>
-        </select>
+        <button className="door" type="button" onClick={() => actions.setTheme(state.theme === 'dark' ? 'light' : 'dark')}>
+          <CompassIcon name={state.theme === 'dark' ? 'sun' : 'moon'} size={17} />
+          {state.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        </button>
       </div>
 
       {state.routeHistory.length > 0 && (

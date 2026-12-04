@@ -69,11 +69,11 @@ test('the psychedelics guide opens from its shelf and matches the requested Libr
   const guideName = "Psychedelics, 'How to Change Your Mind' & Tapering";
   const guideCard = libraryCard(page, new RegExp(guideName));
   await page.getByRole('button', { name: 'Meds & Supplements', exact: true }).click();
-  await expect(guideCard).toHaveCSS('background-color', 'rgb(250, 247, 240)');
+  await expect(guideCard).toHaveCSS('background-color', 'rgb(26, 29, 33)');
   await openLibraryCard(page, new RegExp(guideName));
   await expect(page.getByRole('heading', { name: guideName, exact: true })).toBeVisible();
   const boundary = page.getByRole('complementary', { name: 'Research & Educational Context — Not a Taper Treatment' });
-  await expect(boundary).toHaveCSS('border-left-color', 'rgb(140, 98, 38)');
+  await expect(boundary).toHaveCSS('border-left-color', 'rgb(201, 162, 91)');
   await expect(boundary).toContainText('withdrawal seizures');
   await expect(page.getByRole('link', { name: 'FDA guidance on psychedelic clinical trials' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Concurrent medications matter' })).toBeVisible();

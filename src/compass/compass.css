@@ -1276,6 +1276,75 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media print { .appbar, .safety-footer { display: none; } }
 
+/* Nocturnal Brass & Slate instrument theme. The light tokens stay explicit so
+   a saved preference never leaks the browser's native white surfaces. */
+:root, [data-theme='light'] {
+  --bg-canvas: #F5EFE3;
+  --bg-surface: #FAF7F0;
+  --bg-surface-hover: #F0E9DC;
+  --border-hairline: #DDD4C3;
+  --text-primary: #3B352E;
+  --text-secondary: #6E665C;
+  --accent-brass: #8C6226;
+  --accent-brass-wash: rgba(140, 98, 38, 0.12);
+  --accent-sage: #4F6351;
+  --accent-sage-wash: rgba(79, 99, 81, 0.14);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-canvas: #111315;
+  --bg-surface: #1A1D21;
+  --bg-surface-hover: #22262C;
+  --border-hairline: #2B3038;
+  --text-primary: #EDEBE6;
+  --text-secondary: #9CA3AF;
+  --accent-brass: #C9A25B;
+  --accent-brass-wash: rgba(201, 162, 91, 0.12);
+  --accent-sage: #6E8F76;
+  --accent-sage-wash: rgba(110, 143, 118, 0.14);
+  --paper: var(--bg-canvas);
+  --paper-raised: var(--bg-surface);
+  --ink: var(--text-primary);
+  --ink-soft: var(--text-secondary);
+  --ink-faint: #818995;
+  --hairline: var(--border-hairline);
+  --action-border: #4B535E;
+  --control-focus: var(--accent-brass);
+  --accent: var(--accent-sage);
+  --accent-soft: var(--accent-sage-wash);
+  --measurement-fill: #3A3328;
+  --color-hold: var(--accent-brass);
+  --color-hold-bg: var(--accent-brass-wash);
+  --timeline-sand: #66707C;
+  --timeline-ring: rgba(201, 162, 91, 0.28);
+}
+
+[data-theme='dark'] body { background: var(--bg-canvas); color: var(--text-primary); }
+[data-theme='dark'] .appbar,
+[data-theme='dark'] .settings__row,
+[data-theme='dark'] .method,
+[data-theme='dark'] .calendar-cell,
+[data-theme='dark'] .path-day-record,
+[data-theme='dark'] .measurement,
+[data-theme='dark'] .draft-preview,
+[data-theme='dark'] .profile-card { background: var(--bg-surface); border-color: var(--border-hairline); }
+[data-theme='dark'] .calendar-cell--rest { background: #2B271F; }
+[data-theme='dark'] .calendar-cell--window { background: #242D26; color: var(--text-primary); }
+[data-theme='dark'] .appbar__theme { color: var(--accent-brass); }
+[data-theme='dark'] :is(input, select, textarea) { color-scheme: dark; background: var(--bg-surface); border-color: var(--border-hairline); color: var(--text-primary); }
+[data-theme='dark'] :is(input[type='checkbox'], input[type='radio'], input[type='range']) { accent-color: var(--accent-brass); }
+[data-theme='dark'] :is(button, .chip, .door):focus-visible, [data-theme='dark'] :is(input, select, textarea):focus-visible { outline-color: var(--accent-sage); }
+
+.num, .figure, input[type='number'], input[type='date'] { font-family: var(--font-mono); }
+.appbar__theme { color: var(--ink-soft); }
+.appbar__theme:hover { color: var(--accent-brass); }
+.compass :is(.method, .video-card, .calendar-cell, .weather-word, .settings__row, .path-day-record, .draft-preview, input, select, textarea) { border-radius: 4px; }
+.compass :is(.elevation, .measurement) { position: relative; isolation: isolate; }
+.compass :is(.elevation, .measurement)::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.04; background-image: linear-gradient(var(--accent-brass) 1px, transparent 1px), linear-gradient(90deg, var(--accent-brass) 1px, transparent 1px); background-size: 16px 16px; pointer-events: none; }
+[data-theme='dark'] .compass .calendar-cell.calendar-cell--rest { background: #2B271F; }
+[data-theme='dark'] .compass .calendar-cell.calendar-cell--window { background: #242D26; color: var(--text-primary); }
+
 .clinical-dialog {
   width: min(36rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
@@ -1948,3 +2017,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 .today-calendar { align-self: flex-start; margin-top: 14px; }
 .today-grounding { align-self: flex-start; margin-top: 8px; }
 @media print { .path-view-choice { display: none; } }
+
+[data-theme='dark'] .compass .calendar-cell.calendar-cell--rest { background: #2B271F; }
+[data-theme='dark'] .compass .calendar-cell.calendar-cell--window { background: #242D26; color: var(--text-primary); }

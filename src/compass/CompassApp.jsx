@@ -40,7 +40,7 @@ import './compass.css';
 
 const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Calculator'], ['library', 'Library']];
 
-function ShellHeader({ tab, resting, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, onProfile, profileOpen, publicTools }) {
+function ShellHeader({ tab, resting, theme, onToggleTheme, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, onProfile, profileOpen, publicTools }) {
   const selected = tab === 'calendar' ? 'path' : tab;
   const tabs = publicTools ? MAIN_TABS.slice(2) : MAIN_TABS;
   return <header className="appbar">
@@ -59,6 +59,7 @@ function ShellHeader({ tab, resting, onHome, onNavigate, onSignIn, signInLabel =
       </button>)}
       {onProfile && <button className="appbar__profile" type="button" aria-label="Profile" title="Profile"
         aria-current={profileOpen ? 'page' : undefined} onClick={onProfile}><CompassIcon name="account" /></button>}
+      {onToggleTheme && <button className="appbar__theme" type="button" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} onClick={onToggleTheme}><CompassIcon name={theme === 'dark' ? 'sun' : 'moon'} /></button>}
       {onSettings && <button className="appbar__settings" type="button" aria-label="Settings" title="Settings"
         aria-current={settingsOpen && !profileOpen ? 'page' : undefined} onClick={onSettings}><CompassIcon name="settings" /></button>}
     </nav>
@@ -185,7 +186,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     },
     changeCheckInTag: (kind, id, action) => setState(s => changeCheckInTag(s, kind, id, action)),
     setReminderHour: (h) => setState(s => ({ ...s, reminderHour: h })),
-    setTheme: (t) => setState(s => ({ ...s, theme: t })),
+    setTheme: (t) => { const theme = t === 'night' ? 'dark' : t === 'paper' ? 'light' : t; try { localStorage.setItem('compass.theme.v1', theme); } catch {} return setState(s => ({ ...s, theme })); },
     setTimeFormat: format => persistChange(s => ({ ...s, timeFormat: format })).catch(() => {}),
     setTextSize: (t) => setState(s => ({ ...s, textSize: t })),
     openPath: () => navigate('path'),
@@ -246,6 +247,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   return (
     <div className="compass">
       <ShellHeader tab={tab} resting={resting} onHome={onHome} onNavigate={navigate}
+        theme={state.theme} onToggleTheme={() => actions.setTheme(state.theme === 'dark' ? 'light' : 'dark')}
         onSignIn={identity.kind === 'user' ? undefined : onSignIn}
         signInLabel={identity.kind === 'sample' ? 'Leave sample' : 'Sign in'}
         onProfile={() => setProfileView('dossier')} profileOpen={Boolean(profileView)}
@@ -392,7 +394,7 @@ function CompassGate() {
   }, []);
 
   useEffect(() => {
-    if (!state) document.documentElement.dataset.theme = 'paper';
+    if (!state) document.documentElement.dataset.theme = 'dark';
   }, [state]);
 
   useEffect(() => { window.scrollTo(0, 0); }, [phase, welcomeMode]);
