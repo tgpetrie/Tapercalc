@@ -16,7 +16,7 @@ function displayMedication(name) {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-export default function Setup({ onDone, identity }) {
+export default function Setup({ onDone, identity, onExploreCalculator }) {
   const [medicationChoice, setMedicationChoice] = useState('');
   const [customMedication, setCustomMedication] = useState('');
   const [dose, setDose] = useState('');
@@ -68,6 +68,10 @@ export default function Setup({ onDone, identity }) {
           any of this later.
         </p>
         <p className="welcome__fine--plain">{TAPER_SCOPE}</p>
+        {onExploreCalculator && <p className="setup__explore">
+          Only want to try some numbers first?{' '}
+          <button type="button" className="margin-link" onClick={onExploreCalculator}>Explore the calculator without a record →</button>
+        </p>}
       </section>
 
       <form className="welcome__form" onSubmit={submit}>

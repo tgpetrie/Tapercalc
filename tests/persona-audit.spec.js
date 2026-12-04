@@ -65,9 +65,9 @@ async function noHorizontalScroll(page, context) {
   expect(scroll, `${context}: page scrolls sideways`).toBeLessThanOrEqual(client);
 }
 
-// Theme changes cross-fade colors; measure once every transition has settled.
+// Theme changes and page entries fade; jump every finite animation to its end before measuring.
 async function checkContrast(page, context) {
-  await page.evaluate(() => Promise.all(document.getAnimations().filter(animation => animation instanceof CSSTransition).map(animation => animation.finished.catch(() => null))));
+  await page.evaluate(() => document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity).forEach(animation => animation.finish()));
   await strictContrast(page, context);
 }
 
@@ -95,11 +95,11 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   const elena = auditor(page, 'Elena');
   const root = page.locator('html');
 
-  // She opens the app at 3 AM. The header toggle cycles Dark → Light → Nightstand.
+  // She opens the app at 3 AM. The header toggle goes Dark → Nightstand without passing through Light.
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await elena.tap(header(page, 'Switch to light mode'), 'Header theme toggle (Dark → Light: a bright flash at 3 AM)');
-  await elena.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Light → Nightstand)');
+  await elena.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Dark → Nightstand)');
   await expect(root).toHaveAttribute('data-theme', 'nightstand');
+  await expect(page.getByRole('group', { name: 'Visual variation' })).toHaveCount(0);
   elena.mark('nightstand');
   await noHorizontalScroll(page, 'Elena Today');
   await checkContrast(page, 'Elena Today in Nightstand');
@@ -149,21 +149,15 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   const arthur = auditor(page, 'Arthur');
   const root = page.locator('html');
 
-  await arthur.tap(header(page, 'Switch to light mode'), 'Header theme toggle (Dark → Light)');
+  await arthur.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Dark → Nightstand)');
+  await arthur.tap(header(page, 'Switch to light mode'), 'Header theme toggle (Nightstand → Light)');
   await expect(root).toHaveAttribute('data-theme', 'light');
   await checkContrast(page, 'Arthur Home in Light');
   await arthur.tap(header(page, 'Sign in'), 'Sign in');
   await arthur.tap(page.getByRole('dialog').getByRole('button', { name: 'Continue as guest' }), 'Continue as guest');
   arthur.mark('guest');
-  // Guest entry lands on the record setup. Arthur only wants to explore numbers, so he looks for the calculator.
-  const calculatorTab = nav(page, 'Calculator');
-  if (await calculatorTab.isVisible().catch(() => false)) {
-    await arthur.tap(calculatorTab, 'Calculator tab');
-  } else {
-    arthur.note('Continue as guest opened record setup, not the app; Arthur must go Home and choose the calculator.');
-    await arthur.tap(header(page, 'Compass home'), 'Home (logo), backing out of setup');
-    await arthur.tap(page.getByRole('button', { name: 'Open taper calculator' }), 'Open taper calculator');
-  }
+  // Guest entry lands on record setup, which offers a way to try numbers first.
+  await arthur.tap(page.getByRole('button', { name: 'Explore the calculator without a record →' }), 'Explore the calculator without a record');
   await expect(page.getByRole('button', { name: 'Lorazepam (Ativan)' })).toBeVisible();
   await noHorizontalScroll(page, 'Arthur Calculator');
   await checkContrast(page, 'Arthur Calculator in Light');
@@ -188,6 +182,10 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   const preview = page.getByRole('button', { name: /Preview & Customize Prescriber Worksheet/ });
   if (await preview.isVisible().catch(() => false)) await arthur.tap(preview, 'Preview & Customize Prescriber Worksheet');
   await expect(page.getByRole('heading', { name: 'Prescriber Discussion & Taper Plan Worksheet' })).toBeVisible();
+  const sheet = page.locator('.printable-tool');
+  await expect(sheet).toContainText('Plan lines come from your calculator draft');
+  await expect(sheet.getByText(/^Medication Lorazepam \(Ativan\)/)).toBeVisible();
+  await expect(sheet.getByText(/^Current taper pace 5% of the current dose every 4 weeks \(calculator draft\)/)).toBeVisible();
   await noHorizontalScroll(page, 'Arthur worksheet');
   await checkContrast(page, 'Arthur worksheet preview in Light');
   arthur.mark('worksheet preview');

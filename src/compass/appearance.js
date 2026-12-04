@@ -1,7 +1,9 @@
+// The header toggle cycles in this order. Nightstand follows Dark so a
+// dark-adapted reader at night never passes through Light to reach it.
 export const THEMES = [
   { id: 'dark', title: 'Dark', icon: 'moon' },
-  { id: 'light', title: 'Light', icon: 'sun' },
   { id: 'nightstand', title: 'Nightstand', icon: 'nightstand' },
+  { id: 'light', title: 'Light', icon: 'contrast' },
 ];
 
 export const VARIANTS = [
@@ -41,4 +43,19 @@ export function applyAppearance(theme, variant) {
 
 export function savePreference(name, value) {
   try { localStorage.setItem(`compass.${name}.v1`, value); } catch { /* keep the in-session choice */ }
+}
+
+/**
+ * The A/B/C visual-variation switcher is a design-review tool. It shows only
+ * after visiting with ?design (or ?design=1), and ?design=0 hides it again.
+ */
+export function designReviewEnabled() {
+  try {
+    const flag = new URLSearchParams(window.location.search).get('design');
+    if (flag !== null) {
+      if (flag === '0') localStorage.removeItem('compass.designReview.v1');
+      else localStorage.setItem('compass.designReview.v1', '1');
+    }
+    return localStorage.getItem('compass.designReview.v1') === '1';
+  } catch { return false; }
 }

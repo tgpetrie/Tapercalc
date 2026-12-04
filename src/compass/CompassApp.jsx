@@ -25,7 +25,7 @@ import SharedView from './SharedView.jsx';
 import './install.js';
 import Welcome, { AccountForm, SignInDialog } from './Welcome.jsx';
 import Setup from './Setup.jsx';
-import { THEMES, VARIANTS, applyAppearance, preferredTheme, preferredVariant, savePreference } from './appearance.js';
+import { THEMES, VARIANTS, applyAppearance, designReviewEnabled, preferredTheme, preferredVariant, savePreference } from './appearance.js';
 import { SafetyFooter } from './Safety.jsx';
 import { BackupImport } from './BackupControls.jsx';
 import {
@@ -304,6 +304,7 @@ function PublicTools({ initialView, onClose, onSignIn, theme, onTheme, children 
   const [librarySection, setLibrarySection] = useState(initialView === 'library' ? null : initialView);
   const openLibrary = section => { setLibrarySection(section); setShowLibrary(true); };
   const [publicClass, setPublicClass] = useState('benzodiazepine');
+  const [calculatorDraft, setCalculatorDraft] = useState(null);
 
   useEffect(() => {
     document.documentElement.dataset.mode = showLibrary ? 'living' : 'planning';
@@ -319,11 +320,11 @@ function PublicTools({ initialView, onClose, onSignIn, theme, onTheme, children 
         <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}
           onOpenSupport={() => openLibrary('taper-support')}
           onOpenLiquids={() => openLibrary('liquid-supplies')}
-          onOpenEquivalents={() => openLibrary('equivalents')} />
+          onOpenEquivalents={() => openLibrary('equivalents')} onDraftChange={setCalculatorDraft} />
       </div>
       {showLibrary && (
         <Library openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={() => setShowLibrary(false)}
-          showEquivalents={publicClass === 'benzodiazepine'} />
+          showEquivalents={publicClass === 'benzodiazepine'} calculatorDraft={calculatorDraft} />
       )}
       <SafetyFooter />
       {children}
@@ -579,7 +580,7 @@ function CompassGate({ theme, onTheme }) {
   if (phase === 'setup') {
     return <div className="compass">
       {publicHeader}
-      <Setup identity={identity.kind} onDone={finishSetup} />
+      <Setup identity={identity.kind} onDone={finishSetup} onExploreCalculator={() => setPublicView('calculator')} />
       <div className="setup-backup"><BackupImport owner={owner} onImported={id => switchProfile(id)} />
         {profileId && <button className="door" onClick={() => setPhase('app')}>Return to current profile</button>}</div>
       <SafetyFooter />
@@ -641,17 +642,18 @@ export default function CompassApp() {
   }
 
   const token = new URLSearchParams(window.location.search).get('share');
+  const [showVariants] = useState(designReviewEnabled);
   return <>
     {token
       ? <SharedView token={token} header={<ShellHeader theme={theme} onTheme={selectTheme}
           onHome={() => window.location.assign(window.location.pathname)} />} />
       : <CompassGate theme={theme} onTheme={selectTheme} />}
-    <div className="variant-switcher" role="group" aria-label="Visual variation">
+    {showVariants && <div className="variant-switcher" role="group" aria-label="Visual variation">
       {VARIANTS.map(option => <button type="button" key={option.id} aria-pressed={variant === option.id}
         aria-label={`${option.id.toUpperCase()}: ${option.title}`} onClick={() => selectVariant(option.id)}>
         <span aria-hidden="true">{option.id.toUpperCase()}</span>
         <span className="variant-switcher__label">{option.title}</span>
       </button>)}
-    </div>
+    </div>}
   </>;
 }

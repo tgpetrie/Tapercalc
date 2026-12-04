@@ -485,7 +485,7 @@ const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
   url: video.url, topic: 'support', icon: 'video', evidence: videoEvidence(video),
 }));
 
-export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents }) {
+export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents, calculatorDraft }) {
   const section = SECTIONS.find(s => s.id === (openSection === 'what-to-expect' ? 'waves' : openSection));
   const clinicalGuide = CLINICAL_GUIDE_BY_ID[openSection];
   const [, videoId, chapterOffset] = openSection?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
@@ -549,7 +549,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
         <PrescriberQuestions onBack={returnToLibrary} onAdd={actions?.addClinicQuestion}
           notes={state?.clinicNotes} onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'printables' || PRINTABLE_TOOLS.some(item => item.id === openSection) ? (
-        <PrintableTools selected={openSection} state={state} onBack={returnToLibrary} onOpen={onOpenSection}
+        <PrintableTools selected={openSection} state={state} calculatorDraft={calculatorDraft} onBack={returnToLibrary} onOpen={onOpenSection}
           onQuestions={() => onOpenSection('questions')} />
       ) : section ? (
         <Section section={section} onBack={returnToLibrary} onOpenSection={onOpenSection}

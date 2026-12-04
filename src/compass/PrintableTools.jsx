@@ -54,9 +54,10 @@ function ReportLine({ label, value, fallback = BLANK }) {
   return <p><strong>{label}</strong> {Array.isArray(value) ? value.join(' · ') : value || fallback}</p>;
 }
 
-function AppointmentSheet({ medicine, dose, pace, symptoms, report }) {
+function AppointmentSheet({ medicine, dose, pace, symptoms, report, fromCalculator }) {
   return <>
     {report ? <p className="printable-tool__source">Filled in from the record on this device through {prettyDate(todayISO())}. Edit any line above before printing.</p>
+      : fromCalculator ? <p className="printable-tool__source">Plan lines come from your calculator draft. It is a draft to discuss, not a record of doses taken. The record lines stay blank to fill in by hand.</p>
       : <p className="printable-tool__source">No record on this device yet. Fill in the lines by hand, or start a record to fill them automatically.</p>}
     <h3>Medication &amp; plan</h3>
     <ReportLine label="Medication" value={medicine} fallback="____________________" />
@@ -85,12 +86,14 @@ function AppointmentSheet({ medicine, dose, pace, symptoms, report }) {
   </>;
 }
 
-export default function PrintableTools({ selected, state, onBack, onOpen, onQuestions }) {
+export default function PrintableTools({ selected, state, calculatorDraft, onBack, onOpen, onQuestions }) {
   const [drafts, setDrafts] = useState({});
   const [printNext, setPrintNext] = useState(null);
   const tool = PRINTABLE_TOOLS.find(item => item.id === selected);
   const draft = drafts[selected] || {};
-  const medicine = draft.medicine ?? state?.medication ?? '';
+  // With no record on this device, the public calculator's draft fills the plan lines.
+  const fromCalculator = !state && calculatorDraft?.dose ? calculatorDraft : null;
+  const medicine = draft.medicine ?? state?.medication ?? fromCalculator?.medicine ?? '';
   const dose = draft.dose ?? (state && state.baselineRecorded !== false && !state.doseSchedule.includes('as needed') ? fmtDose(currentDose(state)) : '');
   useEffect(() => {
     if (!printNext || printNext !== selected) return;
@@ -140,8 +143,8 @@ export default function PrintableTools({ selected, state, onBack, onOpen, onQues
     </div>
     {selected === 'print-pocket' ? <PocketCard state={state} heading={heading} medicine={medicine} />
       : <>{heading}{selected === 'print-appointment'
-        ? <AppointmentSheet medicine={medicine} dose={draft.dose} pace={draft.pace} symptoms={draft.symptoms}
-            report={visitReport(state, todayISO())} />
+        ? <AppointmentSheet medicine={medicine} dose={draft.dose || fromCalculator?.dose} pace={draft.pace || fromCalculator?.pace}
+            symptoms={draft.symptoms} report={visitReport(state, todayISO())} fromCalculator={Boolean(fromCalculator)} />
         : <DoseLogSheet micro={selected === 'print-micro'} medicine={medicine} value={draft.concentration} />}</>}
   </article>;
 }

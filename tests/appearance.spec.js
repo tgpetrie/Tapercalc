@@ -4,6 +4,11 @@ import { checkContrast } from './contrast-helper.js';
 import { addDays, freshState, todayISO } from '../src/compass/model.js';
 
 const preference = (page, name) => page.getByRole('banner').getByRole('button', { name });
+// The A/B/C switcher is a design-review tool, shown only with the review flag.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('compass.designReview.v1', '1'));
+});
+
 const nav = (page, name) => page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name, exact: true });
 
 test('the public shell retains appearance across reload, opens sign-in as a modal, and exposes it to guests', async ({ page }) => {
@@ -22,6 +27,7 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewportWidth);
   }
   await variants.getByRole('button', { name: 'B: Swiss Monograph' }).click();
+  await preference(page, 'Switch to nightstand mode').click();
   await preference(page, 'Switch to light mode').click();
   await expect(root).toHaveAttribute('data-variant', 'b');
   await expect(root).toHaveAttribute('data-theme', 'light');
@@ -29,6 +35,7 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   await expect(variants.getByRole('button', { name: 'B: Swiss Monograph' })).toHaveAttribute('aria-pressed', 'true');
   await expect(root).toHaveAttribute('data-theme', 'light');
   await page.getByRole('button', { name: 'Open taper calculator' }).click();
+  await preference(page, 'Switch to dark mode').click();
   await preference(page, 'Switch to nightstand mode').click();
   await expect(root).toHaveAttribute('data-theme', 'nightstand');
   await preference(page, 'Sign in').click();
@@ -43,7 +50,7 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   await preference(page, 'Sign in').click();
   await dialog.getByRole('button', { name: 'Continue as guest' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(preference(page, 'Switch to dark mode')).toBeVisible();
+  await expect(preference(page, 'Switch to light mode')).toBeVisible();
 });
 
 test('the signed-in header and Settings share the device theme', async ({ page }) => {
@@ -63,11 +70,12 @@ test('the signed-in header and Settings share the device theme', async ({ page }
   await nav(page, 'Settings').click();
   await page.getByRole('group', { name: 'Appearance' }).getByRole('button', { name: 'Nightstand' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'nightstand');
-  await expect(preference(page, 'Switch to dark mode')).toBeVisible();
+  await expect(preference(page, 'Switch to light mode')).toBeVisible();
 });
 
 test('light body ink and structural borders reach the requested contrast in every variation', async ({ page }) => {
   await page.goto('/');
+  await preference(page, 'Switch to nightstand mode').click();
   await preference(page, 'Switch to light mode').click();
   const variants = page.getByRole('group', { name: 'Visual variation' });
   for (const name of ['A: Nocturnal Brass', 'B: Swiss Monograph', 'C: Botanical Night']) {
@@ -123,14 +131,19 @@ test('home and library distinguish headings, actions, and illustrated video cove
     await expect(page.locator('main .door--primary')).toHaveCount(1);
 
     await page.getByRole('button', { name: /Field Guide & Library/ }).click();
-    let previousBottom = null;
-    for (const title of sectionTitles) {
+    // Measure every section from one settled layout so a late font swap cannot shift one reading against the next.
+    await page.evaluate(() => document.fonts.ready);
+    const boxes = await page.evaluate(titles => titles.map(title => {
+      const region = [...document.querySelectorAll('section[aria-labelledby], section[aria-label]')].find(section =>
+        (section.getAttribute('aria-label') || document.getElementById(section.getAttribute('aria-labelledby'))?.textContent.trim() || '').endsWith(title));
+      const box = region.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom };
+    }), sectionTitles);
+    for (const [index, title] of sectionTitles.entries()) {
       const category = page.getByRole('region', { name: title, exact: true });
       const categoryHeading = category.getByRole('heading', { name: title, exact: true });
       await expect(categoryHeading).toHaveCSS('border-bottom-width', '1px');
-      const { y, height } = await category.boundingBox();
-      if (previousBottom !== null) expect(y - previousBottom).toBeGreaterThanOrEqual(56);
-      previousBottom = y + height;
+      if (index > 0) expect(boxes[index].top - boxes[index - 1].bottom, `${title} at ${width}px`).toBeGreaterThanOrEqual(56);
       if (title !== sectionTitles.at(-1)) {
         await expect(category.locator('.library-entry--featured')).toHaveCount(1);
         await expect(category.locator('.library-section__rows > article').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -181,7 +194,7 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
   for (const [width, variant] of [[375, 'a'], [768, 'b'], [1280, 'c']]) {
     await page.setViewportSize({ width, height: 900 });
     await variations.getByRole('button', { name: new RegExp(`^${variant.toUpperCase()}:`) }).click();
-    for (const [theme, next] of [['dark', 'light'], ['light', 'nightstand'], ['nightstand', 'dark']]) {
+    for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
       await expect(root).toHaveAttribute('data-theme', theme);
       await nav(page, 'Today').click();
       const todayGrid = page.locator('.today-workspace');
@@ -270,7 +283,7 @@ test('symptom cards and dialogs fit phone and desktop in all three themes', asyn
   const panic = page.getByRole('region', { name: 'Panic & air hunger' });
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 812 });
-    for (const [theme, next] of [['dark', 'light'], ['light', 'nightstand'], ['nightstand', 'dark']]) {
+    for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const cards = await page.locator('.symptom-exercise-card').evaluateAll(items => items.map(item => {
         const card = item.getBoundingClientRect();

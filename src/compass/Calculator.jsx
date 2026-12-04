@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { todayISO } from './model.js';
+import { fmtDose, todayISO } from './model.js';
 import { FINAL_STEP_REVIEW, HORIZON_LABEL, MEASURABLE_FLOOR_REQUIRED, paceCaution, projectRoute, routeIssue, ROUTE_SHAPES,
   startingPercentToMg, strategyFromCalculator } from './route.js';
 import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
@@ -169,7 +169,7 @@ function MedicationStrip({ medication, dose, onOpenEquivalents }) {
   </section>;
 }
 
-export default function Calculator({ initialDraft, medication, currentDose, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onOpenLiquids, onSaveDraft, onReviewDraft }) {
+export default function Calculator({ initialDraft, medication, currentDose, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onOpenLiquids, onSaveDraft, onReviewDraft, onDraftChange }) {
   const [inputs, setInputs] = useState(() => initialInputs(initialDraft, { dose: currentDose, medication }));
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
@@ -193,6 +193,16 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
     setInputs(previous => ({ ...previous, [key]: value, isExample: false }));
     setError('');
   };
+
+  // The public calculator shares its current draft so the Prescriber Worksheet can start from it.
+  const draftMedicine = knownMedication?.label || '';
+  const rhythm = interval % 7 === 0 ? (interval === 7 ? 'week' : `${interval / 7} weeks`) : `${interval} days`;
+  const draftPace = !(start > 0 && interval > 0 && percent > 0) ? ''
+    : `${inputs.shape === 'percent' ? `${tidy(percent)}% of the current dose` : fmtDose(strategy.amount)} every ${rhythm} (calculator draft)`;
+  const draftDose = start > 0 ? fmtDose(start) : '';
+  useEffect(() => {
+    onDraftChange?.({ medicine: draftMedicine, dose: draftDose, pace: draftPace });
+  }, [onDraftChange, draftMedicine, draftDose, draftPace]);
 
   useEffect(() => {
     if (!result) return;

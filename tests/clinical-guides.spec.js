@@ -36,7 +36,7 @@ test('clinical guides fit 375px and 1280px in Dark, Light, and Nightstand modes'
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await process.getByRole('button', { name: /NICE NG215/ }).click();
-    for (const [theme, next] of [['dark', 'light'], ['light', 'nightstand'], ['nightstand', 'dark']]) {
+    for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.locator('.clinical-guide')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
