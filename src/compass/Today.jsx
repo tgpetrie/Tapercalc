@@ -6,6 +6,8 @@ import { DailyMeasurement } from './Measurement.jsx';
 import { FINAL_STEP_REVIEW } from './route.js';
 import { RestPointEntry } from './Safety.jsx';
 import DailyCheckIn from './DailyCheckIn.jsx';
+import { checkInFor, DOSE_SLOT_LABELS } from './dailyCheckIn.js';
+import { slotAmounts } from './measurement.js';
 import { isExcludedTaperProfile } from './drugClasses.js';
 import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
@@ -147,6 +149,48 @@ function DoseLog({ state, recordedDoses, actions, today }) {
     </form> : <button type="button" className="door door--primary" onClick={() => edit({
       id: crypto.randomUUID(), medication: state.medication, time: localClockTime(), isNew: true,
     })}>{date <= today ? 'Log dose taken' : 'Add planned dose'}</button>}
+  </section>;
+}
+
+/**
+ * Split days: check off each scheduled dose and note when symptoms rise in
+ * between, so interdose dips show up in the record instead of in memory.
+ */
+function DoseTimes({ state, today, dose, actions }) {
+  const slots = (state.doseSchedule || []).filter(slot => DOSE_SLOT_LABELS[slot]);
+  const log = checkInFor(state, today);
+  const taken = log.dosesTaken || {};
+  const spikes = log.interdose || [];
+  const amounts = state.strategy?.slots && Number.isFinite(dose)
+    ? slotAmounts(state.strategy, state.planAnchor?.dose ?? dose, dose) : null;
+  if (slots.length < 2) return null;
+  const lastTaken = [...slots].reverse().find(slot => taken[slot]);
+  return <section className="day-section dose-times" aria-labelledby="dose-times-title">
+    <h2 id="dose-times-title">Today’s doses</h2>
+    <ul className="dose-times__list">
+      {slots.map(slot => {
+        const label = DOSE_SLOT_LABELS[slot];
+        const mg = amounts?.[label === 'Afternoon' ? 'Midday' : label];
+        const time = taken[slot] && formatClockTime(taken[slot], state.timeFormat);
+        return <li key={slot}>
+          <button type="button" className="dose-times__check" aria-pressed={Boolean(taken[slot])}
+            onClick={() => actions.toggleDoseTaken(today, slot, localClockTime())}>
+            <span className="dose-times__box" aria-hidden="true">{taken[slot] ? '✓' : ''}</span>
+            <span>{label}{mg != null && <span className="num"> · {fmtDose(mg)}</span>}</span>
+            <span className="dose-times__time num">{time ? `Taken ${time}` : 'Not yet'}</span>
+          </button>
+        </li>;
+      })}
+    </ul>
+    <button type="button" className="margin-link" onClick={() => actions.addInterdoseSpike(today,
+      { time: localClockTime(), after: lastTaken || '' })}>Symptoms rising between doses? Log the time</button>
+    {spikes.length > 0 && <ul className="dose-times__spikes">
+      {spikes.map((spike, index) => <li key={`${spike.time}-${index}`} className="num">
+        Between-dose rise at {formatClockTime(spike.time, state.timeFormat)}{spike.after && ` · after ${DOSE_SLOT_LABELS[spike.after]} dose`}
+        <button type="button" className="margin-link" aria-label={`Remove between-dose note at ${formatClockTime(spike.time, state.timeFormat)}`}
+          onClick={() => actions.removeInterdoseSpike(today, index)}>Remove</button>
+      </li>)}
+    </ul>}
   </section>;
 }
 
@@ -297,6 +341,7 @@ export default function Today({ state, recordedState = state, actions, today = t
               <DailyMeasurement strategy={state.strategy} dose={measurementDose} previousDose={future.plannedDose ?? measurementDose}
                 baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
             </>}
+            {hasDailyDose && <DoseTimes state={state} today={iso} dose={measurementDose} actions={actions} />}
             <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso} />
             <RestPointEntry state={state} onSave={actions.addRestPoint} />
           </div>

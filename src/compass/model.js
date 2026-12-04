@@ -288,13 +288,36 @@ function savedAnchor(state) {
   return { date, dose: currentDose(state, date), medication: state.medication };
 }
 
-function datedRoute(state, strategy, anchor, asOf = todayISO()) {
+/**
+ * Single-step edits on the active route, keyed by the step's position in the
+ * projection. Each can change that step's dose, shift it later (a longer
+ * hold before it) or earlier (a shorter one), or add a Rest Point before it.
+ * Later steps keep their doses and simply move with the shift.
+ */
+function applyStepEdits(steps, edits) {
+  if (!edits || !Object.keys(edits).length) return steps.map((step, routeIndex) => ({ ...step, routeIndex }));
+  let shift = 0;
+  return steps.map((step, routeIndex) => {
+    const edit = edits[routeIndex];
+    if (!edit) return { ...step, routeIndex, date: addDays(step.date, shift) };
+    shift += edit.restDays || 0;
+    const date = addDays(step.date, shift);
+    shift += edit.holdShift || 0;
+    return {
+      ...step, routeIndex, date, edited: true,
+      ...(edit.dose != null ? { dose: edit.dose } : {}),
+      ...(edit.restDays ? { restBefore: edit.restDays } : {}),
+    };
+  });
+}
+
+function datedRoute(state, strategy, anchor, asOf = todayISO(), edits = null) {
   const route = projectRoute(anchor.dose, strategy, anchor.date, null, { decimals: 3 });
   const open = openRestPoint(state, asOf);
   const holds = routeHolds(state).filter(hold => hold.endsOn > anchor.date);
   let delay = 0;
   let index = 0;
-  const dated = route.steps.map(step => {
+  const dated = applyStepEdits(route.steps, edits).map(step => {
     while (holds[index] && holds[index].date <= addDays(step.date, delay)) {
       const hold = holds[index++];
       delay += daysBetween(hold.date > anchor.date ? hold.date : anchor.date, hold.endsOn);
@@ -348,7 +371,7 @@ export function projectFuture(state, fromISO = todayISO(), strategyOverride = nu
     };
   }
 
-  const r = datedRoute(state, strat, anchor, fromISO);
+  const r = datedRoute(state, strat, anchor, fromISO, strategyOverride ? null : state.stepEdits);
   const steps = r.steps.filter(step => step.date >= fromISO);
   return {
     steps,
@@ -472,6 +495,7 @@ export function commitStrategy(state, strategy, iso = todayISO()) {
     planEffectiveOn: iso,
     pausedSince: null,
     routePlanned: true,
+    stepEdits: {},
     revisionHistory: [...(state.revisionHistory || []), { eventType: 'route_edit', timestamp: new Date().toISOString(),
       summary: `Target ${fmtDose(state.strategy.targetDose)} → ${fmtDose(savedStrategy.targetDose)}. ${paceSentence(state, savedStrategy)}` }],
   };
@@ -516,6 +540,74 @@ export function adjustDoseToday(state, mg, note = '') {
       day: dayNumber(state), ...(note ? { note } : {}),
     }],
   };
+}
+
+export const STEP_EDIT_LIMIT_DAYS = 365;
+
+/**
+ * Edit one upcoming step of the active route without redrawing the rest.
+ * `dose` changes this step's amount (it must stay between its neighbors),
+ * `holdDays` sets how long this dose is held before the next step, and
+ * `restDays` adds a Rest Point just before this step. Returns the state
+ * unchanged, with no edit applied, when the change would break the line.
+ */
+export function editStep(state, routeIndex, { dose, holdDays, restDays } = {}, iso = todayISO()) {
+  if (!state.routePlanned || state.pausedSince || openRestPoint(state, iso)) return { state, error: 'Steps can be edited while a route is active.' };
+  const route = projectFuture(state, iso);
+  const steps = route.steps;
+  const position = steps.findIndex(step => step.routeIndex === routeIndex);
+  const step = steps[position];
+  if (!step || step.date <= iso) return { state, error: 'Only upcoming steps can be edited.' };
+  const previous = position > 0 ? steps[position - 1] : { dose: route.plannedDose, date: iso };
+  const next = steps[position + 1];
+  const edits = { ...(state.stepEdits || {}) };
+  const current = { ...(edits[routeIndex] || {}) };
+  const summary = [];
+
+  if (dose != null && Math.abs(dose - step.dose) > 1e-9) {
+    if (!next) return { state, error: 'The final step is the route’s endpoint. Change the target in the map table.' };
+    if (!Number.isFinite(dose) || dose >= previous.dose - 1e-9 || dose <= next.dose + 1e-9) {
+      return { state, error: `Enter a dose between ${fmtDose(next.dose)} and ${fmtDose(previous.dose)}.` };
+    }
+    current.dose = Math.round(dose * 1000) / 1000;
+    summary.push(`dose ${fmtDose(step.dose)} → ${fmtDose(current.dose)}`);
+  }
+  if (restDays != null && restDays !== (current.restDays || 0)) {
+    if (!Number.isInteger(restDays) || restDays < 0 || restDays > STEP_EDIT_LIMIT_DAYS) {
+      return { state, error: `Enter a Rest Point of 0 to ${STEP_EDIT_LIMIT_DAYS} days.` };
+    }
+    summary.push(restDays ? `Rest Point of ${restDays} days before ${prettyDate(step.date)}` : 'Rest Point removed');
+    if (restDays) current.restDays = restDays; else delete current.restDays;
+  }
+  if (holdDays != null) {
+    if (!next) return { state, error: 'The final step has no next step to hold before.' };
+    const gap = daysBetween(step.date, next.date);
+    if (!Number.isInteger(holdDays) || holdDays < 1 || holdDays > STEP_EDIT_LIMIT_DAYS) {
+      return { state, error: `Enter a hold of 1 to ${STEP_EDIT_LIMIT_DAYS} days.` };
+    }
+    if (holdDays !== gap) {
+      current.holdShift = (current.holdShift || 0) + holdDays - gap;
+      if (!current.holdShift) delete current.holdShift;
+      summary.push(`hold ${gap} → ${holdDays} days at ${fmtDose(current.dose ?? step.dose)}`);
+    }
+  }
+  if (Object.keys(current).length) edits[routeIndex] = current; else delete edits[routeIndex];
+  if (!summary.length) return { state, error: '' };
+  return {
+    state: {
+      ...state,
+      stepEdits: edits,
+      revisionHistory: [...(state.revisionHistory || []), { eventType: 'step_edit', timestamp: new Date().toISOString(),
+        summary: `Step on ${prettyDate(step.date)}: ${summary.join('; ')}.` }],
+    },
+    error: '',
+  };
+}
+
+export function clearStepEdit(state, routeIndex) {
+  const edits = { ...(state.stepEdits || {}) };
+  delete edits[routeIndex];
+  return { ...state, stepEdits: edits };
 }
 
 /** A rest point beginning today, at today's dose. Part of the route. */
@@ -602,12 +694,13 @@ export function removeDoseEntry(state, id) {
 export function scheduleRows(state) {
   const versions = (state.routeHistory || []).filter(version => version.anchor);
   if (state.routePlanned && !isExcludedTaperProfile(state)) versions.push({ anchor: savedAnchor(state), strategy: state.strategy,
-    effectiveOn: state.planEffectiveOn, retiredOn: state.pausedSince });
+    effectiveOn: state.planEffectiveOn, retiredOn: state.pausedSince, current: true });
   const rows = [...(state.doseLog || [])];
   for (const version of versions) {
     const start = version.anchor.date;
     const cutoff = version.retiredOn;
-    const route = datedRoute(state, normalizeStrategy(version.strategy), version.anchor);
+    const route = datedRoute(state, normalizeStrategy(version.strategy), version.anchor, todayISO(),
+      version.current ? state.stepEdits : null);
     let previous = version.anchor.dose;
     let inRelative = false;
     for (const step of [{ date: start, dose: previous }, ...route.steps, ...(!cutoff ? route.relativeSteps : [])]) {

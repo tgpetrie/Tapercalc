@@ -165,3 +165,33 @@ test('the optional Field Dossier round-trips through IndexedDB and JSON backup',
   const [copy] = await repo.importBackup('another owner', backup);
   assert.deepEqual((await repo.load('another owner', copy)).dossier, original.dossier);
 });
+
+test('context triggers, split-dose check-offs, between-dose rises, and step edits survive IndexedDB and JSON backup', async t => {
+  const { commitStrategy, editStep } = await import('../compass/model.js');
+  const { toggleCheckInTrigger, toggleDoseTaken, addInterdoseSpike } = await import('../compass/dailyCheckIn.js');
+  const db = createCompassDb('compass-slice-8-fields-test');
+  t.after(() => db.delete());
+  const repo = createRepository(db);
+  const date = '2026-01-01';
+  const stamp = '2026-01-01T12:00:00.000Z';
+  let state = commitStrategy(freshState({ medication: 'Clonazepam', dose: 1, startDate: date, doseSchedule: ['morning', 'bedtime'] }),
+    { shape: 'percent', percent: 10, intervalDays: 14, targetDose: 0.5 }, date);
+  state = toggleCheckInTrigger(state, date, 'poor-sleep', stamp);
+  state = toggleDoseTaken(state, date, 'morning', '08:15', stamp);
+  state = addInterdoseSpike(state, date, { time: '14:40', after: 'morning' }, stamp);
+  const step = editStep(state, 2, { holdDays: 28 }, date);
+  assert.equal(step.error, '');
+  state = step.state;
+  await repo.save('owner', 'plan', state);
+  const check = saved => {
+    assert.deepEqual(saved.dailyLogs[date].triggerIds, ['poor-sleep']);
+    assert.deepEqual(saved.dailyLogs[date].dosesTaken, { morning: '08:15' });
+    assert.deepEqual(saved.dailyLogs[date].interdose, [{ time: '14:40', after: 'morning' }]);
+    assert.deepEqual(saved.stepEdits, state.stepEdits);
+    assert.equal(saved.revisionHistory.at(-1).eventType, 'step_edit');
+  };
+  check(await repo.load('owner', 'plan'));
+  const backup = JSON.parse(JSON.stringify(await repo.exportBackup('owner')));
+  const [copy] = await repo.importBackup('another owner', backup);
+  check(await repo.load('another owner', copy));
+});

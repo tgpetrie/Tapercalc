@@ -9,6 +9,9 @@ import { ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
 import { CompassIcon } from './CompassIcons.jsx';
 import { THEMES } from './appearance.js';
 
+const DOSE_SPLITS = [[1, ['morning']], [2, ['morning', 'evening']], [3, ['morning', 'midday', 'evening']],
+  [4, ['morning', 'midday', 'evening', 'bedtime']]];
+
 /**
  * Settings — a door, not a destination. One flat list.
  * Data dignity is a headline here, not fine print.
@@ -192,6 +195,17 @@ export default function Settings({ state, actions, identity, profileId, profiles
           {state.medication} · currently {fmtDose(currentDose(state))}
         </span>
       </div>
+      {!state.doseSchedule?.includes('as needed') && <div className="settings__row">
+        <span className="settings__label" id="dose-split-label">Doses per day</span>
+        <div className="settings__actions" role="group" aria-labelledby="dose-split-label">
+          {DOSE_SPLITS.map(([count, times]) => <button type="button" className="chip" key={count}
+            aria-pressed={(state.doseSchedule?.length || 1) === count}
+            onClick={() => actions.setDoseSchedule(count === 1 && state.doseSchedule?.length === 1 ? state.doseSchedule : times)}>
+            {count === 1 ? 'Once' : `${count} doses`}
+          </button>)}
+        </div>
+        <span className="settings__value">Split days show a check-off for each dose on Today.</span>
+      </div>}
       <div id="concurrent-medications" tabIndex={-1} ref={concurrent}>
         <ConcurrentMedicationFields medications={medicineDraft}
           onChange={entries => { setMedicineDraft(entries); setMedicineSaved(false); }}

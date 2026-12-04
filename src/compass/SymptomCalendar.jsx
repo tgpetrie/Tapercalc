@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { calendarDate, calendarMonth, symptomMarkers } from './symptomCalendar.js';
-import { FEELING_LABELS } from './journalDisplay.js';
+import { FEELING_LABELS, formatClockTime } from './journalDisplay.js';
 import DailyCheckIn, { SymptomDot } from './DailyCheckIn.jsx';
 import PatternStats from './PatternStats.jsx';
-import { checkInCatalogs, checkInFor, checkInLabels, WINDOW_LABEL } from './dailyCheckIn.js';
+import { checkInCatalogs, checkInFor, checkInLabels, DOSE_SLOT_LABELS, triggerLabels, WINDOW_LABEL } from './dailyCheckIn.js';
 import { activeHold, currentDose, fmtDose, recordedReductionDates, toISO } from './model.js';
 import { isLiquid } from './measurement.js';
 
@@ -70,6 +70,11 @@ function DaySummary({ state, date, today, cut, onJump, onEdit, summaryRef }) {
       <div><dt>Symptoms</dt><dd>{symptoms.length ? <ul className="calendar-day-card__tags">
         {symptoms.map(tag => <li key={tag.id}><SymptomDot color={tag.colorHex} />{tag.label}</li>)}
       </ul> : 'No symptoms logged'}</dd></div>
+      {triggerLabels(log).length > 0 && <div><dt>Context</dt><dd>{triggerLabels(log).join(' · ')}</dd></div>}
+      {Object.keys(log.dosesTaken || {}).length > 0 && <div><dt>Doses checked off</dt><dd className="num">
+        {Object.entries(log.dosesTaken).map(([slot, time]) => `${DOSE_SLOT_LABELS[slot]} ${formatClockTime(time, state.timeFormat)}`).join(' · ')}</dd></div>}
+      {(log.interdose || []).length > 0 && <div><dt>Between-dose rises</dt><dd className="num">
+        {log.interdose.map(spike => formatClockTime(spike.time, state.timeFormat)).join(' · ')}</dd></div>}
       <div><dt>Note</dt><dd>{journal.note || log.note || 'No note kept'}{journal.note && log.note &&
         journal.note !== log.note && <p>Check-in note · {log.note}</p>}</dd></div>
     </dl>
@@ -138,10 +143,10 @@ export default function SymptomCalendar({ state, today, actions, onJump }) {
         const matches = (!symptom || labels.symptoms.some(tag => tag.id === symptom)) &&
           ((!prn && !activity) || (prn && hasMed) || (activity && hasActivity));
         const description = [DATE.format(calendarDate(date)), rest && 'Rest Point', window && 'Steady Window', cut && 'recorded reduction',
-          ...labels.symptoms.map(tag => tag.label), hasMed && 'as-needed meds', hasActivity && 'activities'].filter(Boolean).join(', ');
+          ...labels.symptoms.map(tag => tag.label), ...triggerLabels(log), hasMed && 'as-needed meds', hasActivity && 'activities'].filter(Boolean).join(', ');
         return <button className={`calendar-cell${rest ? ' calendar-cell--rest' : ''}${window ? ' calendar-cell--window' : ''}${!matches ? ' calendar-cell--dim' : ''}`}
           aria-label={description} aria-current={date === today ? 'date' : undefined} aria-pressed={selected === date}
-          type="button" key={date} onClick={() => setSelected(date)}>
+          title={description} type="button" key={date} onClick={() => setSelected(date)}>
           <span className="calendar-number">{Number(date.slice(-2))}{cut && <span className="calendar-cut" aria-hidden="true">↓</span>}</span>
           <span className="calendar-dots" aria-hidden="true">
             {dots.map(tag => <SymptomDot color={tag.colorHex} key={tag.id} />)}

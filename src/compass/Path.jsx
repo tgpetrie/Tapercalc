@@ -8,8 +8,9 @@ import { WINDOW_LABEL } from './dailyCheckIn.js';
 import { HORIZON_LABEL } from './route.js';
 import {
   activeHold, addDays, prettyDate, fmtDose, recordedReductionDates,
-  currentDose, weatherSentence,
+  currentDose, weatherSentence, daysBetween,
 } from './model.js';
+import { symptomSeverityByDate, triggerLabels } from './dailyCheckIn.js';
 import {
   W, TOP_PAD, PPD_PAST, PPD_FUTURE,
   buildGeometry, doseOnDay, inkPath, pencilPath, journalRuns,
@@ -49,6 +50,7 @@ function captionFor(state, g, day, settled) {
     return {
       date: `${prettyDate(iso)} · Day ${day}`,
       text: [sentence, state.dailyLogs?.[iso]?.window === true && `${WINDOW_LABEL}.`,
+        triggerLabels(state.dailyLogs?.[iso]).length > 0 && `Context: ${triggerLabels(state.dailyLogs[iso]).join(', ')}.`,
         settled.has(iso) && 'Settled Rest Point.', feeling ? `Felt ${feeling.toLowerCase()}.` : weather, note && `“${note}”`].filter(Boolean).join(' '),
       entries,
     };
@@ -78,6 +80,85 @@ function PauseMark({ x, y }) {
 function CutMark({ x, y, future = false }) {
   return <path className={future ? 'path__cut path__cut--future' : 'path__cut'}
     d={`M${x + 5} ${y - 1.5}l2.5 2.5 2.5-2.5`} />;
+}
+
+function StepEditor({ step, holdDays, isLast, onSave, onCancel }) {
+  const [dose, setDose] = useState(String(step.dose));
+  const [hold, setHold] = useState(holdDays == null ? '' : String(holdDays));
+  const [rest, setRest] = useState(String(step.restBefore || ''));
+  const [error, setError] = useState('');
+  return <form className="step-editor" onSubmit={event => {
+    event.preventDefault();
+    const patch = {
+      ...(!isLast ? { dose: Number(dose) } : {}),
+      ...(!isLast && hold !== '' ? { holdDays: Number(hold) } : {}),
+      restDays: rest === '' ? 0 : Number(rest),
+    };
+    const problem = onSave(patch);
+    if (problem) setError(problem);
+  }}>
+    {!isLast && <label className="welcome__field">Dose at this step (mg)
+      <input type="number" inputMode="decimal" min="0" step="0.001" value={dose} onChange={event => setDose(event.target.value)} required />
+    </label>}
+    {!isLast && <label className="welcome__field">Hold at this dose (days)
+      <input type="number" inputMode="numeric" min="1" step="1" value={hold} onChange={event => setHold(event.target.value)} required />
+    </label>}
+    <label className="welcome__field">Rest Point before this step (days, optional)
+      <input type="number" inputMode="numeric" min="0" step="1" value={rest} placeholder="0" onChange={event => setRest(event.target.value)} />
+    </label>
+    {isLast && <p className="check-in-muted">This is the route’s endpoint. Its dose comes from the target in the map table.</p>}
+    <p className="check-in-muted">Only this step changes. Later steps keep their doses and move with any new timing. Review changes with your prescriber.</p>
+    {error && <p className="caution" role="alert">{error}</p>}
+    <div className="settings__actions">
+      <button type="submit" className="door door--primary">Save step</button>
+      <button type="button" className="door" onClick={onCancel}>Cancel</button>
+    </div>
+  </form>;
+}
+
+function UpcomingSteps({ steps, actions, today }) {
+  const [editing, setEditing] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  if (!steps.length) return null;
+  const visible = showAll ? steps : steps.slice(0, 8);
+  return <section className="upcoming-steps" aria-labelledby="upcoming-steps-title">
+    <h2 id="upcoming-steps-title" className="section-heading">Upcoming steps</h2>
+    <p className="check-in-muted">Select a step to adjust its dose, how long it holds, or to add a Rest Point before it.</p>
+    <ol className="upcoming-steps__list">
+      {visible.map((step, index) => {
+        const next = steps[index + 1];
+        const holdDays = next ? daysBetween(step.date, next.date) : null;
+        const open = editing === step.routeIndex;
+        return <li key={step.routeIndex ?? step.date} className={open ? 'upcoming-step is-editing' : 'upcoming-step'}>
+          <div className="upcoming-step__row num">
+            <span className="upcoming-step__index">Step {index + 1}</span>
+            <span>{prettyDate(step.date)}</span>
+            <strong>{fmtDose(step.dose)}</strong>
+            <span className="upcoming-step__hold">{holdDays ? `holds ${holdDays} days` : 'endpoint'}</span>
+            {step.restBefore > 0 && <span className="upcoming-step__tag">Rest Point {step.restBefore} d before</span>}
+            {step.edited && <span className="upcoming-step__tag">Edited</span>}
+            {step.date > today && !open && <button type="button" className="margin-link"
+              aria-label={`Edit step ${index + 1} on ${prettyDate(step.date)}`}
+              onClick={() => { setNotice(''); setEditing(step.routeIndex); }}>Edit step</button>}
+            {step.edited && !open && <button type="button" className="margin-link"
+              aria-label={`Undo edits to step ${index + 1}`}
+              onClick={() => { actions.clearStepEdit(step.routeIndex); setNotice(`Step ${index + 1} is back to its planned values.`); }}>Undo</button>}
+          </div>
+          {open && <StepEditor step={step} holdDays={holdDays} isLast={!next}
+            onCancel={() => setEditing(null)}
+            onSave={patch => {
+              const error = actions.editStep(step.routeIndex, patch);
+              if (!error) { setEditing(null); setNotice(`Step ${index + 1} saved. The rest of the route kept its doses.`); }
+              return error;
+            }} />}
+        </li>;
+      })}
+    </ol>
+    {steps.length > 8 && <button type="button" className="margin-link" aria-expanded={showAll}
+      onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer steps' : `Show all ${steps.length} steps`}</button>}
+    <p className="today-save-status" role="status">{notice}</p>
+  </section>;
 }
 
 export default function Path({ state, today, actions, view, onView, onOpenPlanning, onOpenSummary }) {
@@ -163,7 +244,8 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
     <main className="page path">
       <h1>Path</h1>
       <div className="path-horizon">
-        <ElevationLine state={state} today={today} future={g.future} openEnded={openEnded} />
+        <ElevationLine state={state} today={today} future={g.future} openEnded={openEnded}
+          symptoms={symptomSeverityByDate(state, state.startDate, today)} />
       </div>
       <div className="path-view-choice" role="group" aria-label="Path view">
         <button className="chip" type="button" aria-pressed={view === 'timeline'} onClick={() => onView('timeline')}>Timeline</button>
@@ -280,6 +362,8 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
         </svg>
 
       </div>
+
+      {!openEnded && !g.future.paused && actions?.editStep && <UpcomingSteps steps={futureNodes} actions={actions} today={today} />}
 
       <div className="path__actions">
         <button className="door" onClick={onOpenSummary}>Clinician Printout</button>

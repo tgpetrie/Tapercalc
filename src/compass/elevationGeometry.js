@@ -89,8 +89,10 @@ export function buildElevation({ startDate, today, events = [], steps = [], open
     return { date, dose, projected: projectedPoint, x, y: dose === undefined ? todayY : yFor(dose) };
   }
 
+  const xForDate = date => date >= today ? (date === today ? todayX : futureX(date)) : pastX(date);
+
   return {
-    past: routeLine(pastPoints), future, todayX, todayY, fadeEnd, rests,
+    past: routeLine(pastPoints), future, todayX, todayY, fadeEnd, rests, xForDate,
     todayOffset, lastOffset, referenceDose, offsetAtX, pointAtOffset,
   };
 }

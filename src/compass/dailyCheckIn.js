@@ -25,6 +25,47 @@ export const STARTER_ACTIVITIES = [
 
 export const WINDOW_LABEL = 'Window (steadier day)';
 
+/** Optional context that can make a day harder for reasons other than the taper. */
+export const CONTEXT_TRIGGERS = [
+  ['poor-sleep', 'Poor Sleep'], ['caffeine', 'Caffeine'], ['high-stress', 'High Stress'],
+  ['alcohol', 'Alcohol'], ['new-med', 'New Med / Supplement'], ['illness', 'Illness'],
+].map(([id, label]) => ({ id, label }));
+
+export const DOSE_SLOT_LABELS = { morning: 'Morning', midday: 'Afternoon', evening: 'Evening', bedtime: 'Bedtime' };
+
+export function triggerLabels(log) {
+  const ids = log?.triggerIds || [];
+  return CONTEXT_TRIGGERS.filter(trigger => ids.includes(trigger.id)).map(trigger => trigger.label);
+}
+
+export function toggleCheckInTrigger(state, date, id, updatedAt) {
+  if (!CONTEXT_TRIGGERS.some(trigger => trigger.id === id)) return state;
+  return updateCheckIn(state, date, log => {
+    const ids = log.triggerIds || [];
+    return { ...log, triggerIds: ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id] };
+  }, updatedAt);
+}
+
+/** Check off (or un-check) one of the day's scheduled doses, keeping the time it was marked. */
+export function toggleDoseTaken(state, date, slot, time, updatedAt) {
+  if (!DOSE_SLOT_LABELS[slot]) return state;
+  return updateCheckIn(state, date, log => {
+    const taken = { ...(log.dosesTaken || {}) };
+    if (taken[slot]) delete taken[slot];
+    else taken[slot] = time;
+    return { ...log, dosesTaken: taken };
+  }, updatedAt);
+}
+
+/** Record that symptoms rose between doses, and which dose it followed. */
+export function addInterdoseSpike(state, date, { time, after }, updatedAt) {
+  return updateCheckIn(state, date, log => ({ ...log, interdose: [...(log.interdose || []), { time, after: after || '' }] }), updatedAt);
+}
+
+export function removeInterdoseSpike(state, date, index, updatedAt) {
+  return updateCheckIn(state, date, log => ({ ...log, interdose: (log.interdose || []).filter((_, item) => item !== index) }), updatedAt);
+}
+
 export const INTENSITIES = ['mild', 'moderate', 'severe'];
 
 export function checkInCatalogs(state) {
@@ -42,7 +83,8 @@ export function checkInFor(state, date) {
 }
 
 export function checkInCount(log) {
-  return log.symptomIds.length + log.prnMedEntries.length + log.activityIds.length + Number(Boolean(log.note)) + Number(log.window === true);
+  return log.symptomIds.length + log.prnMedEntries.length + log.activityIds.length + Number(Boolean(log.note)) + Number(log.window === true) +
+    (log.triggerIds?.length || 0);
 }
 
 export function updateCheckIn(state, date, change, updatedAt) {
@@ -118,4 +160,28 @@ export function checkInLabels(state, log) {
 
 export function urgentCheckInSymptoms(state, log) {
   return checkInLabels(state, log).symptoms.filter(tag => tag.isUrgent);
+}
+
+const INTENSITY_SCORE = { mild: 1, moderate: 2, severe: 3 };
+const WEATHER_SCORE = { clear: 0, unsettled: 1, foggy: 2, stormy: 3 };
+export const SEVERITY_WORDS = ['steady', 'mild', 'moderate', 'severe'];
+
+/**
+ * A 0–3 symptom score for each recorded day: the logged intensity (or mild
+ * when symptoms were tagged without one), raised by a harder day's weather.
+ * Used only to draw the overlay that shows lag between a cut and a wave.
+ */
+export function symptomSeverityByDate(state, from, to) {
+  const dates = new Set([...Object.keys(state.dailyLogs || {}), ...Object.keys(state.journal || {})]);
+  const days = {};
+  for (const date of dates) {
+    if (date < from || date > to) continue;
+    const log = state.dailyLogs?.[date];
+    const symptomScore = log?.symptomIds?.length ? INTENSITY_SCORE[log.intensity] || 1 : 0;
+    const weatherScore = WEATHER_SCORE[state.journal?.[date]?.weather] || 0;
+    const score = log?.window === true ? 0 : Math.max(symptomScore, weatherScore);
+    if (!log && !state.journal?.[date]?.weather) continue;
+    days[date] = { score, triggers: triggerLabels(log) };
+  }
+  return days;
 }

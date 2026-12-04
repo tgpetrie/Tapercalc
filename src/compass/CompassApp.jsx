@@ -5,13 +5,14 @@ import {
   activeHold, setMedication, setDoseSchedule, editOrigin,
   adjustDoseToday, addRestPoint, pauseRoute, resumeRoute, restoreRoute,
   addClinicQuestion, setConcurrentMedications,
-  saveDoseEntry, removeDoseEntry,
+  saveDoseEntry, removeDoseEntry, editStep, clearStepEdit,
   todayISO, migrate,
 } from './model.js';
 import Today from './Today.jsx';
 import Profile from './Profile.jsx';
 import { taperClassFor } from './drugClasses.js';
-import { changeCheckInTag, saveCheckInTag, toggleCheckInTag, toggleCheckInWindow, updateCheckIn } from './dailyCheckIn.js';
+import { addInterdoseSpike, changeCheckInTag, removeInterdoseSpike, saveCheckInTag, toggleCheckInTag, toggleCheckInTrigger, toggleCheckInWindow,
+  toggleDoseTaken, updateCheckIn } from './dailyCheckIn.js';
 import Path from './Path.jsx';
 import MapTable from './MapTable.jsx';
 import Calculator from './Calculator.jsx';
@@ -164,6 +165,12 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     addRestPoint: (days) => setState(s => addRestPoint(s, days)),
     restoreRoute: dose => setState(s => restoreRoute(s, dose)),
     pauseRoute: () => setState(s => pauseRoute(s)),
+    editStep: (routeIndex, patch) => {
+      const { error } = editStep(state, routeIndex, patch, today);
+      if (!error) setState(s => editStep(s, routeIndex, patch, today).state);
+      return error;
+    },
+    clearStepEdit: routeIndex => setState(s => clearStepEdit(s, routeIndex)),
     resumeRoute: () => setState(s => resumeRoute(s)),
     saveDoseEntry: entry => persistChange(s => saveDoseEntry(
       entry.date === today && entry.actual != null ? markDay(s, today) : s, entry
@@ -172,6 +179,22 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     toggleCheckInTag: (date, kind, id) => {
       const now = new Date().toISOString();
       setState(s => toggleCheckInTag(s, date, kind, id, now));
+    },
+    toggleCheckInTrigger: (date, id) => {
+      const now = new Date().toISOString();
+      setState(s => toggleCheckInTrigger(s, date, id, now));
+    },
+    toggleDoseTaken: (date, slot, time) => {
+      const now = new Date().toISOString();
+      setState(s => toggleDoseTaken(s, date, slot, time, now));
+    },
+    addInterdoseSpike: (date, spike) => {
+      const now = new Date().toISOString();
+      setState(s => addInterdoseSpike(s, date, spike, now));
+    },
+    removeInterdoseSpike: (date, index) => {
+      const now = new Date().toISOString();
+      setState(s => removeInterdoseSpike(s, date, index, now));
     },
     toggleCheckInWindow: date => {
       const now = new Date().toISOString();

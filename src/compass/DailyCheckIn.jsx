@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { checkInCatalogs, checkInCount, checkInFor, INTENSITIES, SYMPTOM_SWATCHES, urgentCheckInSymptoms, WINDOW_LABEL } from './dailyCheckIn.js';
+import { checkInCatalogs, checkInCount, checkInFor, CONTEXT_TRIGGERS, INTENSITIES, SYMPTOM_SWATCHES, urgentCheckInSymptoms, WINDOW_LABEL } from './dailyCheckIn.js';
 import { InkMark, WindowGlyph } from './JournalMarks.jsx';
 import { CheckInUrgentBanner } from './Safety.jsx';
 import { todayISO } from './model.js';
@@ -113,6 +113,15 @@ export default function DailyCheckIn({ state, date, actions, calendar = false })
             </select>
           </label>}
         </TagSection>
+        <section className="check-in-section check-in-context">
+          <h3 id={`context-${date}`}>Context (optional)</h3>
+          <p className="check-in-muted">Other things that can shape a day, so a hard day is not blamed on the taper alone.</p>
+          <div className="check-in-chips" role="group" aria-labelledby={`context-${date}`}>
+            {CONTEXT_TRIGGERS.map(trigger => <button className="check-in-chip" type="button" key={trigger.id}
+              aria-pressed={(log.triggerIds || []).includes(trigger.id)}
+              onClick={() => actions.toggleCheckInTrigger(date, trigger.id)}>{trigger.label}</button>)}
+          </div>
+        </section>
         <TagSection kind="prn_med" label="As-Needed / Supplemental Meds" catalog={dailySupportCatalog.filter(tag => tag.type === 'prn_med')}
           logs={dailyLogs} selected={log.prnMedEntries.map(med => med.catalogId)} date={date} actions={actions}>
           {log.prnMedEntries.map(med => <label className="check-in-field" key={med.catalogId}>Dose or note for {med.label} (optional)

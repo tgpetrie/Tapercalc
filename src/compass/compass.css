@@ -2160,3 +2160,26 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
     --danger-text: #853C32;
   }
 }
+
+/* Path: upcoming steps with inline single-step editing. */
+.upcoming-steps { margin-block: 32px 8px; }
+.upcoming-steps__list { list-style: none; margin: 12px 0 8px; padding: 0; border-top: 1px solid var(--border-hairline); }
+.upcoming-step { border-bottom: 1px solid var(--border-hairline); padding: 10px 0; }
+.upcoming-step__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 0.9rem; }
+.upcoming-step__index { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); min-width: 4.5em; }
+.upcoming-step__hold { color: var(--text-secondary); }
+.upcoming-step__tag {
+  padding: 1px 6px; border: 1px solid var(--border-hairline); border-radius: 2px; font-family: var(--font-mono);
+  font-size: 11px; color: var(--accent-brass-ink);
+}
+.upcoming-step .margin-link { margin-inline-start: auto; }
+.upcoming-step .margin-link + .margin-link { margin-inline-start: 0; }
+.step-editor { display: grid; gap: 10px; margin-block: 12px 4px; padding: 12px; border: 1px solid var(--border-hairline); border-radius: 3px; background: var(--bg-surface); box-shadow: var(--raised-depth); }
+.step-editor input { max-width: 12rem; }
+
+/* Symptom overlay on the elevation line: quiet terracotta ticks below the ground. */
+.elevation__symptom { stroke: var(--danger-text); stroke-width: 2px; stroke-linecap: round; opacity: 0.55; }
+.elevation__symptom[data-score='3'] { opacity: 0.9; }
+.elevation__symptom-readout { color: var(--callout-text); }
+.elevation__symptom-toggle { margin-inline-start: 8px; font-size: 11px; padding: 2px 8px; }
+.elevation__legend { color: var(--text-secondary); }

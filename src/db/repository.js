@@ -2,7 +2,7 @@ import { CHECK_IN_TABLES, createCompassDb, LEGACY_TABLES, seedCheckInCatalogs, T
 import { addDays, migrate, projectFuture } from '../compass/model.js';
 import { normalizeStrategy, projectRoute, strategyFromCalculator } from '../compass/route.js';
 import { formulationIssue } from '../compass/measurement.js';
-import { checkInCatalogs, INTENSITIES } from '../compass/dailyCheckIn.js';
+import { checkInCatalogs, CONTEXT_TRIGGERS, DOSE_SLOT_LABELS, INTENSITIES } from '../compass/dailyCheckIn.js';
 
 export const SCHEMA_VERSION = 2;
 export const LOCAL_OWNER = 'guest';
@@ -26,6 +26,13 @@ const tagList = value => Array.isArray(value) && new Set(value).size === value.l
 const prnList = value => Array.isArray(value) && value.every(entry =>
   object(entry) && text(entry.catalogId) && text(entry.label) && (entry.doseNote === undefined || typeof entry.doseNote === 'string')) &&
   new Set(value.map(entry => entry.catalogId)).size === value.length;
+const TRIGGER_IDS = new Set(CONTEXT_TRIGGERS.map(trigger => trigger.id));
+const clockTime = value => typeof value === 'string' && /^\d{2}:\d{2}$/.test(value);
+const triggerList = value => tagList(value) && value.every(item => TRIGGER_IDS.has(item));
+const dosesTakenMap = value => object(value) && Object.entries(value).every(([slot, time]) => DOSE_SLOT_LABELS[slot] && clockTime(time));
+const interdoseList = value => Array.isArray(value) && value.every(entry => object(entry) && clockTime(entry.time) &&
+  (entry.after === '' || Boolean(DOSE_SLOT_LABELS[entry.after])));
+const optionalJson = (value, validate) => value === undefined || parsed(value, validate);
 const catalogTag = row => text(row.label) && typeof row.isCustom === 'boolean' &&
   (row.archived === undefined || typeof row.archived === 'boolean');
 
@@ -65,14 +72,16 @@ function cleanBackup(backup) {
       typeof row.isOpenEnded === 'boolean' && amount(row.holdDoseMg) && typeof row.note === 'string' &&
       parsed(row.symptomTagsJson, value => Array.isArray(value) && value.every(text)),
     clinicNotes: row => ['explorer', 'table', 'manual'].includes(row.source) && text(row.content) && text(row.createdAt),
-    revisionHistory: row => ['route_edit', 'rest_point', 'route_restoration'].includes(row.eventType) &&
+    revisionHistory: row => ['route_edit', 'rest_point', 'route_restoration', 'step_edit'].includes(row.eventType) &&
       text(row.summary) && text(row.timestamp),
     symptomCatalog: row => catalogTag(row) && /^#[0-9a-f]{6}$/i.test(row.colorHex) && typeof row.isUrgent === 'boolean',
     dailySupportCatalog: row => catalogTag(row) && ['prn_med', 'activity'].includes(row.type),
     dailyLogs: row => row.id === row.date && date(row.date) &&
       parsed(row.symptomIdsJson, tagList) && parsed(row.activityIdsJson, tagList) && parsed(row.prnMedEntriesJson, prnList) &&
       (!row.intensity || INTENSITIES.includes(row.intensity)) &&
-      (row.window === undefined || typeof row.window === 'boolean') && typeof row.note === 'string' && text(row.updatedAt),
+      (row.window === undefined || typeof row.window === 'boolean') && typeof row.note === 'string' && text(row.updatedAt) &&
+      optionalJson(row.triggerIdsJson, triggerList) && optionalJson(row.dosesTakenJson, dosesTakenMap) &&
+      optionalJson(row.interdoseJson, interdoseList),
   };
   for (const name of TABLES) {
     const identifiers = new Set();
@@ -100,10 +109,14 @@ function cleanBackup(backup) {
   return backup;
 }
 
-function unpackLog({ date, symptomIdsJson, prnMedEntriesJson, activityIdsJson, intensity, note, updatedAt, window }) {
+function unpackLog({ date, symptomIdsJson, prnMedEntriesJson, activityIdsJson, intensity, note, updatedAt, window,
+  triggerIdsJson, dosesTakenJson, interdoseJson }) {
   return { date, symptomIds: JSON.parse(symptomIdsJson), prnMedEntries: JSON.parse(prnMedEntriesJson),
     activityIds: JSON.parse(activityIdsJson), intensity: intensity || '', note, updatedAt,
-    ...(window === undefined ? {} : { window }) };
+    ...(window === undefined ? {} : { window }),
+    ...(triggerIdsJson === undefined ? {} : { triggerIds: JSON.parse(triggerIdsJson) }),
+    ...(dosesTakenJson === undefined ? {} : { dosesTaken: JSON.parse(dosesTakenJson) }),
+    ...(interdoseJson === undefined ? {} : { interdose: JSON.parse(interdoseJson) }) };
 }
 const orderedCatalog = rows => rows.length ? rows.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
   .map(({ planId, order, ...tag }) => tag) : undefined;
@@ -196,6 +209,9 @@ export function createRepository(db = createCompassDb()) {
             prnMedEntriesJson: encoded(log.prnMedEntries, []), activityIdsJson: encoded(log.activityIds, []),
             intensity: log.intensity || null, note: log.note, updatedAt: log.updatedAt,
             ...(log.window === undefined ? {} : { window: log.window }),
+            ...(log.triggerIds?.length ? { triggerIdsJson: encoded(log.triggerIds, []) } : {}),
+            ...(log.dosesTaken && Object.keys(log.dosesTaken).length ? { dosesTakenJson: encoded(log.dosesTaken, {}) } : {}),
+            ...(log.interdose?.length ? { interdoseJson: encoded(log.interdose, []) } : {}),
           }))),
         ]);
       });

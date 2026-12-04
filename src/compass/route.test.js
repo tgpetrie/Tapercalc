@@ -187,7 +187,7 @@ test('overlapping holds shift future dates by the union of both holds', () => {
   );
   assert.equal(activeHold(tracked, '2026-12-05').endsOn, '2026-12-14');
   const future = projectFuture(tracked, '2026-12-05');
-  assert.deepEqual(future.steps[0], { date: '2026-12-27', dose: 0.5 });
+  assert.deepEqual(future.steps[0], { date: '2026-12-27', dose: 0.5, routeIndex: 0 });
   assert.equal(future.steps.at(-1).dose, 0);
 });
 
@@ -215,4 +215,43 @@ test('formulation rounding never measures out less than a nonzero target', async
   const step = measureDose(0.25, 0.5, liquid, 2);
   assert.ok(step.rounded >= 0.25);
   assert.equal(step.review, true);
+});
+
+test('single-step edits change one step and shift later dates without redrawing doses', async () => {
+  const { editStep, clearStepEdit } = await import('./model.js');
+  const today = '2026-01-01';
+  let state = commitStrategy(freshState({ medication: 'Clonazepam', dose: 1, startDate: today }),
+    { shape: 'percent', percent: 10, intervalDays: 14, distribution: 'step', targetDose: 0.5 }, today);
+  const before = projectFuture(state, today).steps;
+  const third = before[2];
+
+  const longer = editStep(state, third.routeIndex, { holdDays: 28 }, today);
+  assert.equal(longer.error, '');
+  const afterHold = projectFuture(longer.state, today).steps;
+  assert.deepEqual(afterHold.map(step => step.dose), before.map(step => step.dose));
+  assert.equal(afterHold[2].date, third.date);
+  assert.equal(afterHold[3].date, addDays(third.date, 28));
+  assert.equal(afterHold.at(-1).date, addDays(before.at(-1).date, 14));
+
+  const rest = editStep(longer.state, third.routeIndex, { restDays: 7 }, today);
+  const afterRest = projectFuture(rest.state, today).steps;
+  assert.equal(afterRest[2].date, addDays(third.date, 7));
+  assert.equal(afterRest[2].restBefore, 7);
+  assert.equal(afterRest[1].date, before[1].date);
+
+  const dose = editStep(state, third.routeIndex, { dose: 0.75 }, today);
+  assert.equal(dose.error, '');
+  const afterDose = projectFuture(dose.state, today).steps;
+  assert.equal(afterDose[2].dose, 0.75);
+  assert.equal(afterDose[3].dose, before[3].dose);
+
+  const tooLow = editStep(state, third.routeIndex, { dose: before[3].dose }, today);
+  assert.match(tooLow.error, /Enter a dose between/);
+  assert.equal(tooLow.state, state);
+  const endpoint = editStep(state, before.at(-1).routeIndex, { dose: 0.51 }, today);
+  assert.match(endpoint.error, /endpoint/);
+
+  assert.deepEqual(clearStepEdit(dose.state, third.routeIndex).stepEdits, {});
+  const recommitted = commitStrategy(dose.state, { shape: 'percent', percent: 5, intervalDays: 28, targetDose: 0.5 }, today);
+  assert.deepEqual(recommitted.stepEdits, {});
 });
