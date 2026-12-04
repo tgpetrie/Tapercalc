@@ -282,6 +282,9 @@ export default function Today({ state, recordedState = state, actions, today = t
         <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso} />
         <FeelingCheckIn key={`feeling-${iso}`} feeling={entry.weather} onSave={actions.setWeather} />
         <DailyCheckIn key={`check-in-${iso}`} state={state} date={iso} actions={actions} />
+        {entry.weather === 'stormy' && recordedState?.dossier?.groundingKit && (
+          <button className="margin-link today-grounding" type="button" onClick={actions.openGroundingKit}>Open my Grounding Kit</button>
+        )}
         <RestPointEntry state={state} onSave={actions.addRestPoint} />
         <TodayNote key={`note-${iso}`} note={entry.note} onSave={actions.setNote} />
 
@@ -301,6 +304,7 @@ export default function Today({ state, recordedState = state, actions, today = t
           </button>
         </div>
 
+        <button className="margin-link today-calendar" type="button" onClick={actions.openCalendar}>Zoom out to Calendar →</button>
         {recorded.length > 0 && <section className="today-completion" aria-labelledby="today-completion-title">
           <div className="today-completion__heading"><InkMark size={22} /><h2 id="today-completion-title">Today is logged.</h2></div>
           <p className="num">{recorded.join(' · ')}</p>

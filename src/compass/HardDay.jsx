@@ -22,6 +22,9 @@ export default function HardDay({ state, actions, onClose, onRead, onSupport }) 
       <RestPointEntry state={state} onSave={actions.addRestPoint} />
 
       <div className="hardday__more">
+        {state.dossier?.groundingKit && <button className="margin-link" type="button" onClick={actions.openGroundingKit}>
+          Open my Grounding Kit
+        </button>}
         <button className="margin-link" onClick={onRead}>read: when it gets hard →</button>
         <button className="margin-link" onClick={onSupport}>find someone to talk to →</button>
       </div>

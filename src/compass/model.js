@@ -14,6 +14,7 @@ import {
 import { FORMULATION_REVIEW, isLiquid, measureDose, slotAmounts } from './measurement.js';
 import { symptomLabels } from './safetyData.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
+import { cleanDossier } from './dossier.js';
 import { checkInCatalogs, checkInLabels } from './dailyCheckIn.js';
 import { classify, isExcludedMedication, isExcludedTaperProfile, SCOPE_RECORD_ONLY, taperClassFor } from './drugClasses.js';
 
@@ -182,6 +183,7 @@ export function migrate(state) {
   if (s.drugClass === undefined) s.drugClass = classify(s.medication) || 'other';
   s.concurrentMedications = cleanConcurrentMedications(s.concurrentMedications);
   Object.assign(s, checkInCatalogs(s));
+  if (s.dossier !== undefined) s.dossier = cleanDossier(s.dossier);
   if (s.baselineRecorded === undefined) s.baselineRecorded = s.events[0]?.baselineRecorded !== false;
   if (s.pausedSince === undefined) s.pausedSince = null;
   // older records were all drawn routes; only a new record-only start is false

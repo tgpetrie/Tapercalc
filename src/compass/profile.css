@@ -1,0 +1,36 @@
+.dossier__intro { color: var(--ink-soft); margin: 0; }
+.dossier-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 20px 0 0;
+  padding: 12px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--paper-raised);
+  text-align: center;
+}
+.dossier-stats dt { color: var(--ink-soft); font-size: 0.75rem; line-height: 1.25; }
+.dossier-stats dd { margin: 4px 0 0; color: var(--ink); font: 500 1.25rem/1.25 var(--serif); }
+.dossier-form { padding: 0; margin: 0; border: 0; }
+.dossier-section { display: grid; gap: 10px; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.compass .page .dossier-section h2 { margin: 0 0 2px; }
+.dossier-field-label { margin: 0; font: 600 0.875rem/1.4 var(--sans); }
+.dossier-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dossier-emblems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.dossier-emblems button {
+  display: grid; justify-items: center; gap: 4px; padding: 8px 4px;
+  background: var(--paper-raised); color: var(--ink); border: 1px solid var(--hairline);
+  border-radius: 8px; font: 500 0.75rem/1.25 var(--sans); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-calm), border-color var(--dur-fast) var(--ease-calm);
+}
+.dossier-emblems button:hover, .dossier-emblems button[aria-pressed='true'] { border-color: var(--control-focus); }
+.dossier-emblems button[aria-pressed='true'] { background: var(--color-hold-bg); color: var(--color-ink); }
+.dossier-chips, .dossier-save, .dossier-custom { display: flex; flex-wrap: wrap; gap: 7px; }
+.dossier-chips .chip { padding: 6px 12px; }
+.dossier-check { display: flex; align-items: baseline; gap: 6px; color: var(--ink-soft); }
+.dossier-custom { align-items: end; }
+.dossier-custom .welcome__field { flex: 1 1 12rem; min-width: 0; }
+.dossier-save { margin-top: 20px; align-items: center; gap: 12px; }
+.dossier-save [role="status"] { color: var(--ink-soft); }
+.dossier textarea, #concurrent-medications { scroll-margin-top: 80px; }

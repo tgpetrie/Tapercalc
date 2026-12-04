@@ -1,3 +1,4 @@
+import { CARE_TEAM, cleanDossier } from './dossier.js';
 import { FEELING_LABELS, formatClockTime } from './journalDisplay.js';
 import React, { useState } from 'react';
 import { DISCUSSION_DRAFT, activeHold, addDays, dayNumber, daysBetween, fmtDose, currentDose, prettyDate,
@@ -58,6 +59,9 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
   const [withNotes, setWithNotes] = useState(false);
   const [withSchedule, setWithSchedule] = useState(false);
   const includeNotes = readOnly ? !!sharedNotes : withNotes;
+  const dossier = cleanDossier(state.dossier);
+  const [withCareTeam, setWithCareTeam] = useState(!readOnly && dossier.includeCareTeam);
+  const careTeam = readOnly ? [] : CARE_TEAM.filter(([key]) => dossier[key]);
   const schedule = !readOnly && withSchedule ? scheduleRows(state) : [];
 
   const days = Object.entries(state.journal).filter(([, v]) => v.marked);
@@ -97,6 +101,10 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
               <input type="checkbox" checked={withSchedule} onChange={event => setWithSchedule(event.target.checked)} />
               <span>Include dose schedule</span>
             </label>
+            {careTeam.length > 0 && <label className="summary__check">
+              <input type="checkbox" checked={withCareTeam} onChange={event => setWithCareTeam(event.target.checked)} />
+              <span>Include care-team details</span>
+            </label>}
             <button className="door" onClick={() => exportSchedule(state)}>Download schedule CSV</button>
             <button className="door door--primary" onClick={() => window.print()}>print or save as PDF</button>
           </>
@@ -140,6 +148,12 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
         {clinicQuestions.length > 0 && <ul className="clinic-questions-print">
           {clinicQuestions.map(note => <li key={note.id}>{note.content}</li>)}
         </ul>}
+        {withCareTeam && careTeam.length > 0 && <section className="clinician-review" aria-label="Care team">
+          <h3>Care team</h3>
+          <dl className="calendar-day-details">
+            {careTeam.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{dossier[key]}</dd></div>)}
+          </dl>
+        </section>}
         <section className="clinician-review">
           <strong>Clinician &amp; Pharmacist Review</strong>
           <div className="slot-grid">{['Reviewed With', 'Date', 'Agreed Modifications', 'Next Check-In'].map(label =>

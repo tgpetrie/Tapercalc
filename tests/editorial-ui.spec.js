@@ -72,7 +72,7 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(page.locator('.path__future')).toHaveCount(1);
   await expect(page.locator('.path__future-node')).toHaveCount(0);
   await expect(page.locator('.path__today-ring')).toHaveCSS('animation-name', 'none');
-  await page.getByRole('button', { name: 'Check-in calendar' }).click();
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
   await fit(page.locator('.calendar-empty svg'));
   await nav.getByRole('button', { name: 'Calculator' }).click();
   await fit(page.getByRole('heading', { name: 'Taper calculator' }));
@@ -91,7 +91,7 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await page.setViewportSize({ width: 1280, height: 900 });
   const desktopHeader = await header.boundingBox();
   const buttons = nav.getByRole('button');
-  await expect(buttons).toHaveCount(6);
+  await expect(buttons).toHaveCount(7);
   for (const button of await buttons.all()) {
     const box = await button.boundingBox();
     expect(Math.abs(box.y + box.height / 2 - (desktopHeader.y + desktopHeader.height / 2))).toBeLessThan(2);

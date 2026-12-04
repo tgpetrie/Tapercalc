@@ -1,5 +1,6 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FEELING_LABELS, formatClockTime } from './journalDisplay.js';
+import SymptomCalendar from './SymptomCalendar.jsx';
 import ElevationLine from './ElevationLine.jsx';
 import { WindowGlyph } from './JournalMarks.jsx';
 import { settledRestDays } from './elevationGeometry.js';
@@ -21,6 +22,16 @@ import {
 
 function captionFor(state, g, day, settled) {
   const iso = addDays(state.startDate, day - 1);
+  const entries = (state.doseLog || []).filter(entry => entry.date === iso)
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const observation = state.journal[iso];
+  const feeling = FEELING_LABELS[observation?.weather];
+  if (day < 1) return {
+    date: prettyDate(iso),
+    text: [feeling && `Felt ${feeling.toLowerCase()}.`, observation?.note,
+      !observation && entries.length === 0 && 'No entry for this date.'].filter(Boolean).join(' '),
+    entries,
+  };
   if (day <= g.todayDay) {
     // the past, retold
     let sentence = '';
@@ -34,10 +45,7 @@ function captionFor(state, g, day, settled) {
     }
     if (!sentence && state.baselineRecorded !== false) sentence = `${fmtDose(doseOnDay(state, day))}, holding the line.`;
     const weather = weatherSentence(state, iso);
-    const note = state.journal[iso]?.note;
-    const feeling = FEELING_LABELS[state.journal[iso]?.weather];
-    const entries = (state.doseLog || []).filter(entry => entry.date === iso)
-      .sort((a, b) => a.time.localeCompare(b.time));
+    const note = observation?.note;
     return {
       date: `${prettyDate(iso)} · Day ${day}`,
       text: [sentence, state.dailyLogs?.[iso]?.window === true && `${WINDOW_LABEL}.`,
@@ -72,10 +80,12 @@ function CutMark({ x, y, future = false }) {
     d={`M${x + 5} ${y - 1.5}l2.5 2.5 2.5-2.5`} />;
 }
 
-export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOpenCalendar }) {
+export default function Path({ state, today, actions, view, onView, onOpenPlanning, onOpenSummary }) {
   const g = useMemo(() => buildGeometry(state, today), [state, today]);
   const fade = useId();
-  const [caption, setCaption] = useState(null);
+  const [captionDay, setCaptionDay] = useState(null);
+  const reader = useRef(null);
+  const focusReader = useRef(false);
   const [pick, setPick] = useState(g.todayDay);
   const hold = activeHold(state, today);
   const openEnded = Boolean(hold?.isOpenEnded);
@@ -86,14 +96,30 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
   const baselineLabel = showBaseline ? `${fmtDose(currentDose(state, today))} recorded baseline` : 'as-needed record';
   const todayHasRecord = state.journal[today]?.weather || state.journal[today]?.note || state.dailyLogs?.[today] ||
     state.doseLog?.some(entry => entry.date === today);
-  const maxPick = g.todayDay + (openEnded ? 0 : 120);
-  const selectedDay = Math.min(pick, maxPick);
+  const maxPick = Math.max(1, g.todayDay + (openEnded ? 0 : 120));
+  const selectedDay = Math.max(1, Math.min(pick, maxPick));
 
   const recorded = state.events.filter(event => event.date <= today);
   const routeRecord = { ...state, events: recorded };
   const cuts = new Set(recordedReductionDates(routeRecord));
   const settled = settledRestDays(recorded, today);
-  const dayRecord = caption ?? (todayHasRecord ? captionFor(state, g, g.todayDay, settled) : null);
+  const readDay = captionDay ?? (todayHasRecord ? g.todayDay : null);
+  const dayRecord = readDay === null ? null : readDay > maxPick
+    ? { date: prettyDate(addDays(state.startDate, readDay - 1)), text: 'No day record is available yet.' }
+    : captionFor(state, g, readDay, settled);
+  useEffect(() => {
+    if (view === 'timeline' && focusReader.current) {
+      focusReader.current = false;
+      reader.current?.focus();
+    }
+  }, [view]);
+  const jumpToDay = date => {
+    const day = g.isoToDay(date);
+    setPick(day);
+    setCaptionDay(day);
+    focusReader.current = true;
+    onView('timeline');
+  };
   const windows = Object.keys(state.dailyLogs || {}).filter(date =>
     date >= state.startDate && date <= today && state.dailyLogs[date].window === true);
   const doseChanges = recorded.filter((event, index) =>
@@ -130,19 +156,23 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
     const day = y <= nowY
       ? Math.round((y - TOP_PAD) / PPD_PAST) + 1
       : g.todayDay + Math.round((y - nowY) / PPD_FUTURE);
-    if (day >= 1) setCaption(captionFor(state, g, openEnded ? Math.min(day, g.todayDay) : day, settled));
+    if (day >= 1) setCaptionDay(Math.min(day, maxPick));
   };
 
   return (
     <main className="page path">
       <h1>Path</h1>
+      <div className="path-view-choice" role="group" aria-label="Path view">
+        <button className="chip" type="button" aria-pressed={view === 'timeline'} onClick={() => onView('timeline')}>Timeline</button>
+        <button className="chip" type="button" aria-pressed={view === 'calendar'} onClick={() => onView('calendar')}>Calendar</button>
+      </div>
+      {view === 'calendar' ? <SymptomCalendar state={state} today={today} actions={actions} onJump={jumpToDay} /> : <>
       <p className="path__header num">
         Day {g.todayDay} · {baselineLabel}.{' '}
         {openEnded ? 'Open-Ended Rest Point.' : g.future.paused
           ? 'Paused — the road ahead waits.' : arrival && `${HORIZON_LABEL} · ${arrival}.`}
       </p>
       <ElevationLine state={state} today={today} future={g.future} openEnded={openEnded} />
-      <button className="margin-link path__calendar-link" type="button" onClick={onOpenCalendar}>Check-in calendar</button>
 
       <label className="path__pick">
         <span>Look at a day</span>
@@ -151,12 +181,12 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
           onChange={event => {
             const day = Number(event.target.value);
             setPick(day);
-            setCaption(captionFor(state, g, day, settled));
+            setCaptionDay(day);
           }} />
         <small className="num">Day {selectedDay}{selectedDay === g.todayDay ? ' · today' : selectedDay > g.todayDay ? ' · ahead, in pencil' : ''}</small>
       </label>
 
-      {dayRecord && <div className="path-day-record num" role="status" aria-label="Path day record">
+      {dayRecord && <div className="path-day-record num" ref={reader} tabIndex={-1} role="status" aria-label="Path day record">
         <div className="path-caption__date">{dayRecord.date}</div>
         {dayRecord.text && <p>{dayRecord.text}</p>}
         {dayRecord.entries?.length > 0 && <ul>
@@ -254,6 +284,7 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
         <button className="door" onClick={onOpenSummary}>Clinician Printout</button>
         <button className="door door--primary" onClick={onOpenPlanning}>Open the map table</button>
       </div>
+      </>}
     </main>
   );
 }

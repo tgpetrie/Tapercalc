@@ -1,5 +1,5 @@
 import { formatClockTime } from './journalDisplay.js';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { canPromptInstall, promptInstall, isStandalone, isIOS, downloadReminder } from './install.js';
 import { getShare, createShare, deleteShare, saveCloudState } from './auth.js';
 import { daysWalked, fmtDose, currentDose } from './model.js';
@@ -104,11 +104,15 @@ function ShareRow({ userId, state }) {
 }
 
 export default function Settings({ state, actions, identity, profileId, profiles, onSwitchProfile, onNewProfile,
-  onAccount, onSignOut, onEraseAll, onClose }) {
+  onAccount, onSignOut, onEraseAll, onClose, onOpenProfile, focusConcurrent }) {
   const [confirmErase, setConfirmErase] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [medicineDraft, setMedicineDraft] = useState(state.concurrentMedications || []);
   const [medicineSaved, setMedicineSaved] = useState(false);
+  const concurrent = useRef(null);
+  useEffect(() => {
+    if (focusConcurrent) concurrent.current?.focus();
+  }, [focusConcurrent]);
   const walked = daysWalked(state);
   const owner = identity.userId || LOCAL_OWNER;
 
@@ -116,6 +120,10 @@ export default function Settings({ state, actions, identity, profileId, profiles
     <div className="page settings">
       <button className="back-link" onClick={onClose}>← back</button>
       <h1>Settings</h1>
+      <div className="settings__row">
+        <span className="settings__label">Optional profile</span>
+        <button className="door" type="button" onClick={onOpenProfile}>Open Field Dossier</button>
+      </div>
 
       <div className="settings__row">
         <span className="settings__label">Account</span>
@@ -182,10 +190,12 @@ export default function Settings({ state, actions, identity, profileId, profiles
           {state.medication} · currently {fmtDose(currentDose(state))}
         </span>
       </div>
-      <ConcurrentMedicationFields medications={medicineDraft}
-        onChange={entries => { setMedicineDraft(entries); setMedicineSaved(false); }}
-        onCommit={() => { actions.setConcurrentMedications(medicineDraft); setMedicineSaved(true); }} />
-      {medicineSaved && <p role="status">Medicine list updated.</p>}
+      <div id="concurrent-medications" tabIndex={-1} ref={concurrent}>
+        <ConcurrentMedicationFields medications={medicineDraft}
+          onChange={entries => { setMedicineDraft(entries); setMedicineSaved(false); }}
+          onCommit={() => { actions.setConcurrentMedications(medicineDraft); setMedicineSaved(true); }} />
+        {medicineSaved && <p role="status">Medicine list updated.</p>}
+      </div>
 
       <div className="settings__row">
         <span className="settings__label" id="time-format-label">Time format</span>

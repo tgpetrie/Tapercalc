@@ -66,10 +66,11 @@ test('Path calendar shows recorded cuts and Rest Points and supports retroactive
   await seedGuest(page, state);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Path', exact: true }).click();
-  await page.getByRole('button', { name: 'Check-in calendar', exact: true }).click();
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
   await expect(page.getByRole('button', { name: `${dateLabel(first)}, Rest Point`, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Previous month' }).click();
   await page.getByRole('button', { name: `${dateLabel(prior)}, recorded reduction`, exact: true }).click();
+  await page.getByRole('button', { name: 'Edit day check-in' }).click();
   const drawer = page.getByRole('dialog');
   await expect(drawer).toContainText('Recorded daily dose · 9 mg');
   await drawer.locator('details.daily-check-in > summary').click();

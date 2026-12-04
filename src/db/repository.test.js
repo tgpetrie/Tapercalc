@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Dexie from 'dexie';
+import { cleanDossier } from '../compass/dossier.js';
 import { addRestPoint, freshState, saveDoseEntry, setNote } from '../compass/model.js';
 import { CORE_SYMPTOMS, STARTER_ACTIVITIES, saveCheckInTag, toggleCheckInTag, toggleCheckInWindow, updateCheckIn } from '../compass/dailyCheckIn.js';
 import { createCompassDb, LEGACY_TABLES } from './compassDb.js';
@@ -147,4 +148,20 @@ test('an actual dose, clock preference, and note survive IndexedDB and JSON back
   const imported = await repo.load('another owner', copy);
   assert.deepEqual(imported.doseLog, [entry]);
   assert.equal(imported.timeFormat, '24h');
+});
+
+test('the optional Field Dossier round-trips through IndexedDB and JSON backup', async t => {
+  const db = createCompassDb('compass-dossier-test');
+  t.after(() => db.delete());
+  const repo = createRepository(db);
+  const original = { ...freshState({ medication: 'Diazepam', dose: 4 }), dossier: cleanDossier({
+    alias: 'Walker', emblem: 'Fern Leaf', motto: 'One Day at a Time', duration: '1–3 years', attempts: 0,
+    prescriber: 'Dr. Example', pharmacy: 'Test Pharmacy', support: 'A friend',
+    includeCareTeam: true, triggers: ['Poor sleep', 'Too much noise'], earlyTells: 'Jaw tension', groundingKit: 'A quiet room',
+  }) };
+  await repo.save('owner', 'plan', original);
+  assert.deepEqual((await repo.load('owner', 'plan')).dossier, original.dossier);
+  const backup = JSON.parse(JSON.stringify(await repo.exportBackup('owner')));
+  const [copy] = await repo.importBackup('another owner', backup);
+  assert.deepEqual((await repo.load('another owner', copy)).dossier, original.dossier);
 });

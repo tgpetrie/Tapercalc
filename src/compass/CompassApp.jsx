@@ -9,7 +9,7 @@ import {
   todayISO, migrate,
 } from './model.js';
 import Today from './Today.jsx';
-import CalendarView from './CalendarView.jsx';
+import Profile from './Profile.jsx';
 import { taperClassFor } from './drugClasses.js';
 import { changeCheckInTag, saveCheckInTag, toggleCheckInTag, toggleCheckInWindow, updateCheckIn } from './dailyCheckIn.js';
 import Path from './Path.jsx';
@@ -40,7 +40,7 @@ import './compass.css';
 
 const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Calculator'], ['library', 'Library']];
 
-function ShellHeader({ tab, resting, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, publicTools }) {
+function ShellHeader({ tab, resting, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, onProfile, profileOpen, publicTools }) {
   const selected = tab === 'calendar' ? 'path' : tab;
   const tabs = publicTools ? MAIN_TABS.slice(2) : MAIN_TABS;
   return <header className="appbar">
@@ -51,14 +51,16 @@ function ShellHeader({ tab, resting, onHome, onNavigate, onSignIn, signInLabel =
     </button>
     <nav className="tabbar" aria-label="Compass">
       {onSignIn && <button className="appbar__sign-in" type="button" aria-label={signInLabel} title={signInLabel} onClick={onSignIn}>
-        <CompassIcon name="account" /><span>{signInLabel}</span>
+        <CompassIcon name="sign-in" /><span>{signInLabel}</span>
       </button>}
       {tabs.map(([id, label]) => <button key={id} type="button" title={label} aria-label={label}
-        aria-current={!settingsOpen && selected === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
+        aria-current={!settingsOpen && !profileOpen && selected === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
         <CompassIcon name={id === 'library' ? 'book' : id} /><span>{label}</span>
       </button>)}
+      {onProfile && <button className="appbar__profile" type="button" aria-label="Profile" title="Profile"
+        aria-current={profileOpen ? 'page' : undefined} onClick={onProfile}><CompassIcon name="account" /></button>}
       {onSettings && <button className="appbar__settings" type="button" aria-label="Settings" title="Settings"
-        aria-current={settingsOpen ? 'page' : undefined} onClick={onSettings}><CompassIcon name="settings" /></button>}
+        aria-current={settingsOpen && !profileOpen ? 'page' : undefined} onClick={onSettings}><CompassIcon name="settings" /></button>}
     </nav>
   </header>;
 }
@@ -88,9 +90,11 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   const [planView, setPlanView] = useState('calculator');
   const [reviewDraft, setReviewDraft] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [focusConcurrent, setFocusConcurrent] = useState(false);
+  const [profileView, setProfileView] = useState(null);
   const [librarySection, setLibrarySection] = useState(null);
-  const resting = tab === 'today' && !settingsOpen && !hardDayOpen && Boolean(activeHold(state, today));
-  const showCalculator = tab === 'plan' && planView === 'calculator' && !settingsOpen && !hardDayOpen;
+  const resting = tab === 'today' && !settingsOpen && !profileView && !hardDayOpen && Boolean(activeHold(state, today));
+  const showCalculator = tab === 'plan' && planView === 'calculator' && !settingsOpen && !profileView && !hardDayOpen;
 
   useEffect(() => {
     const updateDate = () => setToday(todayISO());
@@ -101,6 +105,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
 
   function navigate(id) {
     setSettingsOpen(false);
+    setProfileView(null);
     setHardDayOpen(false);
     setTab(id);
     setReviewDraft(null);
@@ -121,11 +126,21 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   useEffect(() => { applyTextSize(state.textSize || 'normal'); }, [state.textSize]);
 
   // each screen starts at its top
-  useEffect(() => { window.scrollTo(0, 0); }, [tab, planView, settingsOpen, hardDayOpen]);
+  useEffect(() => {
+    if (profileView === 'grounding' || (settingsOpen && focusConcurrent && !profileView)) return;
+    window.scrollTo(0, 0);
+  }, [tab, planView, settingsOpen, hardDayOpen, profileView, focusConcurrent]);
 
   useEffect(() => {
     document.documentElement.dataset.mode = tab === 'plan' ? 'planning' : 'living';
   }, [tab]);
+
+  function openSettings(concurrent = false) {
+    setProfileView(null);
+    setHardDayOpen(false);
+    setFocusConcurrent(concurrent);
+    setSettingsOpen(true);
+  }
 
   const actions = {
     setWeather: feeling => persistChange(s => setWeather(s, feeling, today)),
@@ -174,6 +189,8 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     setTimeFormat: format => persistChange(s => ({ ...s, timeFormat: format })).catch(() => {}),
     setTextSize: (t) => setState(s => ({ ...s, textSize: t })),
     openPath: () => navigate('path'),
+    openCalendar: () => navigate('calendar'),
+    openGroundingKit: () => setProfileView('grounding'),
     openHardDay: () => setHardDayOpen(true),
     openSupport: () => openLibrarySection('support'),
     addClinicNote: (source, content) => setState(s => ({ ...s, clinicNotes: [...(s.clinicNotes || []),
@@ -188,7 +205,12 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   };
 
   let surface;
-  if (hardDayOpen) {
+  if (profileView) {
+    surface = <Profile state={{ ...state, dossier: recordedState?.dossier ?? state.dossier }} today={today}
+      focusGrounding={profileView === 'grounding'}
+      onSave={dossier => persistChange(s => ({ ...s, dossier }))}
+      onBack={() => setProfileView(null)} onConcurrent={() => openSettings(true)} />;
+  } else if (hardDayOpen) {
     surface = (
       <HardDay
         state={state}
@@ -202,15 +224,15 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     surface = <Settings state={state} actions={actions} identity={identity} profileId={profileId}
         profiles={profiles} onSwitchProfile={onSwitchProfile} onNewProfile={onNewProfile}
         onAccount={onAccount} onSignOut={onSignOut} onEraseAll={onEraseAll}
-        onClose={() => setSettingsOpen(false)} />;
+        onClose={() => setSettingsOpen(false)} onOpenProfile={() => setProfileView('dossier')}
+        focusConcurrent={focusConcurrent} />;
   } else if (tab === 'today') {
     surface = <Today state={state} recordedState={recordedState} actions={actions} today={today} />;
-  } else if (tab === 'path') {
-    surface = <Path state={state} today={today} onOpenSummary={() => openLibrarySection('summary')}
-      onOpenCalendar={() => navigate('calendar')}
+  } else if (tab === 'path' || tab === 'calendar') {
+    surface = <Path state={state} today={today} actions={actions}
+      view={tab === 'calendar' ? 'calendar' : 'timeline'} onView={view => navigate(view === 'calendar' ? 'calendar' : 'path')}
+      onOpenSummary={() => openLibrarySection('summary')}
       onOpenPlanning={() => { setReviewDraft(null); setPlanView('route'); setTab('plan'); }} />;
-  } else if (tab === 'calendar') {
-    surface = <CalendarView state={state} today={today} actions={actions} onBack={() => navigate('path')} />;
   } else if (tab === 'plan') {
     surface = !showCalculator
       ? <MapTable state={state} today={today} actions={actions} reviewDraft={reviewDraft}
@@ -226,7 +248,8 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
       <ShellHeader tab={tab} resting={resting} onHome={onHome} onNavigate={navigate}
         onSignIn={identity.kind === 'user' ? undefined : onSignIn}
         signInLabel={identity.kind === 'sample' ? 'Leave sample' : 'Sign in'}
-        onSettings={() => setSettingsOpen(true)} settingsOpen={settingsOpen} />
+        onProfile={() => setProfileView('dossier')} profileOpen={Boolean(profileView)}
+        onSettings={() => openSettings()} settingsOpen={settingsOpen} />
       {storageError && <p className="storage-error caution" role="alert">{storageError}</p>}
       {surface}
       <div hidden={!showCalculator}>

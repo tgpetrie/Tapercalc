@@ -45,7 +45,7 @@ function cleanBackup(backup) {
       const valid = text(row.label) && text(row.drugName) && date(snapshot?.startDate) &&
         medicineList(row.concurrentMedications) && medicineList(snapshot.concurrentMedications) &&
         object(snapshot?.journal) && Object.entries(snapshot.journal).every(([key, value]) => date(key) && object(value)) &&
-        object(snapshot?.strategy) && (snapshot.timeFormat === undefined || ['12h', '24h'].includes(snapshot.timeFormat)) &&
+        object(snapshot?.strategy) && (snapshot.dossier === undefined || object(snapshot.dossier)) && (snapshot.timeFormat === undefined || ['12h', '24h'].includes(snapshot.timeFormat)) &&
         Array.isArray(snapshot?.events) && snapshot.events.length > 0 &&
         snapshot.events.every(event => object(event) && date(event.date) && amount(event.dose)) &&
         (!snapshot.doseLog || Array.isArray(snapshot.doseLog) && snapshot.doseLog.every(entry =>
