@@ -2,6 +2,27 @@ import { CLINICAL_RESOURCES as sources } from '../data/resources.js';
 
 export const LIBRARY_GUIDES = [
   {
+    id: 'vision-and-sensory-symptoms',
+    title: 'Vision, Agoraphobia & Surprising Sensory Symptoms',
+    hint: 'what can fluctuate during withdrawal and when to get checked',
+    topics: [
+      ['Vision and light sensitivity', 'Blurred vision and light sensitivity can come and go during benzodiazepine withdrawal. If your focus feels unstable, your eyes feel dry or sore, you see double, or you notice floaters or visual static, tell your care team what changed. These symptoms have several possible causes. Arrange an eye exam for new, persistent, or one-eye symptoms, and get double vision checked even if it comes and goes.', [
+        ['FDA benzodiazepine safety communication', sources.fda], ['NHS guidance on double vision', 'https://www.nhs.uk/symptoms/double-vision/'],
+      ]],
+      ['When vision changes are urgent', 'Seek urgent assessment for sudden double vision or eye pain with a change in vision. Get emergency care right away for sudden vision loss, a dark curtain or shadow, flashes of light, or a sudden shower of new floaters.', [
+        ['NHS guidance on eye pain', 'https://www.nhs.uk/symptoms/eye-pain/'],
+        ['National Eye Institute on retinal detachment', 'https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinal-detachment'],
+      ]],
+      ['Overwhelm leaving home', 'Withdrawal can involve periods of high alert and panic. During a flare, crowds, a shop, or a trip away from home can feel overwhelming. That alarm response can ease as the flare settles. If fear of leaving home persists, worsens, or limits your day, bring it up with your care team. They can assess whether agoraphobia or another cause needs support.', [
+        ['NHS guide to agoraphobia', 'https://www.nhs.uk/mental-health/conditions/agoraphobia/'],
+        ['Joint benzodiazepine tapering guideline', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12463801/'],
+      ]],
+      ['Surprising body and sensory sensations', 'Withdrawal can include ringing in the ears, dizziness, unsteady or “jelly” legs, tingling, and muscle twitches. Some people feel detached from themselves (depersonalization) or feel that their surroundings are unreal (derealization). Tell your care team about new, persistent, or worsening symptoms so they can check for other causes.', [
+        ['Joint guideline table of withdrawal signs and symptoms', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12463801/'],
+      ]],
+    ],
+  },
+  {
     id: 'dependence-and-addiction',
     title: 'Addiction vs. Physical Dependence',
     hint: 'what withdrawal, tolerance, and use disorder mean',

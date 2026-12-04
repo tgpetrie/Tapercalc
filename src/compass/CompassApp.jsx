@@ -210,7 +210,8 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
           onOpenCalculator={() => setPlanView('calculator')} />
       : null;
   } else {
-    surface = <Library state={state} actions={actions} openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={navigate} />;
+    surface = <Library state={state} actions={actions} openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={navigate}
+      showEquivalents={taperClassFor(state.medication, state.drugClass) === 'benzodiazepine'} />;
   }
 
   return (
@@ -279,6 +280,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
 function PublicTools({ onClose }) {
   const [showLibrary, setShowLibrary] = useState(false);
   const [librarySection, setLibrarySection] = useState('taper-support');
+  const [publicClass, setPublicClass] = useState('benzodiazepine');
 
   useEffect(() => {
     document.documentElement.dataset.mode = showLibrary ? 'living' : 'planning';
@@ -299,11 +301,13 @@ function PublicTools({ onClose }) {
         )}
       </header>
       <div hidden={showLibrary}>
-        <Calculator onOpenSupport={() => { setLibrarySection('taper-support'); setShowLibrary(true); }}
+        <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}
+          onOpenSupport={() => { setLibrarySection('taper-support'); setShowLibrary(true); }}
           onOpenEquivalents={() => { setLibrarySection('equivalents'); setShowLibrary(true); }} />
       </div>
       {showLibrary && (
-        <Library openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={() => setShowLibrary(false)} />
+        <Library openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={() => setShowLibrary(false)}
+          showEquivalents={publicClass === 'benzodiazepine'} />
       )}
     </div>
   );

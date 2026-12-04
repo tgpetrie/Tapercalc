@@ -19,6 +19,7 @@ test('setup offers four taper classes and blocks excluded medications entered by
   await page.getByRole('button', { name: 'Continue to my record' }).click();
   await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await expect(page.getByText('Explore a hypothetical taper for', { exact: false })).toContainText('Zolpidem');
+  await expect(page.getByRole('button', { name: 'ASAM Dose-Equivalents Reference & Explorer' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByRole('button', { name: 'See projection' }).click();
   await expect(page.getByRole('heading', { name: 'Hypothetical projection' })).toBeVisible();
@@ -46,6 +47,7 @@ test('the public Library provides three evidence-linked benzodiazepine guides', 
   await expect(classes.locator('option')).toHaveCount(4);
   await page.getByRole('button', { name: 'Taper support' }).click();
   await page.getByRole('button', { name: '← the shelf' }).click();
+  await page.getByRole('button', { name: 'Medication & safety', exact: true }).click();
   for (const [title, source, host] of [
     ['Vitamins & Supplements While Taking Benzodiazepines', 'NCCIH on kava', 'nccih.nih.gov'],
     ['Vaccination While Taking Benzodiazepines', 'CDC adult vaccine contraindications and precautions', 'cdc.gov'],

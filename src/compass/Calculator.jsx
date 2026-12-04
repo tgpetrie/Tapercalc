@@ -201,13 +201,12 @@ function Projection({ result, stale, headingRef }) {
   );
 }
 
-export default function Calculator({ initialDraft, medication, drugClass, onOpenRoute, onOpenSupport, onOpenEquivalents, onSaveDraft, onReviewDraft }) {
+export default function Calculator({ initialDraft, medication, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onSaveDraft, onReviewDraft }) {
   const [inputs, setInputs] = useState(() => initialInputs(initialDraft));
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [savedInputs, setSavedInputs] = useState(initialDraft?.inputs);
-  const [publicClass, setPublicClass] = useState('benzodiazepine');
   const selectedClass = medication ? drugClass : publicClass;
   const targetRef = useRef(null);
   const headingRef = useRef(null);
@@ -277,12 +276,12 @@ export default function Calculator({ initialDraft, medication, drugClass, onOpen
         For education and planning only. Ask your prescriber to review any proposed change before changing how you take your medication.
       </p>
       <p className="calculator-hint">{selectedClass ? TAPER_SCOPE : SCOPE_RECORD_ONLY}</p>
-      <button className="margin-link calculator-reference" type="button" onClick={onOpenEquivalents}>
+      {selectedClass === 'benzodiazepine' && <button className="margin-link calculator-reference" type="button" onClick={onOpenEquivalents}>
         ASAM Dose-Equivalents Reference &amp; Explorer
-      </button>
+      </button>}
       {!medication && <label className="welcome__field calculator-class">
         Medication class
-        <select value={publicClass} onChange={event => { setPublicClass(event.target.value); setResult(null); }}>
+        <select value={publicClass} onChange={event => { onPublicClassChange(event.target.value); setResult(null); }}>
           {Object.entries(CLASSES).map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
         </select>
       </label>}

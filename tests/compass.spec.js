@@ -32,6 +32,7 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await expect(page.getByText('Step +1 after stabilization', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await page.getByRole('button', { name: 'Your records', exact: true }).click();
   await page.getByRole('button', { name: /Clinician Printout/ }).click();
   await expect(page.getByText('PATIENT/CAREGIVER DISCUSSION DRAFT', { exact: false })).toBeVisible();
   await expect(page.getByText('Logged urgent symptom triggers')).toBeVisible();
@@ -62,6 +63,7 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
 test('explorer switches tiers and saves a clinic note that survives offline reload', async ({ page, context }) => {
   await newGuest(page);
   await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await page.getByRole('button', { name: 'Tools & references', exact: true }).click();
   await page.getByRole('button', { name: /ASAM dose-equivalents reference/ }).click();
   await expect(page.getByRole('row')).toHaveCount(6);
   await page.getByRole('button', { name: 'Show all 12 medications' }).click();
@@ -88,6 +90,7 @@ test('explorer switches tiers and saves a clinic note that survives offline relo
   await context.setOffline(true);
   await page.reload();
   await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await page.getByRole('button', { name: 'Your records', exact: true }).click();
   await page.getByRole('button', { name: /Clinic Review Notes/ }).click();
   await expect(page.getByText('Discuss the approximate equivalence', { exact: false })).toBeVisible();
 });

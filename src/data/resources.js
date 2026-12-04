@@ -8,6 +8,31 @@ export const RESOURCE_CATEGORIES = [
   'Taper Support Videos',
 ];
 
+export const VIDEO_TOPICS = [
+  { id: 'all', label: 'All' },
+  { id: 'guidelines', label: 'Tapering Guidelines' },
+  { id: 'waves', label: 'Post-Taper & Waves' },
+  { id: 'symptoms', label: 'Symptoms & Nervous System' },
+  { id: 'family', label: 'Family & Relationships' },
+];
+
+export const CURATED_VIDEOS = [
+  { id: 'asam-2025', title: 'Benzodiazepine Tapering: New Guideline and Clinical Strategies', source: 'ASAM Practice Pearls',
+    context: 'Clinical guideline discussion', topics: ['guidelines'], url: 'https://www.youtube.com/watch?v=c030LpiR_kM' },
+  { id: 'mn-waves', title: 'What Are “Windows” and “Waves” in Benzodiazepine Withdrawal?', source: 'Medicating Normal',
+    context: 'Panel discussion', topics: ['waves'], url: 'https://www.youtube.com/watch?v=OLRze2u7Ufs' },
+  { id: 'taperclinic-waves', title: 'What Are Waves and Windows? Protracted Benzodiazepine Withdrawal', source: 'Dr. Josef, TaperClinic',
+    context: 'Clinician commentary', topics: ['waves', 'symptoms'], url: 'https://www.youtube.com/watch?v=xPqn3APA-Ec' },
+  { id: 'taperclinic-dennis', title: 'Setbacks After Benzodiazepine Injury Recovery: Dennis’s Story', source: 'Dr. Josef, TaperClinic',
+    context: 'Personal experience', topics: ['waves'], url: 'https://www.youtube.com/watch?v=OXdGc3BccoA' },
+  { id: 'medheads-waves', title: 'Benzodiazepine Withdrawal Waves Explained', source: 'MedHeads',
+    context: 'Educational commentary', topics: ['waves', 'symptoms'], url: 'https://www.youtube.com/watch?v=DZco4osQOTY' },
+  { id: 'bic-channel', title: 'Benzodiazepine Information Coalition Video Channel', source: 'Benzodiazepine Information Coalition',
+    context: 'Advocacy and education', topics: ['symptoms'], url: 'https://www.youtube.com/channel/UCL_uDNwRWNmbEaZBENj-iFg' },
+  { id: 'mn-family', title: 'Loving Someone Through Benzodiazepine Withdrawal', source: 'Medicating Normal with Stacey Uhlman',
+    context: 'Caregiver experience', topics: ['family'], url: 'https://www.youtube.com/watch?v=lOosy62u_Xw' },
+];
+
 const asamDocuments = 'https://downloads.asam.org/sitefinity-production-blobs/docs/default-source/guidelines/benzodiazepine-tapering-2025/';
 export const CLINICAL_RESOURCES = {
   patient: asamDocuments + 'patient-directed-designed_tapering-benzodiazepine-medications-v3-final-patient-directed.pdf?sfvrsn=4f3c1aa2_14',

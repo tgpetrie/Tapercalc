@@ -3,6 +3,11 @@ export const SYMPTOM_SWATCHES = [
   ['Ochre', '#8C6226'], ['Plum', '#7A6A82'], ['Taupe', '#8A7E72'],
 ];
 
+export const SENSORY_STARTERS = [
+  { id: 'vision', label: 'Vision / light sensitivity', colorHex: '#4E677D', isUrgent: false, isCustom: false },
+  { id: 'agoraphobia', label: 'Agoraphobia / overwhelm leaving home', colorHex: '#7A6A82', isUrgent: false, isCustom: false },
+];
+
 export const CORE_SYMPTOMS = [
   ['si', 'Suicidal thoughts (SI)', '#8F322C', true],
   ['panic', 'Extreme anxiety / panic', '#B5653A'],
@@ -11,7 +16,7 @@ export const CORE_SYMPTOMS = [
   ['sensory', 'Dizziness / sensory overload', '#8C6226'],
   ['fog', 'Brain fog / detachment', '#7A6A82'],
   ['tension', 'Headache / muscle tension', '#8A7E72'],
-].map(([id, label, colorHex, isUrgent = false]) => ({ id, label, colorHex, isUrgent, isCustom: false }));
+].map(([id, label, colorHex, isUrgent = false]) => ({ id, label, colorHex, isUrgent, isCustom: false })).concat(SENSORY_STARTERS);
 
 export const STARTER_ACTIVITIES = [
   ['walk', 'Short walk'], ['quiet', 'Quiet / low stimulation'], ['good-sleep', 'Good sleep'],
@@ -21,8 +26,10 @@ export const STARTER_ACTIVITIES = [
 export const INTENSITIES = ['mild', 'moderate', 'severe'];
 
 export function checkInCatalogs(state) {
+  const existing = state.symptomCatalog;
+  const missing = existing ? SENSORY_STARTERS.filter(starter => !existing.some(tag => tag.id === starter.id)) : [];
   return {
-    symptomCatalog: state.symptomCatalog ?? CORE_SYMPTOMS,
+    symptomCatalog: existing ? missing.length ? [...existing, ...missing] : existing : CORE_SYMPTOMS,
     dailySupportCatalog: state.dailySupportCatalog ?? STARTER_ACTIVITIES,
     dailyLogs: state.dailyLogs ?? {},
   };

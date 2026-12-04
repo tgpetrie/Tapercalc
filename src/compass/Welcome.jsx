@@ -67,32 +67,20 @@ export default function Welcome({ initialMode = 'home', resume = null, onResume,
         </section>
 
         <div className="welcome__actions">
-          {resume ? (
-            <>
-              <button className="door door--primary" onClick={onResume}>Continue your route</button>
-              {resume === 'guest' && (
-                <>
-                  <button className="door" onClick={() => go('signup')}>Create an account</button>
-                  <button className="welcome__guest" onClick={() => go('signin')}>Sign in</button>
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              <button className="door door--primary" onClick={() => go('signup')}>Create an account</button>
-              <button className="door" onClick={() => go('signin')}>Sign in</button>
-              <button className="welcome__guest" onClick={onGuest}>Continue as a guest</button>
-            </>
-          )}
+          <button className="door door--primary" onClick={resume ? onResume : onGuest}>
+            {resume ? 'Continue your route' : 'Continue as a guest'}
+          </button>
           {onCalculator && (
             <button className="door" type="button" onClick={onCalculator}>Open taper calculator</button>
           )}
+          <p className="welcome__fine--plain">Your workspace is stored privately on this device. Use a Compass backup to move it between devices.</p>
+          {resume !== 'user' && <div className="welcome__account-links">
+            <button className="margin-link" onClick={() => go('signin')}>Sign in</button>
+            <button className="margin-link" onClick={() => go('signup')}>Create an account</button>
+          </div>}
         </div>
 
         <footer className="welcome__fine">
-          <p>
-            Your workspace stays on this device. Use a Compass backup to move profiles between devices.
-          </p>
           <p>
             Compass is a record and a planning aid, not medical advice. Decide changes to a
             taper with your prescriber or care team.

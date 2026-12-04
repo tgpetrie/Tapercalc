@@ -1,11 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, addRestPoint, daysSinceRecordedReduction, freshState, scheduleCsv } from './model.js';
-import { changeCheckInTag, saveCheckInTag, toggleCheckInTag, updateCheckIn, urgentCheckInSymptoms } from './dailyCheckIn.js';
+import { checkInCatalogs, CORE_SYMPTOMS, SENSORY_STARTERS, changeCheckInTag, saveCheckInTag,
+  toggleCheckInTag, updateCheckIn, urgentCheckInSymptoms } from './dailyCheckIn.js';
 import { summarizeCheckIns, timingBucket } from './patternStats.js';
 
 const CUT = '2026-11-03';
 const NOW = '2026-12-03T12:00:00Z';
+
+test('existing symptom catalogs gain both starter tags without losing custom tags or logs', () => {
+  const custom = { id: 'existing-custom', label: 'My custom tag', colorHex: '#5E7A61', isCustom: true };
+  const previous = CORE_SYMPTOMS.filter(tag => !SENSORY_STARTERS.includes(tag));
+  let record = { ...freshState({ medication: 'Diazepam', dose: 10, startDate: CUT }), symptomCatalog: [...previous, custom] };
+  record = toggleCheckInTag(record, CUT, 'symptom', custom.id, NOW);
+  const migrated = checkInCatalogs(record);
+  assert.deepEqual(migrated.symptomCatalog, [...previous, custom, ...SENSORY_STARTERS]);
+  assert.deepEqual(migrated.dailyLogs[CUT].symptomIds, [custom.id]);
+  assert.equal(checkInCatalogs(migrated).symptomCatalog, migrated.symptomCatalog);
+});
 
 test('cut timing spans the cut day and scheduled and open-ended Rest Points', () => {
   let state = freshState({ medication: 'Example', dose: 10, startDate: addDays(CUT, -10) });
