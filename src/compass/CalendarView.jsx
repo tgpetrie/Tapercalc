@@ -111,6 +111,14 @@ export default function CalendarView({ state, today, actions, onBack }) {
         </button>;
       })}
     </div>
+    {historicalTags.size === 0 && <div className="calendar-empty">
+      <svg viewBox="0 0 112 44" width="112" height="44" fill="none" strokeWidth="1.25"
+        strokeLinecap="round" aria-hidden="true">
+        <path className="calendar-empty__horizon" d="M3 25h21l20-12 17 8 15-5 19 9h14" />
+        <path className="calendar-empty__path" d="M54 25c3 4-16 6-12 10 3 3 22 2 24 7" />
+      </svg>
+      <p>No symptoms logged yet.</p>
+    </div>}
     <p className="calendar-key">↓ Recorded reduction · shaded day Rest Point · underline med or activity</p>
     <PatternStats state={state} today={today} />
     {selected && <DayDrawer key={selected} state={state} date={selected} cut={cuts.has(selected)} actions={actions}

@@ -129,7 +129,7 @@ function CurrentRoute({ state, actions }) {
   return (
     <section className="plan-section">
       <h2 className="plan-section__title">Current route</h2>
-      <div className="route-card">
+      <div className="route-card num">
         <div className="route-card__dose">{state.doseSchedule?.includes('as needed')
           ? 'As-needed dosing' : state.baselineRecorded === false ? 'No recorded baseline' : `${fmtDose(dose)} recorded baseline`}</div>
         <div className="route-card__meta">

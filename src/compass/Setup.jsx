@@ -59,7 +59,7 @@ export default function Setup({ onDone, identity }) {
   };
 
   return (
-    <main className="page welcome welcome--sub">
+    <main className="page welcome welcome--sub setup">
       <header className="welcome__brand"><Logo size={40} /><span className="welcome__mark">Compass</span></header>
       <section className="welcome__intro">
         <h1 className="welcome__title">Where are you setting out from?</h1>
@@ -133,8 +133,8 @@ export default function Setup({ onDone, identity }) {
 
             {cls && (
               <>
-                <fieldset className="welcome__choices">
-                  <legend>How would you like to start?</legend>
+                <fieldset className="welcome__choices setup__section" aria-labelledby="setup-start">
+                  <h2 id="setup-start">How would you like to start?</h2>
                   <label className={plan === 'record' ? 'is-picked' : ''}>
                     <input type="radio" name="plan" value="record" checked={plan === 'record'} onChange={() => setPlan('record')} />
                     <span>

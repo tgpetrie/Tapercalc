@@ -70,7 +70,7 @@ function Daymark({ marked, onMark }) {
   };
 
   return (
-    <div>
+    <div className="daymark-entry">
       <button
         className={`daymark ${holding ? 'is-holding' : ''} ${marked ? 'is-marked' : ''}`}
         style={{ '--hold-ms': `${DIALS.DAYMARK_HOLD_MS}ms` }}
@@ -192,7 +192,7 @@ export default function Today({ state, actions, today = todayISO() }) {
   const planned = state.routePlanned && !state.pausedSince && !future.issue && state.planAnchor?.date <= iso;
   const todayStep = planned ? future.steps.find(step => step.date === iso) : null;
   const measurementDose = activeHold(state, iso)?.dose ?? (planned ? todayStep?.dose ?? future.plannedDose : currentDose(state));
-  const day = dayNumber(state);
+  const day = dayNumber(state, iso);
   const gap = gapLength(state);
   const evening = new Date().getHours() >= 18;
   const roughStretch = stormyRun(state) >= DIALS.STORMY_RUN_LENGTH;
@@ -205,14 +205,15 @@ export default function Today({ state, actions, today = todayISO() }) {
   const showNote = marked || noteOpen || !!entry.note;
 
   return (
-    <div className="page">
+    <main className="page today-page">
       <div className="today">
+        <h1>Today</h1>
         {gap >= DIALS.GAP_SENTENCE_AFTER_DAYS && !marked && (
           <div className="welcome-back">Welcome back. Picking up from today.</div>
         )}
 
         <div className="today__sentence voice">
-          <div className="voice--day">Day {day}</div>
+          <div className="voice--day num">Day {day}</div>
           {marked ? (
             <div className="marked-sentence">
               <p className="marked-primary">Marked.</p>
@@ -220,14 +221,14 @@ export default function Today({ state, actions, today = todayISO() }) {
             </div>
           ) : (
             <>
-              {state.strategy.formulation?.type !== 'liquid' && state.strategy.formulation?.type !== 'compounded' && <p>{doseLine}</p>}
-              <p className="quiet">{phaseLine}</p>
+              {state.strategy.formulation?.type !== 'liquid' && state.strategy.formulation?.type !== 'compounded' && <p className="num">{doseLine}</p>}
+              <p className="quiet num">{phaseLine}</p>
             </>
           )}
         </div>
         {todayStep?.finalReview && <p className="caution">{FINAL_STEP_REVIEW}</p>}
         {state.baselineRecorded !== false && (state.strategy.formulation?.type || state.strategy.slots) && <>
-          <p className="day-section__label">{planned && !future.openEnded ? 'Tracked discussion draft' : 'Recorded dose measurement'}</p>
+          <h2>{planned && !future.openEnded ? 'Tracked discussion draft' : 'Recorded dose measurement'}</h2>
           <DailyMeasurement strategy={state.strategy} dose={measurementDose} previousDose={future.plannedDose ?? measurementDose}
             baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
         </>}
@@ -311,6 +312,6 @@ export default function Today({ state, actions, today = todayISO() }) {
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -3,11 +3,18 @@ import React from 'react';
 const emptyMedication = { name: '', purposeOrNotes: '', isDependenceForming: false };
 
 export function ConcurrentMedicationFields({ medications, onChange, onCommit }) {
+  const title = React.useId();
   const edit = (index, patch) => onChange(medications.map((entry, row) => row === index ? { ...entry, ...patch } : entry));
-  return <fieldset className="clinical-fields">
-    <legend>Concurrent Medications (optional)</legend>
+  return <fieldset className="clinical-fields concurrent-medications" aria-labelledby={title}>
+    <h2 id={title}>Concurrent Medications (optional)</h2>
     <p className="welcome__fine--plain">Include other prescriptions, over-the-counter medicines, and supplements you want your care team to review.</p>
     {medications.map((entry, index) => <div className="clinical-fields concurrent-medication" key={index}>
+      <div className="concurrent-medication__header">
+        <h3 className="num">Medication {index + 1}</h3>
+        <button className="margin-link concurrent-medication__remove" type="button"
+          aria-label={`Remove concurrent medication ${entry.name || index + 1}`}
+          onClick={() => onChange(medications.filter((_, row) => row !== index))}>Remove medication</button>
+      </div>
       <label className="welcome__field">Medication name
         <input value={entry.name} onChange={event => edit(index, { name: event.target.value })} maxLength={100} />
       </label>
@@ -16,8 +23,6 @@ export function ConcurrentMedicationFields({ medications, onChange, onCommit }) 
       </label>
       <label><input type="checkbox" checked={entry.isDependenceForming}
         onChange={event => edit(index, { isDependenceForming: event.target.checked })} /> Also a dependence-forming medicine?</label>
-      <button className="margin-link" type="button" aria-label={`Remove concurrent medication ${entry.name || index + 1}`}
-        onClick={() => onChange(medications.filter((_, row) => row !== index))}>Remove medication</button>
     </div>)}
     {medications.some(entry => entry.isDependenceForming) && <p className="caution">
       If you and your prescriber plan to reduce more than one dependence-forming medicine, NICE NG215 advises deciding which to reduce first. Bring this list to your prescriber to agree on the safest order.

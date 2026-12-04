@@ -21,3 +21,16 @@ export default function Logo({ size = 56, animate = false, className = '' }) {
     </svg>
   );
 }
+
+const NEEDLE_ANGLES = { today: -8, path: 0, plan: 8, library: 16 };
+
+export function CompassMark({ direction }) {
+  return <svg className="compass-mark" width="22" height="22" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" />
+    <g className="compass-mark__needle" style={{ '--needle-angle': `${NEEDLE_ANGLES[direction]}deg` }}>
+      <path d="m12 5.5 2.6 6.5-2.6 6.5-2.6-6.5Z" strokeLinejoin="round" />
+      <path d="M9.4 12h5.2" />
+    </g>
+  </svg>;
+}

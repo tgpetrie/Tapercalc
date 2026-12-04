@@ -19,7 +19,7 @@ import Calculator from './Calculator.jsx';
 import Library from './Library.jsx';
 import Settings from './Settings.jsx';
 import HardDay from './HardDay.jsx';
-import Logo from './Logo.jsx';
+import { CompassMark } from './Logo.jsx';
 import SharedView from './SharedView.jsx';
 import './install.js';
 import Welcome from './Welcome.jsx';
@@ -38,20 +38,7 @@ import './compass.css';
  * Library (the pack) · Settings (a door).
  */
 
-/** The thin sliver of the Line on desktop Today — ground level stays connected. */
-function TodaySliver() {
-  const x = 30;
-  return (
-    <div className="today-sliver" aria-hidden="true">
-      <svg viewBox="0 0 60 400" width="60" height="100%">
-        <line x1={x} y1="0" x2={x} y2="200" stroke="var(--ink)" strokeWidth="2" opacity="0.55" />
-        <line x1={x} y1="200" x2={x} y2="400" stroke="var(--pencil)"
-          strokeWidth="1.6" strokeDasharray="3 5" />
-        <circle cx={x} cy="200" r="5" fill="var(--accent)" />
-      </svg>
-    </div>
-  );
-}
+const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Calculator'], ['library', 'Library']];
 
 /** Text size is also kept on the device so the welcome page honors it before sign-in. */
 function applyTextSize(size) {
@@ -192,12 +179,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
         onAccount={onAccount} onSignOut={onSignOut} onEraseAll={onEraseAll}
         onClose={() => setSettingsOpen(false)} />;
   } else if (tab === 'today') {
-    surface = (
-      <>
-        <TodaySliver state={state} />
-        <Today state={state} actions={actions} today={today} />
-      </>
-    );
+    surface = <Today state={state} actions={actions} today={today} />;
   } else if (tab === 'path') {
     surface = <Path state={state} today={today} onOpenSummary={() => openLibrarySection('summary')}
       onOpenCalendar={() => navigate('calendar')}
@@ -217,21 +199,36 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
   return (
     <div className="compass">
       <header className="appbar">
-        <button className="appbar__home" onClick={onHome} aria-label="Compass home">
-          <Logo size={30} />
+        <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home">
+          <CompassMark direction={tab === 'calendar' ? 'path' : tab} />
           <span>Compass</span>
         </button>
+        {!settingsOpen && !hardDayOpen && (
+          <nav className="tabbar" aria-label="Compass">
+            {MAIN_TABS.map(([id, label]) => (
+              <button key={id} type="button"
+                aria-current={tab === id || (tab === 'calendar' && id === 'path') ? 'page' : undefined}
+                onClick={() => navigate(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
         <UrgentWarningLink />
+      </header>
+      <div className="app-utilities">
+        {!settingsOpen && !hardDayOpen &&
+          <button className="margin-link" type="button" onClick={() => setSettingsOpen(true)}>Settings</button>}
         {identity.kind === 'user' ? (
-          <button className="appbar__account" onClick={() => setSettingsOpen(true)} aria-label="Account and settings">
+          <button className="appbar__account" type="button" onClick={() => setSettingsOpen(true)} aria-label="Account and settings">
             {(identity.email || '?').slice(0, 1).toUpperCase()}
           </button>
         ) : (
-          <button className="appbar__signin" onClick={onSignIn}>
+          <button className="margin-link" type="button" onClick={onSignIn}>
             {identity.kind === 'sample' ? 'Leave sample' : 'Sign in'}
           </button>
         )}
-      </header>
+      </div>
 
       {storageError && <p className="storage-error caution" role="alert">{storageError}</p>}
       {surface}
@@ -253,26 +250,6 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
         />
       )}
 
-      {!settingsOpen && !hardDayOpen && (
-        <nav className="tabbar" aria-label="Compass">
-          {[['today', 'Today'], ['path', 'Path'], ['plan', 'Plan'], ['library', 'Library']].map(([id, label]) => (
-            <button
-              key={id}
-              className={tab === id || tab === 'calendar' && id === 'path' ? 'is-active' : ''}
-              onClick={() => navigate(id)}
-            >
-              {label}
-            </button>
-          ))}
-          <button
-            className="tabbar__settings"
-            aria-label="Settings"
-            onClick={() => setSettingsOpen(true)}
-          >
-            ◦
-          </button>
-        </nav>
-      )}
     </div>
   );
 }
@@ -292,13 +269,15 @@ function PublicTools({ onClose }) {
     <div className="compass">
       <header className="appbar">
         <button className="appbar__home" type="button" onClick={onClose} aria-label="Compass home">
-          <Logo size={30} />
+          <CompassMark direction={showLibrary ? 'library' : 'plan'} />
           <span>Compass</span>
         </button>
+        <nav className="tabbar" aria-label="Compass">
+          <button type="button" aria-current={!showLibrary ? 'page' : undefined} onClick={() => setShowLibrary(false)}>Calculator</button>
+          <button type="button" aria-current={showLibrary ? 'page' : undefined}
+            onClick={() => { setLibrarySection(null); setShowLibrary(true); }}>Library</button>
+        </nav>
         <UrgentWarningLink />
-        {showLibrary && (
-          <button className="appbar__signin" type="button" onClick={() => setShowLibrary(false)}>Calculator</button>
-        )}
       </header>
       <div hidden={showLibrary}>
         <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}

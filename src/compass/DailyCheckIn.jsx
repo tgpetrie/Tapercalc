@@ -88,43 +88,45 @@ export default function DailyCheckIn({ state, date, actions, calendar = false })
     <summary>{calendar && dailyLogs[date] ? 'Edit daily check-in' : 'Daily Check-In (Optional)'}
       {count > 0 && <span className="check-in-count num" aria-label={`${count} logged items`}>{count}</span>}
     </summary>
-    <div className="check-in-body">
-      <TagSection kind="symptom" label="Noticeable Symptoms" catalog={symptomCatalog} logs={dailyLogs}
-        selected={log.symptomIds} date={date} actions={actions}>
-        {urgent && <CheckInUrgentBanner historical={date !== todayISO()} />}
-        {log.symptomIds.length > 0 && <label className="check-in-field">Intensity (optional)
-          <select value={log.intensity} onChange={event => {
-            const intensity = event.target.value;
-            actions.updateCheckIn(date, previous => ({ ...previous, intensity }));
-          }}>
-            <option value="">Choose intensity</option>
-            {INTENSITIES.map(level => <option key={level} value={level}>{level}</option>)}
-          </select>
-        </label>}
-      </TagSection>
-      <TagSection kind="prn_med" label="As-Needed / Supplemental Meds" catalog={dailySupportCatalog.filter(tag => tag.type === 'prn_med')}
-        logs={dailyLogs} selected={log.prnMedEntries.map(med => med.catalogId)} date={date} actions={actions}>
-        {log.prnMedEntries.map(med => <label className="check-in-field" key={med.catalogId}>Dose or note for {med.label} (optional)
-          <input defaultValue={med.doseNote || ''} maxLength={160} onBlur={event => {
-            const doseNote = event.target.value.trim();
-            if (doseNote === (med.doseNote || '')) return;
-            actions.updateCheckIn(date, previous => ({ ...previous,
-              prnMedEntries: previous.prnMedEntries.map(item => item.catalogId === med.catalogId ? { ...item, doseNote } : item) }));
-          }} />
-        </label>)}
-      </TagSection>
-      <TagSection kind="activity" label="What Helped / Activities" catalog={dailySupportCatalog.filter(tag => tag.type === 'activity')}
-        logs={dailyLogs} selected={log.activityIds} date={date} actions={actions}>
-        <label className="check-in-field">Daily note (optional)
-          <input defaultValue={log.note} maxLength={240} onBlur={event => {
-            const note = event.target.value.trim();
-            if (note !== log.note) actions.updateCheckIn(date, previous => ({ ...previous, note }));
-          }} />
-        </label>
-      </TagSection>
-      {!dailyLogs[date] && <button className="margin-link" type="button"
-        onClick={() => actions.updateCheckIn(date, previous => previous)}>Log a check-in without symptoms</button>}
-      {dailyLogs[date] && count === 0 && <p className="check-in-muted" role="status">Check-in saved.</p>}
+    <div className="editorial-disclosure__inner">
+      <div className="check-in-body">
+        <TagSection kind="symptom" label="Noticeable Symptoms" catalog={symptomCatalog} logs={dailyLogs}
+          selected={log.symptomIds} date={date} actions={actions}>
+          {urgent && <CheckInUrgentBanner historical={date !== todayISO()} />}
+          {log.symptomIds.length > 0 && <label className="check-in-field">Intensity (optional)
+            <select value={log.intensity} onChange={event => {
+              const intensity = event.target.value;
+              actions.updateCheckIn(date, previous => ({ ...previous, intensity }));
+            }}>
+              <option value="">Choose intensity</option>
+              {INTENSITIES.map(level => <option key={level} value={level}>{level}</option>)}
+            </select>
+          </label>}
+        </TagSection>
+        <TagSection kind="prn_med" label="As-Needed / Supplemental Meds" catalog={dailySupportCatalog.filter(tag => tag.type === 'prn_med')}
+          logs={dailyLogs} selected={log.prnMedEntries.map(med => med.catalogId)} date={date} actions={actions}>
+          {log.prnMedEntries.map(med => <label className="check-in-field" key={med.catalogId}>Dose or note for {med.label} (optional)
+            <input defaultValue={med.doseNote || ''} maxLength={160} onBlur={event => {
+              const doseNote = event.target.value.trim();
+              if (doseNote === (med.doseNote || '')) return;
+              actions.updateCheckIn(date, previous => ({ ...previous,
+                prnMedEntries: previous.prnMedEntries.map(item => item.catalogId === med.catalogId ? { ...item, doseNote } : item) }));
+            }} />
+          </label>)}
+        </TagSection>
+        <TagSection kind="activity" label="What Helped / Activities" catalog={dailySupportCatalog.filter(tag => tag.type === 'activity')}
+          logs={dailyLogs} selected={log.activityIds} date={date} actions={actions}>
+          <label className="check-in-field">Daily note (optional)
+            <input defaultValue={log.note} maxLength={240} onBlur={event => {
+              const note = event.target.value.trim();
+              if (note !== log.note) actions.updateCheckIn(date, previous => ({ ...previous, note }));
+            }} />
+          </label>
+        </TagSection>
+        {!dailyLogs[date] && <button className="margin-link" type="button"
+          onClick={() => actions.updateCheckIn(date, previous => previous)}>Log a check-in without symptoms</button>}
+        {dailyLogs[date] && count === 0 && <p className="check-in-muted" role="status">Check-in saved.</p>}
+      </div>
     </div>
   </details>;
 }

@@ -14,7 +14,7 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await page.getByRole('button', { name: 'Urgent Warning Signs' }).click();
   await expect(page.getByRole('dialog')).toContainText('Trouble breathing');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByRole('button', { name: 'Review for tracking' }).click();
   await page.getByRole('button', { name: 'track this route', exact: true }).click();
@@ -41,9 +41,10 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await page.pdf({ path: testInfo.outputPath('clinician-draft.pdf'), format: 'Letter' });
 });
 
-test('daily liquid measurements show volume and syringe stops for both recorded slots', async ({ page }) => {
+test('daily liquid measurements show volume and syringe stops for both recorded slots at mobile width', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await newGuest(page);
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByText('Formulation and dose slots', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Formulation', exact: true }).selectOption('liquid');
@@ -58,6 +59,12 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
   await expect(page.getByText('10 mg measurable · 10 mg nominal')).toBeVisible();
   await expect(page.getByRole('img', { name: /Morning plunger at 0.5 mL/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /Bedtime plunger at 0.5 mL/ })).toBeVisible();
+  for (const syringe of await page.locator('.syringe:visible').all()) {
+    const bounds = await syringe.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(16);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(359);
+    await expect(syringe.locator('.syringe__major, .syringe__minor')).toHaveCount(101);
+  }
 });
 
 test('explorer switches tiers and saves a clinic note that survives offline reload', async ({ page, context }) => {

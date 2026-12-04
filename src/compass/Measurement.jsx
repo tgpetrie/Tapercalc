@@ -1,5 +1,5 @@
 import React from 'react';
-import { FORMULATION_REVIEW, SLOTS, SYRINGE_GRADUATIONS, SYRINGE_SIZES, isLiquid, measureDose, tidy } from './measurement.js';
+import { FORMULATION_REVIEW, SLOTS, SYRINGE_GRADUATIONS, SYRINGE_SIZES, incrementMg, isLiquid, measureDose, tidy } from './measurement.js';
 
 export function FormulationFields({ value = {}, onChange }) {
   const change = (key, next) => onChange({ ...value, verified: false, [key]: next });
@@ -64,31 +64,109 @@ export function SlotFields({ strategy, onChange }) {
   </fieldset>;
 }
 
+const BARREL_START = 20;
+const BARREL_WIDTH = 154;
+
 function Syringe({ ml, size, graduation, label }) {
-  const x = value => 12 + 276 * value / size;
+  const travel = BARREL_WIDTH * ml / size;
   const count = Math.round(size / graduation);
-  const major = Math.max(1, Math.round(size / 10 / graduation));
-  return <svg className="syringe" viewBox="0 0 300 44" role="img" aria-label={`${label} plunger at ${ml} mL on a ${size} mL oral syringe`}>
-    <rect x="12" y="8" width="276" height="24" fill="none" stroke="currentColor" />
-    {Array.from({ length: count + 1 }, (_, i) => <line key={i} x1={x(i * graduation)} x2={x(i * graduation)}
-      y1="8" y2={i % major === 0 ? 21 : 14} stroke="currentColor" opacity={i % major === 0 ? 0.7 : 0.27} />)}
-    <line x1={x(ml)} x2={x(ml)} y1="3" y2="36" stroke="currentColor" strokeWidth="3" />
+  const major = count / 10;
+  const scaleX = index => BARREL_START + BARREL_WIDTH * index / count;
+  return <svg className="syringe" viewBox="0 0 352 74" role="img"
+    aria-label={`${label} plunger at ${ml} mL on a ${size} mL oral syringe with ${graduation} mL graduations`}>
+    <g strokeWidth="1.25" strokeLinejoin="round">
+      <path className="measurement-paper" d="M20 43h-7l-4 3H3v7h6l4 3h7Z" />
+      <rect className="measurement-paper" x="20" y="34" width="154" height="30" rx="2" />
+      <rect className="syringe__fluid" x="20" y="35" width="154" height="28"
+        style={{ '--fluid-scale': ml / size }} />
+      <g className="syringe__plunger" style={{ '--plunger-travel': `${travel}px` }}>
+        <path className="measurement-paper" d="M24 46h158v6H24Z M182 40h4v18h-4Z" />
+        <path className="syringe__gasket" d="M20 35.5h4v27h-4Z" />
+      </g>
+      <path className="syringe__outline" d="M174 34H22q-2 0-2 2v26q0 2 2 2h152 M174 29v15m0 10v15" />
+      {Array.from({ length: count + 1 }, (_, index) => {
+        const isMajor = index % major === 0;
+        return <path key={index} className={isMajor ? 'syringe__major' : 'syringe__minor'}
+          d={`M${scaleX(index)} 34v${isMajor ? 9 : 5}`} />;
+      })}
+      <g className="syringe__plunger" style={{ '--plunger-travel': `${travel}px` }}>
+        <path className="syringe__outline" d="M20 35V21h5" />
+        <text className="num syringe__label" x="28" y="25">{ml} mL</text>
+      </g>
+    </g>
   </svg>;
+}
+
+function TabletIcon({ fraction = 1, scored, review = false }) {
+  const partial = fraction < 1;
+  const angle = 2 * Math.PI * fraction;
+  const edgeX = 14 - 10 * Math.sin(angle);
+  const edgeY = 14 - 10 * Math.cos(angle);
+  const fill = review ? 'tablet-portions__review' : 'tablet-portions__fill';
+  return <>
+    <circle cx="14" cy="14" r="10" className="tablet-portions__paper" />
+    {partial ? <path className={fill}
+      d={`M14 14V4A10 10 0 ${fraction > 0.5 ? 1 : 0} 0 ${edgeX} ${edgeY}Z`} />
+      : <circle cx="14" cy="14" r="10" className={fill} />}
+    <circle cx="14" cy="14" r="10" className="syringe__outline" />
+    {partial ? <path className="syringe__outline" d={`M14 4v10L${edgeX} ${edgeY}`} strokeDasharray="2 2" />
+      : scored && <path className="syringe__outline" d="M14 4v20" />}
+  </>;
+}
+
+function TabletPortions({ amount, form, cut = 0 }) {
+  const portions = tidy(amount / form.strength);
+  const whole = Math.floor(portions);
+  const fraction = tidy(portions - whole);
+  const shown = Math.min(whole, 5);
+  const partial = fraction > 0;
+  const scored = form.scoring === 0.5;
+  const offScore = partial && (!scored || fraction !== 0.5);
+  const smallCut = cut > 0 && cut < incrementMg(form) - 1e-9;
+  const icons = shown + Number(partial);
+  return <>
+    {icons > 0 && <div className="tablet-portions">
+      <svg className="tablet-portions__icons" viewBox={`0 0 ${icons * 28} 28`}
+        width={icons * 28} height="28" aria-hidden="true">
+        {Array.from({ length: shown }, (_, index) => <g key={index} transform={`translate(${index * 28} 0)`}>
+          <TabletIcon scored={scored} />
+        </g>)}
+        {partial && <g transform={`translate(${shown * 28} 0)`}>
+          <TabletIcon fraction={fraction} review={offScore} />
+        </g>}
+      </svg>
+      <span className="num">{portions} {portions === 1 ? 'tablet' : 'tablets'}</span>
+    </div>}
+    {smallCut && <div className="tablet-portions">
+      <svg className="tablet-portions__icons" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+        <TabletIcon fraction={cut / form.strength} review />
+      </svg>
+      <span className="num">{tidy(cut / form.strength)} tablet reduction</span>
+    </div>}
+  </>;
 }
 
 export function DailyMeasurement({ strategy, baseline, dose, previousDose = dose }) {
   const result = measureDose(dose, previousDose, strategy, baseline);
   if (result.rounded == null && !result.slots) return null;
   const form = strategy.formulation;
+  const tablet = form?.type === 'tablet' && incrementMg(form) != null;
+  const cut = tidy(previousDose - dose);
+  const amounts = result.slots ? Object.values(result.slots) : [dose];
+  const offScore = tablet && amounts.some(amount =>
+    Math.abs(amount - Math.round(amount / incrementMg(form)) * incrementMg(form)) > 1e-9);
   const syringe = (ml, label) => ml > 0 && ml <= form.syringeSize &&
-    <Syringe key={label} ml={ml} size={form.syringeSize} graduation={form.graduation} label={label} />;
+    <Syringe ml={ml} size={form.syringeSize} graduation={form.graduation} label={label} />;
   return <div className="measurement num">
     <div className="measurement__volume">{result.ml != null ? `${result.ml} mL` : `${dose} mg`}</div>
     {result.rounded != null && <div>{result.rounded} mg measurable · {dose} mg nominal</div>}
-    {result.slots ? <dl className="slot-grid">{SLOTS.map(slot =>
+    {result.slots ? <dl className={result.slotsMl ? 'slot-grid slot-grid--liquid' : 'slot-grid'}>{SLOTS.map(slot =>
       <div key={slot}><dt>{slot}</dt><dd>{result.slots[slot]} mg nominal
         {result.slotsMl && <><br />{result.slotsMl[slot]} mL {syringe(result.slotsMl[slot], slot)}</>}
-      </dd></div>)}</dl> : result.ml != null && syringe(result.ml, 'Daily total')}
-    {result.review && <p className="caution">{FORMULATION_REVIEW}</p>}
+        {tablet && <TabletPortions amount={result.slots[slot]} form={form}
+          cut={slot === strategy.targetSlot ? cut : 0} />}
+      </dd></div>)}</dl> : result.ml != null ? syringe(result.ml, 'Daily total')
+      : tablet && <TabletPortions amount={dose} form={form} cut={cut} />}
+    {(result.review || offScore) && <p className="caution">{FORMULATION_REVIEW}</p>}
   </div>;
 }

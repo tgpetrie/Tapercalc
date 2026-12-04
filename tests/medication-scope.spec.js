@@ -5,6 +5,7 @@ test('setup offers four taper classes and blocks excluded medications entered by
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue as a guest' }).click();
   const picker = page.getByRole('combobox', { name: 'Medication', exact: true });
+  await expect(picker).toBeVisible();
   expect(await picker.locator('optgroup').evaluateAll(groups => groups.map(group => group.label)))
     .toEqual(['Benzodiazepine', 'Antidepressant', 'Z-drug', 'Gabapentinoid']);
   await picker.selectOption('custom');
@@ -17,7 +18,7 @@ test('setup offers four taper classes and blocks excluded medications entered by
   await picker.selectOption('Zolpidem');
   await page.getByRole('spinbutton', { name: 'Total daily dose, in mg' }).fill('10');
   await page.getByRole('button', { name: 'Continue to my record' }).click();
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
   await expect(page.getByText('Explore a hypothetical taper for', { exact: false })).toContainText('Zolpidem');
   await expect(page.getByRole('button', { name: 'ASAM Dose-Equivalents Reference & Explorer' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
@@ -33,7 +34,7 @@ test('an older opioid profile keeps its record without opening a taper projectio
     strategy: { shape: 'linear', amount: 1, targetDose: 5, intervalDays: 7 } }));
   await page.goto('/');
   await expect(page.getByText('10 mg recorded baseline.')).toBeVisible();
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
   await expect(page.getByText(/This medication profile is available as a record/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'See projection' })).toHaveCount(0);
   await page.getByRole('button', { name: 'My route' }).click();

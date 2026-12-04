@@ -156,7 +156,7 @@ function Projection({ result, stale, headingRef }) {
       <h2 id="projection-title" tabIndex={-1} ref={headingRef}>Hypothetical projection</h2>
       {result.inputs.isExample && <p className="calculator-hint">Sample numbers for illustration.</p>}
       {stale && <p className="calculator-status" role="status">Inputs changed. Update the projection to use the new values.</p>}
-      <dl className="calculator-result__facts">
+      <dl className="calculator-result__facts num">
         <div><dt>Starting dose</dt><dd>{formatDose(start)}</dd></div>
         <div><dt>Target dose</dt><dd>{formatDose(target)}</dd></div>
         <div><dt>Dose changes shown</dt><dd>{steps.length}</dd></div>
@@ -220,7 +220,7 @@ export default function Calculator({ initialDraft, medication, drugClass, public
     if (!result) return;
     const heading = headingRef.current;
     heading?.focus({ preventScroll: true });
-    if (matchMedia('(max-width: 820px)').matches) heading?.scrollIntoView({ block: 'start' });
+    heading?.scrollIntoView({ block: 'start' });
   }, [result]);
 
   function submit(event) {
@@ -419,7 +419,7 @@ export default function Calculator({ initialDraft, medication, drugClass, public
         </form>
         {result
           ? <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} key={result.id} />
-          : <section className="calculator-result calculator-result--empty" aria-labelledby="projection-placeholder">
+          : <section className="calculator-result" aria-labelledby="projection-placeholder">
               <h2 id="projection-placeholder">Your projection</h2>
               <p>Enter your numbers to see a chart and a dated list of projected dose changes.</p>
             </section>}

@@ -363,13 +363,17 @@ function LibraryShelf({ state, noteCount, showEquivalents, openGroup, onOpenGrou
             onClick={() => onOpenGroup(open ? null : label)}>
             {label}<span aria-hidden="true">{open ? '−' : '+'}</span>
           </button></h2>
-          <ul className="shelf" id={id} hidden={!open}>
-            {entries.map(({ id, title, hint }) => <li key={id}>
-              <button type="button" onClick={() => id === 'notes' ? onOpenNotes() : onOpenSection(id)}>
-                {title}{hint && <span className="shelf__hint">{hint}</span>}
-              </button>
-            </li>)}
-          </ul>
+          <div className="editorial-disclosure" id={id} data-open={open} inert={!open}>
+            <div className="editorial-disclosure__inner">
+              <ul className="shelf">
+                {entries.map(({ id, title, hint }) => <li key={id}>
+                  <button type="button" onClick={() => id === 'notes' ? onOpenNotes() : onOpenSection(id)}>
+                    {title}{hint && <span className="shelf__hint num">{hint}</span>}
+                  </button>
+                </li>)}
+              </ul>
+            </div>
+          </div>
         </section>;
       })}
     </div>
@@ -391,7 +395,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
     window.scrollTo(0, 0);
   }, [openSection]);
   return (
-    <div className="page library" ref={pageRef}>
+    <main className="page library" ref={pageRef}>
       {openSection === 'journal' && state ? (
         <Journal state={state} onBack={() => onOpenSection(null)} />
       ) : openSection === 'summary' && state ? (
@@ -419,7 +423,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
       )}
       {notesOpen && state && actions && <ClinicNotes notes={state.clinicNotes || []}
         onAdd={actions.addClinicNote} onDelete={actions.deleteClinicNote} onBack={() => setNotesOpen(false)} />}
-    </div>
+    </main>
   );
 }
 
