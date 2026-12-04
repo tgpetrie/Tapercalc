@@ -111,13 +111,18 @@ export default function PlannerPreview({ start, startDate, strategy, enabled = t
         aria-pressed={strategy.shape === 'percent' && strategy.percent === example.percent && strategy.intervalDays === example.days}
         title={compact ? example.label : undefined}
         onClick={() => {
+          const before = strategy.shape === 'percent'
+            ? `${paceNumber.format(strategy.percent)}% every ${paceNumber.format(strategy.intervalDays / 7)} weeks` : 'your previous pace';
+          const name = example.label.split(' (')[0];
+          const nextFirst = start > 0 ? start * (1 - example.percent / 100) : null;
           onPace(example);
-          setExplanation(`The draft now reduces by ${example.percent}% of the current dose every ${example.days / 7} weeks. You can still edit both settings.`);
+          setExplanation(`${name}: ${example.percent}% of the current dose every ${example.days / 7} weeks, changed from ${before}.` +
+            (nextFirst != null ? ` The first step is now ${dose.format(start)} → ${dose.format(nextFirst)} mg.` : ''));
         }}>{compact ? example.label.split(' (')[0] : example.label}</button>)}
       <button type="button" className="chip" aria-pressed={previewRest}
         title={compact ? 'Preview a two-week Rest Point' : undefined} onClick={() => {
           setPreviewRest(!previewRest);
-          setExplanation(previewRest ? 'The live preview is back to its original timing.' : 'The live preview keeps the starting dose for two extra weeks before the first reduction. Your saved draft stays as it was.');
+          setExplanation(previewRest ? 'Rest Point preview off: the curve is back to its original timing.' : 'Rest Point preview: the curve holds the starting dose for two extra weeks before the first reduction, so every later step shifts two weeks. Your saved draft stays as it was.');
         }}>
         {compact ? 'Preview Rest Point' : 'Preview a 2-week Rest Point'}
       </button>

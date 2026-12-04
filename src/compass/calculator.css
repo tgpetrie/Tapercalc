@@ -377,3 +377,24 @@
 .draft-save[aria-disabled='true'] { color: var(--ink-soft); border-color: var(--hairline); cursor: default; }
 
 .calculator-pace-details .welcome__field { max-width: 18rem; }
+
+/* Specific medications: quick-tap chips under the class, then a one-line reference strip. */
+.calculator-med-picker { margin-block: 4px 12px; }
+.calculator-meds { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
+.calculator-meds__chip { min-height: 36px; padding: 6px 10px; border-radius: 3px; font-size: 0.875rem; }
+.calculator-med-picker__notice { margin-block-start: 8px; }
+.calculator-med-strip {
+  display: grid; gap: 6px; margin-block: 4px 16px; padding: 10px 12px;
+  border-left: 2px solid var(--accent-brass); background: var(--callout-bg); border-radius: 0 3px 3px 0;
+  color: var(--callout-text); font-size: 0.875rem; line-height: 1.45;
+}
+.calculator-med-strip p { margin: 0; }
+.calculator-med-strip__kicker {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--callout-text);
+}
+.calculator-med-strip__source { color: var(--callout-text); }
+.calculator-med-strip .margin-link { margin-inline-start: 8px; }
+.formulation-presets { margin-block: 4px 8px; }
+.calculator-meds__chip[aria-pressed='true'], .formulation-presets .chip[aria-pressed='true'] {
+  border-color: var(--accent-brass); color: var(--accent-brass-ink); background: var(--accent-brass-wash);
+}

@@ -9,6 +9,8 @@ import ProjectionCalendar from './ProjectionCalendar.jsx';
 import { draftProjection, validDraftEndpoint } from './planner.js';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution } from './Safety.jsx';
 import { CLASSES, SCOPE_RECORD_ONLY, TAPER_SCOPE } from './drugClasses.js';
+import { findMedication, medicationsForClass } from './medications.js';
+import { ASAM_EQUIVALENTS, convertEquivalent } from './equivalents.js';
 import './calculator.css';
 
 const DECIMALS = 3;
@@ -128,6 +130,40 @@ function Projection({ result, stale, headingRef }) {
   );
 }
 
+const equivalenceNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+const DIAZEPAM = ASAM_EQUIVALENTS.find(entry => entry.id === 'diazepam');
+
+function MedicationChips({ drugClass, selected, onSelect }) {
+  const options = medicationsForClass(drugClass);
+  if (!options.length) return null;
+  return <div className="calculator-meds" role="group" aria-label="Specific medication">
+    {options.map(entry => <button type="button" key={entry.id} className="chip calculator-meds__chip"
+      aria-pressed={selected?.id === entry.id} onClick={() => onSelect(entry)}>{entry.label}</button>)}
+  </div>;
+}
+
+/** One line of pharmacology and, for benzodiazepines, a live diazepam-equivalent range. */
+function MedicationStrip({ medication, dose, onOpenEquivalents }) {
+  if (!medication) return null;
+  const row = ASAM_EQUIVALENTS.find(entry => entry.id === medication.id);
+  const equivalent = row && dose > 0 ? convertEquivalent(row, DIAZEPAM, dose) : null;
+  const low = equivalent && Math.min(equivalent.va, equivalent.ashtonMin);
+  const high = equivalent && Math.max(equivalent.va, equivalent.ashtonMax);
+  return <section className="calculator-med-strip" aria-label={`${medication.generic} reference`}>
+    {row && <p className="calculator-med-strip__equivalent">
+      <span className="calculator-med-strip__kicker">Diazepam equivalent</span>{' '}
+      {equivalent
+        ? <strong className="num">≈ {equivalenceNumber.format(low)}{high - low > 0.05 ? `–${equivalenceNumber.format(high)}` : ''} mg</strong>
+        : <span>Enter a starting dose to see the range.</span>}
+      {equivalent && <span className="calculator-med-strip__source"> ASAM table (VA/DoD and Ashton estimates)</span>}
+      {onOpenEquivalents && <button className="margin-link" type="button" onClick={onOpenEquivalents}>Compare</button>}
+    </p>}
+    <p className="calculator-med-strip__pace">
+      <span className="calculator-med-strip__kicker">Half-life</span> <span className="num">{medication.halfLife}</span>. {medication.paceNote}
+    </p>
+  </section>;
+}
+
 export default function Calculator({ initialDraft, medication, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onOpenLiquids, onSaveDraft, onReviewDraft }) {
   const [inputs, setInputs] = useState(() => initialInputs(initialDraft));
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
@@ -135,6 +171,10 @@ export default function Calculator({ initialDraft, medication, drugClass, public
   const [error, setError] = useState('');
   const [savedInputs, setSavedInputs] = useState(initialDraft?.inputs ? inputs : null);
   const selectedClass = medication ? drugClass : publicClass;
+  const [pickedMedication, setPickedMedication] = useState(null);
+  const [paceNotice, setPaceNotice] = useState('');
+  const knownMedication = medication ? findMedication(medication)
+    : pickedMedication?.drugClass === selectedClass ? pickedMedication : null;
   const strategy = strategyFromCalculator(inputs);
   const start = Number(inputs.start);
   const interval = Number(inputs.interval);
@@ -192,6 +232,14 @@ export default function Calculator({ initialDraft, medication, drugClass, public
     setSavedInputs(inputs);
   }
 
+  function pickMedication(entry) {
+    setPickedMedication(entry);
+    setInputs(previous => ({ ...previous, shape: 'percent', linearUnit: 'percent',
+      reduction: String(entry.pace.percent), interval: String(entry.pace.days), isExample: false }));
+    setPaceNotice(`Pace set to a starting example of ${entry.pace.percent}% of the current dose every ${entry.pace.days / 7} weeks for ${entry.generic}. You can change it.`);
+    setError('');
+  }
+
   function useSample() {
     setInputs({ ...initialInputs(), startDate: inputs.startDate, ...example, isExample: true });
     setShowDraftReference(false);
@@ -202,10 +250,15 @@ export default function Calculator({ initialDraft, medication, drugClass, public
     ? <div className="calculator-field"><span className="calculator-field__label">Medication</span><p className="calculator-medication">{medication}</p></div>
     : <label className="welcome__field calculator-class">
         Medication class
-        <select value={publicClass} onChange={event => { onPublicClassChange(event.target.value); setResult(null); }}>
+        <select value={publicClass} onChange={event => { onPublicClassChange(event.target.value); setResult(null); setPaceNotice(''); }}>
           {Object.entries(CLASSES).map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
         </select>
       </label>;
+  const medicationPicker = !medication && selectedClass && <div className="calculator-field calculator-med-picker">
+    <span className="calculator-field__label">Medication (tap one)</span>
+    <MedicationChips drugClass={selectedClass} selected={knownMedication} onSelect={pickMedication} />
+    {paceNotice && <p className="calculator-hint calculator-med-picker__notice" role="status">{paceNotice}</p>}
+  </div>;
 
   return (
     <main className="page calculator">
@@ -242,6 +295,9 @@ export default function Calculator({ initialDraft, medication, drugClass, public
             <NumberField id="projection-start-dose" label="Starting daily dose" value={inputs.start}
               onChange={value => update('start', value)} unit="mg" />
           </div>
+          {medicationPicker}
+          <MedicationStrip medication={knownMedication} dose={start}
+            onOpenEquivalents={selectedClass === 'benzodiazepine' ? onOpenEquivalents : undefined} />
           <div className="draft-sliders">
             <PaceSlider label={inputs.shape === 'linear' ? 'Starting dose reduction' : 'Percent reduction'}
               min={2} max={20} step={0.5} value={percent > 0 ? tidy(percent) : 5} unit="%"
@@ -314,7 +370,8 @@ export default function Calculator({ initialDraft, medication, drugClass, public
 
             <details className="calculator-options" open={inputs.formulation?.type || inputs.slots ? true : undefined}>
               <summary>Formulation and dose slots</summary>
-              <FormulationFields cards value={inputs.formulation} onChange={value => update('formulation', value)} />
+              <FormulationFields cards value={inputs.formulation} onChange={value => update('formulation', value)}
+                strengths={knownMedication?.strengths} />
               <SlotFields cards strategy={inputs} onChange={patch => setInputs(previous => ({ ...previous, ...patch, isExample: false }))} />
             </details>
 

@@ -20,22 +20,31 @@ function MeasurementChoice({ cards, label, value, options, onChange, required })
   </fieldset>;
 }
 
-export function FormulationFields({ value = {}, onChange, cards = false }) {
+export const CONCENTRATION_PRESETS = [0.1, 1];
+const DEFAULT_STRENGTHS = [0.25, 0.5, 1, 2, 5];
+
+export function FormulationFields({ value = {}, onChange, cards = false, strengths = DEFAULT_STRENGTHS }) {
   const change = (key, next) => onChange({ ...value, verified: false, [key]: next });
   const number = (key, label) => <label className="welcome__field">{label}
     <input type="number" min="0.000001" step="any" value={value[key] || ''}
       onChange={event => change(key, Number(event.target.value))} required />
   </label>;
+  const presets = (key, options, unit, label) => <div className="draft-pills formulation-presets" role="group" aria-label={label}>
+    {options.map(option => <button type="button" className="chip num" key={option} aria-pressed={value[key] === option}
+      onClick={() => change(key, option)}>{option} {unit}</button>)}
+  </div>;
   return <div className="clinical-fields">
     <MeasurementChoice cards={cards} label="Formulation" value={value.type || ''} options={TYPES}
       onChange={type => onChange({ type, syringeSize: 1, graduation: 0.01 })} />
     {value.type === 'tablet' && <>
+      {presets('strength', strengths.length ? strengths : DEFAULT_STRENGTHS, 'mg', 'Common tablet strengths')}
       {number('strength', 'Tablet strength (mg)')}
       <MeasurementChoice cards={cards} label="Scoring" required value={value.scoring || ''}
         options={[[ '', 'Select scoring'], [1, 'Whole only'], [0.5, 'Scored halves (0.5)']]}
         onChange={choice => change('scoring', Number(choice))} />
     </>}
     {isLiquid(value) && <>
+      {presets('concentration', CONCENTRATION_PRESETS, 'mg/mL', 'Common concentrations')}
       {number('concentration', 'Concentration (mg/mL)')}
       <MeasurementChoice cards={cards} label="Oral syringe size" value={value.syringeSize}
         options={SYRINGE_SIZES.map(size => [size, `${size} mL`])} onChange={choice => change('syringeSize', Number(choice))} />
