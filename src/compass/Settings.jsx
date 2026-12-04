@@ -7,6 +7,7 @@ import { BackupExport, BackupImport } from './BackupControls.jsx';
 import { LOCAL_OWNER } from '../db/repository.js';
 import { ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
 import { CompassIcon } from './CompassIcons.jsx';
+import { THEMES } from './appearance.js';
 
 /**
  * Settings — a door, not a destination. One flat list.
@@ -105,7 +106,7 @@ function ShareRow({ userId, state }) {
 }
 
 export default function Settings({ state, actions, identity, profileId, profiles, onSwitchProfile, onNewProfile,
-  onAccount, onSignOut, onEraseAll, onClose, onOpenProfile, focusConcurrent }) {
+  onAccount, onSignOut, onEraseAll, onClose, onOpenProfile, focusConcurrent, theme, onTheme }) {
   const [confirmErase, setConfirmErase] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [medicineDraft, setMedicineDraft] = useState(state.concurrentMedications || []);
@@ -243,10 +244,12 @@ export default function Settings({ state, actions, identity, profileId, profiles
 
       <div className="settings__row">
         <span className="settings__label">Appearance</span>
-        <button className="door" type="button" onClick={() => actions.setTheme(state.theme === 'dark' ? 'light' : 'dark')}>
-          <CompassIcon name={state.theme === 'dark' ? 'sun' : 'moon'} size={17} />
-          {state.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        </button>
+        <div className="theme-choices" role="group" aria-label="Appearance">
+          {THEMES.map(option => <button className="chip" type="button" key={option.id}
+            aria-pressed={theme === option.id} onClick={() => onTheme(option.id)}>
+            <CompassIcon name={option.icon} size={17} />{option.title}
+          </button>)}
+        </div>
       </div>
 
       {state.routeHistory.length > 0 && (

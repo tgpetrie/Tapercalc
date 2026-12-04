@@ -190,6 +190,21 @@ export default function Calculator({ initialDraft, medication, drugClass, public
     setSavedInputs(inputs);
   }
 
+  function useSample() {
+    setInputs({ ...initialInputs(), startDate: inputs.startDate, ...example, isExample: true });
+    setShowDraftReference(false);
+    setError('');
+  }
+
+  const classField = medication
+    ? <div className="calculator-field"><span className="calculator-field__label">Medication</span><p className="calculator-medication">{medication}</p></div>
+    : <label className="welcome__field calculator-class">
+        Medication class
+        <select value={publicClass} onChange={event => { onPublicClassChange(event.target.value); setResult(null); }}>
+          {Object.entries(CLASSES).map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
+        </select>
+      </label>;
+
   return (
     <main className="page calculator">
       <header className="calculator-header">
@@ -199,57 +214,48 @@ export default function Calculator({ initialDraft, medication, drugClass, public
             ? selectedClass ? <>Explore a hypothetical taper for <strong>{medication}</strong>.</> : <strong>{medication}</strong>
             : 'Explore a hypothetical taper using your numbers.'}</p>
         </div>
-        <div className="calculator-header__actions">
-          <button className="door" type="button" onClick={onOpenSupport}>Taper support</button>
-          {onOpenRoute && <button className="door" type="button" onClick={onOpenRoute}>My route</button>}
-        </div>
+        {selectedClass && <button className="door" type="button" onClick={useSample}>Use sample numbers</button>}
       </header>
-      <p className="calculator-notice" id="calculator-notice">
-        For education and planning only. Ask your prescriber to review any proposed change before changing how you take your medication.
-      </p>
-      <p className="calculator-hint">{selectedClass ? TAPER_SCOPE : SCOPE_RECORD_ONLY}</p>
-      {selectedClass === 'benzodiazepine' && <button className="margin-link calculator-reference" type="button" onClick={onOpenEquivalents}>
-        ASAM Dose-Equivalents Reference &amp; Explorer
-      </button>}
-      {!medication && <label className="welcome__field calculator-class">
-        Medication class
-        <select value={publicClass} onChange={event => { onPublicClassChange(event.target.value); setResult(null); }}>
-          {Object.entries(CLASSES).map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
-        </select>
-      </label>}
+      {!selectedClass && <div className="calculator-record-only">
+        {!medication && classField}
+        {onOpenRoute && <button className="door" type="button" onClick={onOpenRoute}>My route</button>}
+      </div>}
       {selectedClass && <div className="calculator-grid">
         <form className="calculator-form" onSubmit={submit} aria-describedby="calculator-notice"
           onInvalid={event => {
-            const options = event.target.closest('details');
-            if (options) options.open = true;
+            let options = event.target.closest('details');
+            while (options) {
+              options.open = true;
+              options = options.parentElement.closest('details');
+            }
           }}>
-          <div className="calculator-form__heading">
-            <h2>Build a projection</h2>
-            <button className="margin-link" type="button" onClick={() => {
-              setInputs({ ...initialInputs(), startDate: inputs.startDate, ...example, isExample: true });
-              setShowDraftReference(false);
-              setError('');
-            }}>Use sample numbers</button>
-          </div>
           {showDraftReference && (
             <p className="calculator-hint">
               {initialDraft.context}{' '}
               <a href={initialDraft.source.url} target="_blank" rel="noreferrer">{initialDraft.source.label}</a>
             </p>
           )}
-          <fieldset>
-            <legend>Daily dose</legend>
-            <div className="calculator-start-dose">
-              <NumberField id="projection-start-dose" label="Starting daily dose" value={inputs.start}
-                onChange={value => update('start', value)} unit="mg" />
-            </div>
-            <DraftEndpoint value={inputs.target} onChange={value => update('target', value)}
-              invalid={Boolean(error) && Number(inputs.target) >= start} inputRef={targetRef} errorId="projection-error" />
-            {error && <p className="calculator-error" id="projection-error" role="alert">{error}</p>}
-          </fieldset>
+          <div className="calculator-field-grid calculator-start">
+            {classField}
+            <NumberField id="projection-start-dose" label="Starting daily dose" value={inputs.start}
+              onChange={value => update('start', value)} unit="mg" />
+          </div>
+          <div className="draft-sliders">
+            <PaceSlider label={inputs.shape === 'linear' ? 'Starting dose reduction' : 'Percent reduction'}
+              min={2} max={20} step={0.5} value={percent > 0 ? tidy(percent) : 5} unit="%"
+              onChange={value => {
+                setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: String(value), isExample: false }));
+                setError('');
+              }} />
+            <PaceSlider label="Step length" min={1} max={8} value={interval > 0 ? tidy(interval / 7) : 4}
+              unit="weeks" onChange={value => update('interval', String(value * 7))} />
+          </div>
+          <DraftEndpoint value={inputs.target} onChange={value => update('target', value)} compact
+            invalid={Boolean(error) && Number(inputs.target) >= start} inputRef={targetRef} errorId="projection-error" />
+          {error && <p className="calculator-error" id="projection-error" role="alert">{error}</p>}
 
-          <fieldset>
-            <legend>Reduction</legend>
+          <details className="calculator-options calculator-advanced">
+            <summary>Draft options</summary>
             <div className="calculator-methods" role="group" aria-label="Reduction method">
               {calculatorShapes.map(shape => (
                 <button key={shape} type="button" aria-pressed={inputs.shape === shape} onClick={() => {
@@ -265,19 +271,103 @@ export default function Calculator({ initialDraft, medication, drugClass, public
               ))}
             </div>
             <p className="calculator-hint">{ROUTE_SHAPES[inputs.shape].description}</p>
-            <div className="draft-sliders">
-              <PaceSlider label={inputs.shape === 'linear' ? 'Starting dose reduction' : 'Percent reduction'}
-                min={2} max={20} step={0.5} value={percent > 0 ? tidy(percent) : 5} unit="%"
-                onChange={value => {
-                  setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: String(value), isExample: false }));
-                  setError('');
-                }} />
-              <PaceSlider label="Step length" min={1} max={8} value={interval > 0 ? tidy(interval / 7) : 4}
-                unit="weeks" onChange={value => update('interval', String(value * 7))} />
-            </div>
-          </fieldset>
 
-          <PlannerPreview start={start} startDate={inputs.startDate} strategy={strategy}
+            <div className="calculator-pace-details">
+              <details className="calculator-options">
+                <summary>Enter exact pace</summary>
+                  <div className="calculator-field-grid">
+                    <NumberField id="projection-reduction" label={inputs.shape === 'linear' ? 'Amount per reduction' : 'Percent per reduction'}
+                      value={inputs.shape === 'linear' && inputs.linearUnit === 'percent'
+                        ? inputs.reduction && Number(inputs.start) > 0 ? tidy(startingPercentToMg(Number(inputs.start), Number(inputs.reduction))) : ''
+                        : inputs.reduction}
+                      onChange={value => {
+                        setInputs(previous => ({ ...previous, linearUnit: 'mg', reduction: value, isExample: false }));
+                        setError('');
+                      }}
+                      unit={inputs.shape === 'linear' ? 'mg' : '%'} min={0.000001} step="any" max={inputs.shape === 'percent' ? 100 : undefined} />
+                    {inputs.shape === 'linear' && <NumberField id="projection-starting-percent" label="Percent of starting dose"
+                      value={inputs.linearUnit === 'percent' ? inputs.reduction
+                        : inputs.reduction && Number(inputs.start) > 0 ? tidy(Number(inputs.reduction) / Number(inputs.start) * 100) : ''}
+                      onChange={value => setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: value, isExample: false }))}
+                      unit="%" min={0} step="any" required={false} disabled={!(Number(inputs.start) > 0)} />}
+                    <NumberField id="projection-interval" label="Time between reductions" value={inputs.interval}
+                      onChange={value => update('interval', value)} unit="days" min={1} step={1} />
+                  </div>
+              </details>
+              {inputs.shape === 'percent' && <CompoundingExplanation />}
+              {inputs.shape === 'percent' && inputs.target === null &&
+                <NumberField id="projection-measurement-floor" label="Minimum measurable step" unit="mg"
+                  value={inputs.minStepFloor ?? ''} onChange={value => update('minStepFloor', value)} step="any" required={false} />}
+              <details className="calculator-options">
+                <summary>What is a hyperbolic taper?</summary>
+                <p className="calculator-hint">
+                  Hyperbolic tapering aims for smaller dose reductions as the dose gets lower.
+                  Taking a percentage of the current dose is one way to approximate that pattern.
+                  COMPASS projects dose amounts using your inputs.
+                  {selectedClass === 'benzodiazepine' && <> <a href="https://link.springer.com/article/10.1007/s11606-025-09499-2"
+                    target="_blank" rel="noreferrer">ASAM benzodiazepine guideline</a></>}
+                </p>
+              </details>
+            </div>
+
+            <details className="calculator-options" open={inputs.formulation?.type || inputs.slots ? true : undefined}>
+              <summary>Formulation and dose slots</summary>
+              <FormulationFields value={inputs.formulation} onChange={value => update('formulation', value)} />
+              <SlotFields strategy={inputs} onChange={patch => setInputs(previous => ({ ...previous, ...patch, isExample: false }))} />
+            </details>
+
+            <fieldset>
+              <legend>Dates and holds</legend>
+              <div className="calculator-field">
+                <label htmlFor="projection-date">Start date</label>
+                <input className="calculator-date" id="projection-date" type="date" required
+                  min="1900-01-01" max="9995-12-31"
+                  value={inputs.startDate} onChange={event => update('startDate', event.target.value)} />
+                <p className="calculator-hint">The first reduction follows the interval you enter.</p>
+              </div>
+              <details className="calculator-options">
+                <summary>Smaller steps and planned holds</summary>
+                <label className="calculator-checkbox">
+                    <input type="checkbox" checked={inputs.distribution === 'micro'}
+                    onChange={event => update('distribution', event.target.checked ? 'micro' : 'step')} />
+                  Spread each reduction into smaller steps
+                </label>
+                {inputs.distribution === 'micro' && (
+                  <label className="welcome__field">
+                    <span>Small-step timing</span>
+                    <select value={inputs.sliceEveryDays ?? 7}
+                      onChange={event => update('sliceEveryDays', Number(event.target.value))}>
+                      <option value={7}>About once a week</option>
+                      <option value={3}>About twice a week</option>
+                      <option value={1}>Up to once a day</option>
+                    </select>
+                  </label>
+                )}
+                {inputs.distribution === 'micro' && <MicroDisclosure />}
+                <div className="calculator-field-grid">
+                  <NumberField id="projection-rest-frequency" label="Add a hold after every"
+                    value={inputs.restEvery} onChange={value => update('restEvery', value)}
+                    unit="reductions" min={1} step={1} required={false} />
+                  <NumberField id="projection-rest-length" label="Extra time for each hold" value={inputs.restLength}
+                    onChange={value => update('restLength', value)} unit="days" min={1} step={1} disabled={!inputs.restEvery} />
+                </div>
+              </details>
+            </fieldset>
+          </details>
+
+          <div className="calculator-actions">
+            <button className="door door--primary" type="submit">
+              {result ? 'Update projection' : 'See projection'}
+            </button>
+            {onSaveDraft && (
+              <SaveDraftButton onSave={saveDraft} saved={savedInputs === inputs} />
+            )}
+            {onReviewDraft && <button className="door" type="submit" value="review">Review for tracking</button>}
+            {onOpenRoute && <button className="margin-link" type="button" onClick={onOpenRoute}>My route</button>}
+          </div>
+        </form>
+        <div className="calculator-live">
+          <PlannerPreview start={start} startDate={inputs.startDate} strategy={strategy} compact
             enabled={hasValidTarget && inputs.reduction !== '' && (inputs.shape === 'linear' || strategy.percent <= 100)
               && interval >= 1 && Number.isInteger(interval)}
             benzodiazepine={selectedClass === 'benzodiazepine'}
@@ -286,106 +376,19 @@ export default function Calculator({ initialDraft, medication, drugClass, public
                 interval: String(days), isExample: false }));
               setError('');
             }} />
-
-          <div className="calculator-pace-details">
-            <details className="calculator-options">
-              <summary>Enter exact pace</summary>
-                <div className="calculator-field-grid">
-                  <NumberField id="projection-reduction" label={inputs.shape === 'linear' ? 'Amount per reduction' : 'Percent per reduction'}
-                    value={inputs.shape === 'linear' && inputs.linearUnit === 'percent'
-                      ? inputs.reduction && Number(inputs.start) > 0 ? tidy(startingPercentToMg(Number(inputs.start), Number(inputs.reduction))) : ''
-                      : inputs.reduction}
-                    onChange={value => {
-                      setInputs(previous => ({ ...previous, linearUnit: 'mg', reduction: value, isExample: false }));
-                      setError('');
-                    }}
-                    unit={inputs.shape === 'linear' ? 'mg' : '%'} min={0.000001} step="any" max={inputs.shape === 'percent' ? 100 : undefined} />
-                  {inputs.shape === 'linear' && <NumberField id="projection-starting-percent" label="Percent of starting dose"
-                    value={inputs.linearUnit === 'percent' ? inputs.reduction
-                      : inputs.reduction && Number(inputs.start) > 0 ? tidy(Number(inputs.reduction) / Number(inputs.start) * 100) : ''}
-                    onChange={value => setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: value, isExample: false }))}
-                    unit="%" min={0} step="any" required={false} disabled={!(Number(inputs.start) > 0)} />}
-                  <NumberField id="projection-interval" label="Time between reductions" value={inputs.interval}
-                    onChange={value => update('interval', value)} unit="days" min={1} step={1} />
-                </div>
-            </details>
-            {inputs.shape === 'percent' && <CompoundingExplanation />}
-            {inputs.shape === 'percent' && inputs.target === null &&
-              <NumberField id="projection-measurement-floor" label="Minimum measurable step" unit="mg"
-                value={inputs.minStepFloor ?? ''} onChange={value => update('minStepFloor', value)} step="any" required={false} />}
-            <details className="calculator-options">
-              <summary>What is a hyperbolic taper?</summary>
-              <p className="calculator-hint">
-                Hyperbolic tapering aims for smaller dose reductions as the dose gets lower.
-                Taking a percentage of the current dose is one way to approximate that pattern.
-                COMPASS projects dose amounts using your inputs.
-                {selectedClass === 'benzodiazepine' && <> <a href="https://link.springer.com/article/10.1007/s11606-025-09499-2"
-                  target="_blank" rel="noreferrer">ASAM benzodiazepine guideline</a></>}
-              </p>
-            </details>
-          </div>
-
-          <details className="calculator-options" open={inputs.formulation?.type || inputs.slots ? true : undefined}>
-            <summary>Formulation and dose slots</summary>
-            <FormulationFields value={inputs.formulation} onChange={value => update('formulation', value)} />
-            <SlotFields strategy={inputs} onChange={patch => setInputs(previous => ({ ...previous, ...patch, isExample: false }))} />
-          </details>
-
-          <fieldset>
-            <legend>Dates and holds</legend>
-            <div className="calculator-field">
-              <label htmlFor="projection-date">Start date</label>
-              <input className="calculator-date" id="projection-date" type="date" required
-                min="1900-01-01" max="9995-12-31"
-                value={inputs.startDate} onChange={event => update('startDate', event.target.value)} />
-              <p className="calculator-hint">The first reduction follows the interval you enter.</p>
-            </div>
-            <details className="calculator-options">
-              <summary>Smaller steps and planned holds</summary>
-              <label className="calculator-checkbox">
-                  <input type="checkbox" checked={inputs.distribution === 'micro'}
-                  onChange={event => update('distribution', event.target.checked ? 'micro' : 'step')} />
-                Spread each reduction into smaller steps
-              </label>
-              {inputs.distribution === 'micro' && (
-                <label className="welcome__field">
-                  <span>Small-step timing</span>
-                  <select value={inputs.sliceEveryDays ?? 7}
-                    onChange={event => update('sliceEveryDays', Number(event.target.value))}>
-                    <option value={7}>About once a week</option>
-                    <option value={3}>About twice a week</option>
-                    <option value={1}>Up to once a day</option>
-                  </select>
-                </label>
-              )}
-              {inputs.distribution === 'micro' && <MicroDisclosure />}
-              <div className="calculator-field-grid">
-                <NumberField id="projection-rest-frequency" label="Add a hold after every"
-                  value={inputs.restEvery} onChange={value => update('restEvery', value)}
-                  unit="reductions" min={1} step={1} required={false} />
-                <NumberField id="projection-rest-length" label="Extra time for each hold" value={inputs.restLength}
-                  onChange={value => update('restLength', value)} unit="days" min={1} step={1} disabled={!inputs.restEvery} />
-              </div>
-            </details>
-          </fieldset>
-
-          <div className="calculator-header__actions">
-            <button className="door door--primary" type="submit">
-              {result ? 'Update projection' : 'See projection'}
-            </button>
-            {onSaveDraft && (
-              <SaveDraftButton onSave={saveDraft} saved={savedInputs === inputs} />
-            )}
-            {onReviewDraft && <button className="door" type="submit" value="review">Review for tracking</button>}
-          </div>
-        </form>
-        {result
-          ? <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} key={result.id} />
-          : <section className="calculator-result" aria-labelledby="projection-placeholder">
-              <h2 id="projection-placeholder">Your projection</h2>
-              <p>Select See projection to open the dated list of draft dose changes.</p>
-            </section>}
+        </div>
       </div>}
+      {selectedClass && result && <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} key={result.id} />}
+      <div className="calculator-utilities" role="group" aria-label="Calculator resources">
+        {selectedClass === 'benzodiazepine' && <button className="margin-link" type="button" onClick={onOpenEquivalents}>
+          ASAM Dose-Equivalents Reference &amp; Explorer
+        </button>}
+        <button className="margin-link" type="button" onClick={onOpenSupport}>Taper support</button>
+      </div>
+      <p className="calculator-hint">{selectedClass ? TAPER_SCOPE : SCOPE_RECORD_ONLY}</p>
+      <p className="calculator-notice" id="calculator-notice">
+        For education and planning only. Ask your prescriber to review any proposed change before changing how you take your medication.
+      </p>
     </main>
   );
 }

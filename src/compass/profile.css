@@ -6,7 +6,7 @@
   margin: 20px 0 0;
   padding: 12px 10px;
   border: 1px solid var(--hairline);
-  border-radius: 8px;
+  border-radius: var(--radius-surface);
   background: var(--paper-raised);
   text-align: center;
 }
@@ -21,7 +21,7 @@
 .dossier-emblems button {
   display: grid; justify-items: center; gap: 4px; padding: 8px 4px;
   background: var(--paper-raised); color: var(--ink); border: 1px solid var(--hairline);
-  border-radius: 8px; font: 500 0.75rem/1.25 var(--sans); cursor: pointer;
+  border-radius: var(--radius-surface); font: 500 0.75rem/1.25 var(--sans); cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-calm), border-color var(--dur-fast) var(--ease-calm);
 }
 .dossier-emblems button:hover, .dossier-emblems button[aria-pressed='true'] { border-color: var(--control-focus); }

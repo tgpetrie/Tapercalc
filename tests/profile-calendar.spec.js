@@ -86,8 +86,8 @@ test('Calendar shows month-only filters, capped dots, day notes, and a jump to t
   await expect(filters.getByRole('button', { name: 'Vision / light sensitivity' })).toHaveCount(0);
   const windowDay = calendar.getByRole('button', { name: /^December 2, 2026, Steady Window, recorded reduction/ });
   const rest = calendar.getByRole('button', { name: 'December 3, 2026, Rest Point', exact: true });
-  await expect(rest).toHaveCSS('background-color', 'rgb(43, 39, 31)');
-  await expect(windowDay).toHaveCSS('background-color', 'rgb(36, 45, 38)');
+  await expect(rest).toHaveCSS('background-color', 'color(srgb 0.788235 0.635294 0.356863 / 0.1)');
+  await expect(windowDay).toHaveCSS('background-color', 'color(srgb 0.431373 0.560784 0.462745 / 0.15)');
   await expect(windowDay.locator('.calendar-dots .symptom-dot')).toHaveCount(4);
   await expect(windowDay.locator('.calendar-overflow')).toHaveText('+1');
   await filters.getByRole('button', { name: 'Insomnia / poor sleep' }).click();

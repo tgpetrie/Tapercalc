@@ -1,0 +1,180 @@
+.today-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 24px;
+  margin: 0 0 20px;
+}
+
+.instrument-kicker,
+.today-coordinate {
+  font: 500 0.6875rem/1.5 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.today-coordinate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 0.8em;
+  margin: 0;
+}
+
+.today-coordinate span + span::before {
+  content: '//' / '';
+  margin-inline-end: 0.8em;
+  color: var(--accent-brass-ink);
+}
+
+.today-workspace {
+  display: grid;
+  gap: 28px;
+}
+
+.today-instrument,
+.today-journal {
+  min-width: 0;
+}
+
+.today-instrument {
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-surface, 4px);
+}
+
+.today-instrument .today__sentence p {
+  margin: 0 0 4px;
+  color: var(--ink-soft);
+}
+
+.today-instrument .today__sentence .today-dose-dial {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.today-dose-value {
+  color: var(--ink);
+  font-size: clamp(48px, 8vw, 72px);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.today-dose-value > span {
+  font-size: 0.36em;
+  letter-spacing: 0;
+  color: var(--accent-brass-ink);
+}
+
+.today-instrument .dose-log {
+  margin-top: 20px;
+}
+
+.today-instrument .day-section:last-child {
+  margin-top: 20px;
+}
+
+.today-journal .feeling-check-in {
+  margin-top: 0;
+}
+
+@media (min-width: 900px) {
+  .today-workspace {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 52px);
+    align-items: start;
+  }
+
+  .today-instrument:not(:has(form)) {
+    position: sticky;
+    top: 76px;
+  }
+
+  .today-journal {
+    padding-top: 24px;
+    border-left: 1px solid var(--hairline);
+    padding-inline-start: clamp(18px, 3vw, 32px);
+  }
+}
+
+/* Relative to the visible viewport, excluding a classic browser scrollbar. */
+.compass:has(.path-horizon) {
+  container-type: inline-size;
+}
+
+.path-horizon {
+  width: 100cqw;
+  margin: 16px calc(50% - 50cqw) 12px;
+  border-block: 1px solid var(--hairline);
+  background: var(--bg-surface);
+}
+
+.path-horizon .elevation {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-block: 16px;
+}
+
+.path-horizon .elevation__readout,
+.path-horizon .elevation figcaption {
+  width: 100%;
+  max-width: var(--workspace-max, 1160px);
+  margin: 0 auto;
+  padding-inline: var(--workspace-gutter, clamp(16px, 4vw, 48px));
+}
+
+.elevation__readout > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.elevation__readout strong {
+  color: var(--ink);
+  font-size: 1.2rem;
+}
+
+.elevation__draft {
+  color: var(--accent-brass-ink);
+}
+
+.elevation__plot[role='slider'] {
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.elevation__plot:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: -2px;
+}
+
+.path-horizon .elevation__plot svg {
+  height: clamp(90px, 12vw, 145px);
+}
+
+.elevation__dot {
+  stroke-linecap: round;
+  stroke-width: 5px;
+}
+
+.elevation__dot.elevation__today {
+  stroke: var(--ink);
+}
+
+.elevation__cursor {
+  stroke: var(--accent-brass);
+  stroke-width: 1px;
+  stroke-dasharray: 2 4;
+}
+
+.elevation__cursor-dot {
+  stroke: var(--accent-brass);
+}

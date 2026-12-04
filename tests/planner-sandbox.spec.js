@@ -4,12 +4,13 @@ test('the calculator starts at zero and updates the dose, syringe, and curve whi
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#calculator');
-  const zero = page.getByRole('button', { name: 'All the way to 0 mg' });
-  const lower = page.getByRole('button', { name: 'Stop at a lower dose' });
+  const zero = page.getByRole('button', { name: 'To 0 mg', exact: true });
+  const lower = page.getByRole('button', { name: 'Lower goal', exact: true });
   const target = page.getByRole('spinbutton', { name: 'Lower daily dose (mg)' });
   await expect(zero).toHaveAttribute('aria-pressed', 'true');
   await expect(target).toHaveCount(0);
   await page.getByRole('spinbutton', { name: 'Starting daily dose' }).fill('4');
+  await page.getByText('Draft options', { exact: true }).click();
   await page.getByLabel('Start date', { exact: true }).fill('2026-12-03');
   const sandbox = page.getByRole('region', { name: 'Live sandbox' });
   await expect(sandbox).toContainText('4.00 mg → 3.80 mg (−0.20 mg)');
@@ -23,14 +24,14 @@ test('the calculator starts at zero and updates the dose, syringe, and curve whi
   await page.getByRole('spinbutton', { name: 'Concentration (mg/mL)' }).fill('4');
   await expect(sandbox.getByRole('img', { name: /plunger at 0.95 mL/ })).toBeVisible();
 
-  await sandbox.getByRole('button', { name: 'Steady (10% / 2 wks)' }).click();
+  await sandbox.getByRole('button', { name: 'Steady', exact: true }).click();
   await expect(sandbox).toContainText('4.00 mg → 3.60 mg (−0.40 mg)');
   await expect(sandbox.getByRole('img', { name: /plunger at 0.9 mL/ })).toBeVisible();
   await expect(curve).not.toHaveAttribute('d', initialCurve);
   await page.getByRole('slider', { name: 'Step length' }).press('ArrowRight');
   await expect(sandbox).toContainText('Dec 24, 2026');
 
-  const rest = sandbox.getByRole('button', { name: 'Preview a 2-week Rest Point' });
+  const rest = sandbox.getByRole('button', { name: 'Preview Rest Point', exact: true });
   await rest.click();
   await expect(rest).toHaveAttribute('aria-pressed', 'true');
   await expect(sandbox.locator('.draft-curve__rest')).toHaveCSS('opacity', '1');
@@ -55,10 +56,10 @@ test('setup drafts start at zero and can be sealed without tracking a what-if Re
   await page.getByRole('spinbutton').first().fill('4');
   await page.getByRole('radio', { name: /Build my own draft/ }).check();
   await page.getByRole('button', { name: 'Continue to calculator', exact: true }).click();
-  const zero = page.getByRole('button', { name: 'All the way to 0 mg' });
+  const zero = page.getByRole('button', { name: 'To 0 mg', exact: true });
   await expect(zero).toHaveAttribute('aria-pressed', 'true');
   const sandbox = page.getByRole('region', { name: 'Live sandbox' });
-  await sandbox.getByRole('button', { name: 'Preview a 2-week Rest Point' }).click();
+  await sandbox.getByRole('button', { name: 'Preview Rest Point', exact: true }).click();
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   const sealed = page.getByRole('button', { name: 'Draft sealed', exact: true });
   await expect(sealed.locator('.ink-mark path')).toHaveCSS('animation-name', 'path-draw');
@@ -68,10 +69,10 @@ test('setup drafts start at zero and can be sealed without tracking a what-if Re
   await page.reload();
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator' }).click();
   await expect(zero).toHaveAttribute('aria-pressed', 'true');
-  await expect(sandbox.getByRole('button', { name: 'Preview a 2-week Rest Point' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(sandbox.getByRole('button', { name: 'Preview Rest Point', exact: true })).toHaveAttribute('aria-pressed', 'false');
 
   await page.getByRole('button', { name: 'My route', exact: true }).click();
-  await expect(zero).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'All the way to 0 mg' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Stop at a lower dose' }).click();
   await page.getByRole('spinbutton', { name: 'Lower daily dose (mg)' }).fill('2');
   await expect(sandbox.getByRole('heading', { name: 'Your First Step' })).toBeVisible();

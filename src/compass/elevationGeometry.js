@@ -65,5 +65,32 @@ export function buildElevation({ startDate, today, events = [], steps = [], open
     const y = yFor(Math.min(maxDose, Number.isFinite(hold.dose) ? hold.dose : changes.at(-1)?.dose));
     return { x, y, width: Math.max(4, endX - x) };
   });
-  return { past: routeLine(pastPoints), future, todayX, todayY, fadeEnd, rests };
+  const firstDate = startDate < today ? startDate : today;
+  const todayOffset = daysBetween(firstDate, today);
+  const lastOffset = projected.length ? daysBetween(firstDate, projected.at(-1).date) : todayOffset;
+  const referenceDose = changes[0]?.dose;
+
+  function offsetAtX(x) {
+    const offset = x <= todayX
+      ? (x - LEFT) / (todayX - LEFT) * todayOffset
+      : todayOffset + (x - todayX) / Math.max(1, RIGHT - todayX) * (lastOffset - todayOffset);
+    return Math.round(Math.min(lastOffset, Math.max(0, offset)));
+  }
+
+  function pointAtOffset(offset) {
+    const date = addDays(firstDate, offset);
+    const projectedPoint = offset > todayOffset;
+    let dose = projectedPoint ? changes.at(-1)?.dose : undefined;
+    for (const step of projectedPoint ? projected : changes) {
+      if (step.date > date) break;
+      dose = step.dose;
+    }
+    const x = projectedPoint ? futureX(date) : date === today ? todayX : pastX(date);
+    return { date, dose, projected: projectedPoint, x, y: dose === undefined ? todayY : yFor(dose) };
+  }
+
+  return {
+    past: routeLine(pastPoints), future, todayX, todayY, fadeEnd, rests,
+    todayOffset, lastOffset, referenceDose, offsetAtX, pointAtOffset,
+  };
 }

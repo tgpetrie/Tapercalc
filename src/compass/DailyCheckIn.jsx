@@ -5,7 +5,7 @@ import { CheckInUrgentBanner } from './Safety.jsx';
 import { todayISO } from './model.js';
 
 export function SymptomDot({ color }) {
-  return <span className="symptom-dot" style={{ backgroundColor: color }} aria-hidden="true" />;
+  return <span className="symptom-dot" style={{ '--symptom-color': color }} aria-hidden="true" />;
 }
 
 function TagForm({ kind, catalog, entry, onSave, onCancel }) {

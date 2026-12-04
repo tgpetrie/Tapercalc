@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import LibraryIndex from './LibraryIndex.jsx';
+import { EditorialRail } from './CompassIcons.jsx';
 import WeatherIcon from './WeatherIcon.jsx';
 import Summary from './Summary.jsx';
 import EquivalenceReference, { ClinicNotes } from './EquivalenceReference.jsx';
@@ -320,6 +321,18 @@ function PrescriberQuestions({ onBack, onAdd, onOpenNotes, notes = [] }) {
   </div>;
 }
 
+function CuratedVideoRail({ videos }) {
+  return <EditorialRail as="ul" className="video-list" label="curated videos">
+    {videos.map(video => <li key={video.id}>
+      <a className="video-card" href={video.url} target="_blank" rel="noopener noreferrer">
+        <strong>{video.title}</strong>
+        <span>{video.source} · {video.context}</span>
+        <span className="video-card__destination">Open on YouTube ↗</span>
+      </a>
+    </li>)}
+  </EditorialRail>;
+}
+
 function VideoLibrary({ onBack, onOpen }) {
   const [topic, setTopic] = useState('all');
   const entries = topic === 'all' ? CURATED_VIDEOS : CURATED_VIDEOS.filter(video => video.topics.includes(topic));
@@ -336,15 +349,7 @@ function VideoLibrary({ onBack, onOpen }) {
         aria-pressed={topic === id} onClick={() => setTopic(id)}>{label}</button>)}
     </div>
     <p className="video-count num" role="status">{entries.length} {entries.length === 1 ? 'link' : 'links'}</p>
-    <ul className="video-list">
-      {entries.map(video => <li key={video.id}>
-        <a className="video-card" href={video.url} target="_blank" rel="noopener noreferrer">
-          <strong>{video.title}</strong>
-          <span>{video.source} · {video.context}</span>
-          <span className="video-card__destination">Open on YouTube ↗</span>
-        </a>
-      </li>)}
-    </ul>
+    <CuratedVideoRail videos={entries} />
   </div>;
 }
 
@@ -432,6 +437,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
       ) : (
         <LibraryIndex entries={entries} videos={VIDEO_ENTRIES} showEquivalents={showEquivalents}
           query={query} setQuery={setQuery} topic={topic} setTopic={setTopic}
+          videoRail={<CuratedVideoRail videos={CURATED_VIDEOS} />}
           onOpen={id => id === 'notes' ? setNotesOpen(true) : onOpenSection(id)} />
       )}
       {notesOpen && state && actions && <ClinicNotes notes={state.clinicNotes || []}

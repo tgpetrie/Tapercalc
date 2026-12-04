@@ -74,7 +74,7 @@ function EntryCard({ entry, open, onToggle, onOpen }) {
   </article>;
 }
 
-export default function LibraryIndex({ entries, videos, showEquivalents, query, setQuery, topic, setTopic, onOpen }) {
+export default function LibraryIndex({ entries, videos, videoRail, showEquivalents, query, setQuery, topic, setTopic, onOpen }) {
   const [expanded, setExpanded] = useState(null);
   const rawSearch = query.trim();
   const overview = !rawSearch && topic === 'all';
@@ -103,15 +103,22 @@ export default function LibraryIndex({ entries, videos, showEquivalents, query, 
     {overview && <>
       <section className="library-quick" aria-labelledby="library-quick-title">
         <h2 id="library-quick-title">Quick Doors</h2>
-        <DoorGrid items={quickDoors} onOpen={onOpen} />
+        <DoorGrid items={quickDoors} onOpen={onOpen} label="quick doors" />
       </section>
       <WaveCard onOpen={onOpen} />
     </>}
     <section className="library-entries" aria-labelledby="library-entries-title">
       <h2 id="library-entries-title">{rawSearch ? 'Search results' : topic === 'all' ? 'Field Guides & Tools' : LIBRARY_TOPICS[topic]}</h2>
       {!overview && <p className="library-result-count num" role="status">{matching.length} {matching.length === 1 ? 'result' : 'results'}</p>}
-      {matching.map(entry => <EntryCard key={entry.id} entry={entry} open={expanded === entry.id}
-        onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)} onOpen={onOpen} />)}
+      <div className="library-guides-grid">
+        {matching.map(entry => <EntryCard key={entry.id} entry={entry} open={expanded === entry.id}
+          onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)} onOpen={onOpen} />)}
+      </div>
     </section>
+    {overview && <section className="library-video-rail" aria-labelledby="library-video-rail-title">
+      <h2 id="library-video-rail-title">Curated Video Library</h2>
+      {videoRail}
+      <button className="margin-link" type="button" onClick={() => onOpen('videos')}>Browse video topics</button>
+    </section>}
   </>;
 }

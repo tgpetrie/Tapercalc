@@ -61,6 +61,27 @@ test('Rest Points shade the held terrain and an open Rest Point replaces draft s
   assert.ok(coordinates(scheduled.future).some(([, y]) => y > scheduled.todayY));
 });
 
+test('elevation scrubbing maps recorded and draft dates onto the terrain', () => {
+  const today = '2026-12-03';
+  const cut = { date: '2026-11-24', kind: 'cut', dose: 8 };
+  const events = [origin, cut];
+  const steps = [{ date: '2026-12-07', dose: 6 }];
+  const terrain = buildElevation({ startDate, today, events, steps });
+  const recorded = terrain.pointAtOffset(4);
+  const draft = terrain.pointAtOffset(terrain.lastOffset);
+  assert.equal(terrain.referenceDose, origin.dose);
+  assert.equal(recorded.date, cut.date);
+  assert.equal(recorded.dose, 8);
+  assert.equal(recorded.projected, false);
+  assert.equal(terrain.offsetAtX(recorded.x), 4);
+  assert.equal(draft.date, steps[0].date);
+  assert.equal(draft.dose, 6);
+  assert.equal(draft.projected, true);
+  assert.equal(terrain.offsetAtX(draft.x), terrain.lastOffset);
+  const open = buildElevation({ startDate, today, events, steps, openEnded: true });
+  assert.equal(open.offsetAtX(ELEVATION_WIDTH), open.todayOffset);
+});
+
 test('a settled Rest Point marks one full day at the held dose', () => {
   const hold = { date: '2026-12-02', kind: 'hold', dose: 10, isOpenEnded: true };
   assert.deepEqual([...settledRestDays([origin, hold], '2026-12-02')], []);

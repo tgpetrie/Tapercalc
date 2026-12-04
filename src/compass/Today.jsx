@@ -11,11 +11,12 @@ import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
   nextChange, weekdayName, prettyDate, gapLength, stormyRun, daysBetween, projectFuture,
 } from './model.js';
+import './instrument.css';
 
-function composeSentence(state) {
-  const dose = currentDose(state);
-  const hold = activeHold(state);
-  const next = nextChange(state);
+function composeSentence(state, today) {
+  const dose = currentDose(state, today);
+  const hold = activeHold(state, today);
+  const next = nextChange(state, today);
 
   const doseLine = state.doseSchedule?.includes('as needed')
     ? 'As-needed dosing.'
@@ -29,7 +30,7 @@ function composeSentence(state) {
   } else if (hold) {
     phaseLine = `Hold week — nothing changes until ${weekdayName(hold.endsOn)}.`;
   } else if (next) {
-    const inDays = daysBetween(todayISO(), next.date);
+    const inDays = daysBetween(today, next.date);
     phaseLine =
       inDays <= 0 ? `Today’s tracked step is ${fmtDose(next.dose)}.`
       : inDays <= 3 ? `A step down is coming ${weekdayName(next.date)}.`
@@ -250,66 +251,81 @@ export default function Today({ state, recordedState = state, actions, today = t
     checkedIn && 'Daily check-in',
     entry.note && 'Note',
   ].filter(Boolean);
-  const { doseLine, phaseLine } = composeSentence(state);
+  const { doseLine, phaseLine } = composeSentence(state, iso);
   const future = projectFuture(state, iso);
   const planned = state.routePlanned && !state.pausedSince && !future.issue && state.planAnchor?.date <= iso;
   const todayStep = planned ? future.steps.find(step => step.date === iso) : null;
-  const measurementDose = activeHold(state, iso)?.dose ?? (planned ? todayStep?.dose ?? future.plannedDose : currentDose(state));
+  const measurementDose = activeHold(state, iso)?.dose ?? (planned ? todayStep?.dose ?? future.plannedDose : currentDose(state, iso));
   const day = dayNumber(state, iso);
-  const gap = gapLength(state);
-  const roughStretch = stormyRun(state) >= DIALS.STORMY_RUN_LENGTH;
+  const gap = gapLength(state, iso);
+  const roughStretch = stormyRun(state, iso) >= DIALS.STORMY_RUN_LENGTH;
+  const hasDailyDose = state.baselineRecorded !== false && !state.doseSchedule?.includes('as needed');
+  const formattedDose = hasDailyDose && Number.isFinite(measurementDose) ? measurementDose.toLocaleString('en-US', {
+    useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 3,
+  }) : null;
+  const dialLabel = planned && !future.openEnded ? 'Tracked discussion draft' : 'Recorded daily dose';
 
   return (
     <main className="page today-page">
       <div className="today">
-        <h1>Today</h1>
+        <header className="today-masthead">
+          <h1>Today</h1>
+          <p className="today-coordinate num">
+            <span>Day {String(day).padStart(3, '0')}</span>
+            {formattedDose && <span>{formattedDose} mg</span>}
+            {feeling && <span>{feeling}</span>}
+            {doseCount > 0 && <span>{doseCount === 1 ? 'Dose logged' : `${doseCount} doses logged`}</span>}
+          </p>
+        </header>
         {gap >= DIALS.GAP_SENTENCE_AFTER_DAYS && !doseCount && (
           <div className="welcome-back">Welcome back. Picking up from today.</div>
         )}
 
-        <div className="today__sentence voice">
-          <div className="voice--day num">Day {day}</div>
-          {state.strategy.formulation?.type !== 'liquid' && state.strategy.formulation?.type !== 'compounded' && <p className="num">{doseLine}</p>}
-          <p className="quiet num">{phaseLine}</p>
-        </div>
-        {todayStep?.finalReview && <p className="caution">{FINAL_STEP_REVIEW}</p>}
-        {state.baselineRecorded !== false && (state.strategy.formulation?.type || state.strategy.slots) && <>
-          <h2>{planned && !future.openEnded ? 'Tracked discussion draft' : 'Recorded dose measurement'}</h2>
-          <DailyMeasurement strategy={state.strategy} dose={measurementDose} previousDose={future.plannedDose ?? measurementDose}
-            baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
-        </>}
-
-        <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso} />
-        <FeelingCheckIn key={`feeling-${iso}`} feeling={entry.weather} onSave={actions.setWeather} />
-        <DailyCheckIn key={`check-in-${iso}`} state={state} date={iso} actions={actions} />
-        {entry.weather === 'stormy' && recordedState?.dossier?.groundingKit && (
-          <button className="margin-link today-grounding" type="button" onClick={actions.openGroundingKit}>Open my Grounding Kit</button>
-        )}
-        <RestPointEntry state={state} onSave={actions.addRestPoint} />
-        <TodayNote key={`note-${iso}`} note={entry.note} onSave={actions.setNote} />
-
-        {roughStretch && (
-          <div className="rough-stretch">
-            Rough stretch. The Library has a page on waves, and support is a tap away.
+        <div className="today-workspace">
+          <div className="today-instrument">
+            <div className="today__sentence">
+              {formattedDose && <p className="today-dose-dial">
+                <span className="instrument-kicker">{dialLabel}</span>
+                <span className="today-dose-value num">{formattedDose} <span>mg</span></span>
+              </p>}
+              {state.strategy.formulation?.type !== 'liquid' && state.strategy.formulation?.type !== 'compounded' && <p>{doseLine}</p>}
+              <p>{phaseLine}</p>
+            </div>
+            {todayStep?.finalReview && <p className="caution">{FINAL_STEP_REVIEW}</p>}
+            {state.baselineRecorded !== false && (state.strategy.formulation?.type || state.strategy.slots) && <>
+              <h2>{planned && !future.openEnded ? 'Tracked discussion draft' : 'Recorded dose measurement'}</h2>
+              <DailyMeasurement strategy={state.strategy} dose={measurementDose} previousDose={future.plannedDose ?? measurementDose}
+                baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
+            </>}
+            <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso} />
+            <RestPointEntry state={state} onSave={actions.addRestPoint} />
           </div>
-        )}
+          <div className="today-journal">
+            <FeelingCheckIn key={`feeling-${iso}`} feeling={entry.weather} onSave={actions.setWeather} />
+            <DailyCheckIn key={`check-in-${iso}`} state={state} date={iso} actions={actions} />
+            {entry.weather === 'stormy' && recordedState?.dossier?.groundingKit && (
+              <button className="margin-link today-grounding" type="button" onClick={actions.openGroundingKit}>Open my Grounding Kit</button>
+            )}
+            <TodayNote key={`note-${iso}`} note={entry.note} onSave={actions.setNote} />
 
-        <div className="support-line">
-          <button className="margin-link" onClick={actions.openHardDay}>
-            Having a hard day?
-          </button>
-          <span aria-hidden="true"> · </span>
-          <button className="margin-link" onClick={actions.openSupport}>
-            Need support? →
-          </button>
+            {roughStretch && (
+              <div className="rough-stretch">
+                Rough stretch. The Library has a page on waves, and support is a tap away.
+              </div>
+            )}
+            <div className="support-line">
+              <button className="margin-link" onClick={actions.openHardDay}>Having a hard day?</button>
+              <span aria-hidden="true"> · </span>
+              <button className="margin-link" onClick={actions.openSupport}>Need support? →</button>
+            </div>
+            <button className="margin-link today-calendar" type="button" onClick={actions.openCalendar}>Zoom out to Calendar →</button>
+            {recorded.length > 0 && <section className="today-completion" aria-labelledby="today-completion-title">
+              <div className="today-completion__heading"><InkMark size={22} /><h2 id="today-completion-title">Today is logged.</h2></div>
+              <p className="num">{recorded.join(' · ')}</p>
+              <button className="door" type="button" onClick={actions.openPath}>View on Path →</button>
+            </section>}
+          </div>
         </div>
-
-        <button className="margin-link today-calendar" type="button" onClick={actions.openCalendar}>Zoom out to Calendar →</button>
-        {recorded.length > 0 && <section className="today-completion" aria-labelledby="today-completion-title">
-          <div className="today-completion__heading"><InkMark size={22} /><h2 id="today-completion-title">Today is logged.</h2></div>
-          <p className="num">{recorded.join(' · ')}</p>
-          <button className="door" type="button" onClick={actions.openPath}>View on Path →</button>
-        </section>}
       </div>
     </main>
   );

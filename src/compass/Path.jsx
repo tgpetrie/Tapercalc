@@ -162,6 +162,9 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
   return (
     <main className="page path">
       <h1>Path</h1>
+      <div className="path-horizon">
+        <ElevationLine state={state} today={today} future={g.future} openEnded={openEnded} />
+      </div>
       <div className="path-view-choice" role="group" aria-label="Path view">
         <button className="chip" type="button" aria-pressed={view === 'timeline'} onClick={() => onView('timeline')}>Timeline</button>
         <button className="chip" type="button" aria-pressed={view === 'calendar'} onClick={() => onView('calendar')}>Calendar</button>
@@ -172,8 +175,6 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
         {openEnded ? 'Open-Ended Rest Point.' : g.future.paused
           ? 'Paused — the road ahead waits.' : arrival && `${HORIZON_LABEL} · ${arrival}.`}
       </p>
-      <ElevationLine state={state} today={today} future={g.future} openEnded={openEnded} />
-
       <label className="path__pick">
         <span>Look at a day</span>
         <input type="range" min="1" max={maxPick} value={selectedDay}

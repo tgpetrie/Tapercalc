@@ -1,6 +1,5 @@
-import Logo from './Logo.jsx';
 import { DoorGrid } from './CompassIcons.jsx';
-import React, { useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { signUp, signIn, sendReset, setNewPassword, friendly } from './auth.js';
 
 /**
@@ -22,13 +21,107 @@ const COPY = {
   reset: { title: 'Choose a new password', cta: 'Save password' },
 };
 
-export default function Welcome({ initialMode = 'home', resume = null, onResume, onGuest, onSample, onCalculator, onExplore, notice }) {
+function CompassDial() {
+  return <svg className="landing__dial" viewBox="0 0 320 260" fill="none" aria-hidden="true">
+    <g className="landing__dial-guides" strokeWidth="1">
+      <path d="M24 130h272M160 16v228M67 37l186 186M67 223 253 37" />
+      <circle cx="160" cy="130" r="112" />
+      <circle cx="160" cy="130" r="80" />
+      <circle cx="160" cy="130" r="47" />
+    </g>
+    <g className="landing__dial-ink" strokeWidth="1.25">
+      <circle cx="160" cy="130" r="97" />
+      <path d="M160 31v12m0 174v12M61 130h12m174 0h12" />
+      <circle cx="160" cy="130" r="10" />
+    </g>
+    <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round" transform="rotate(27 160 130)">
+      <path d="m160 53 16 77-16 77-16-77z" />
+      <path d="M144 130h32m-16-77v154" />
+      <circle cx="160" cy="130" r="3" />
+    </g>
+  </svg>;
+}
+
+export default function Welcome({ resume, onResume, onGuest, onSample, onCalculator, onExplore, onCreateAccount, notice }) {
+  return (
+    <main className="page welcome landing">
+      <section className="landing__hero">
+        <div className="landing__hero-copy">
+          <div className="welcome__intro">
+            <h1 className="welcome__title">A quiet place to keep a taper.</h1>
+            <p className="welcome__lede">
+              Mark each day, watch the path take shape, and redraw the road ahead whenever you
+              need to. The past always stays as written.
+            </p>
+          </div>
+          <div className="welcome__actions">
+            <button className="door door--primary" type="button" onClick={resume ? onResume : onGuest}>
+              {resume ? 'Continue your route' : 'Start a taper record'}
+            </button>
+            <button className="door" type="button" onClick={onCalculator}>Open taper calculator</button>
+          </div>
+        </div>
+        <div className="landing__hero-art"><CompassDial /></div>
+      </section>
+
+      <section aria-labelledby="explore-home">
+        <h2 id="explore-home">Explore Without Starting a Plan</h2>
+        <DoorGrid items={EXPLORE_DOORS} onOpen={onExplore} label="exploration doors" />
+      </section>
+
+      <div className="landing__account">
+        {onCreateAccount && <div className="welcome__account-links">
+          <button className="margin-link" type="button" onClick={onCreateAccount}>Create an account</button>
+        </div>}
+        {notice && <p className="welcome__error" role="alert">{notice}</p>}
+        <p className="welcome__fine--plain">Your workspace is stored privately on this device. Use a Compass backup to move it between devices.</p>
+      </div>
+
+      <footer className="welcome__fine">
+        <p>
+          Compass is a record and a planning aid, not medical advice. Decide changes to a
+          taper with your prescriber or care team.
+        </p>
+        {onSample && !resume && (
+          <button className="welcome__sample" onClick={onSample}>Look around with a sample route</button>
+        )}
+      </footer>
+    </main>
+  );
+}
+
+export function SignInDialog({ initialMode = 'signin', onClose, onGuest }) {
+  const dialog = useRef(null);
+  const title = useId();
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    const previousFocus = document.activeElement;
+    element.showModal();
+    return () => {
+      element.close();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  return <dialog className="sign-in-dialog" ref={dialog} aria-labelledby={title}
+    onCancel={event => { event.preventDefault(); onClose(); }}
+    onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="sign-in-dialog__panel">
+      <button className="sign-in-dialog__close chip" type="button" aria-label="Close sign-in" onClick={onClose}>×</button>
+      <AccountForm initialMode={initialMode} titleId={title} onGuest={onGuest} />
+    </div>
+  </dialog>;
+}
+
+export function AccountForm({ initialMode, titleId, onGuest }) {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [info, setInfo] = useState(notice || '');
+  const [info, setInfo] = useState('');
 
   const go = (m) => { setMode(m); setError(''); setInfo(''); };
 
@@ -58,68 +151,15 @@ export default function Welcome({ initialMode = 'home', resume = null, onResume,
     }
   }
 
-  if (mode === 'home') {
-    return (
-      <main className="page welcome landing">
-        <header className="welcome__brand">
-          <Logo size={40} animate />
-          <span className="welcome__mark">Compass</span>
-        </header>
-
-        <section className="welcome__intro">
-          <h1 className="welcome__title">A quiet place to keep a taper.</h1>
-          <p className="welcome__lede">
-            Mark each day, watch the path take shape, and redraw the road ahead whenever you
-            need to. The past always stays as written.
-          </p>
-        </section>
-
-        <div className="welcome__actions">
-          <button className="door door--primary" onClick={resume ? onResume : onGuest}>
-            {resume ? 'Continue your route' : 'Start a taper record'}
-          </button>
-          {onCalculator && (
-            <button className="door" type="button" onClick={onCalculator}>Open taper calculator</button>
-          )}
-        </div>
-
-        {onExplore && <section aria-labelledby="explore-home">
-          <h2 id="explore-home">Explore Without Starting a Plan</h2>
-          <DoorGrid items={EXPLORE_DOORS} onOpen={onExplore} />
-        </section>}
-
-        <div className="landing__account">
-          {resume !== 'user' && <div className="welcome__account-links">
-            <button className="margin-link" onClick={() => go('signin')}>Sign in</button>
-            <button className="margin-link" onClick={() => go('signup')}>Create an account</button>
-          </div>}
-          <p className="welcome__fine--plain">Your workspace is stored privately on this device. Use a Compass backup to move it between devices.</p>
-        </div>
-
-        <footer className="welcome__fine">
-          <p>
-            Compass is a record and a planning aid, not medical advice. Decide changes to a
-            taper with your prescriber or care team.
-          </p>
-          {onSample && !resume && (
-            <button className="welcome__sample" onClick={onSample}>Look around with a sample route</button>
-          )}
-        </footer>
-      </main>
-    );
-  }
-
   const c = COPY[mode];
   const showEmail = mode !== 'reset';
   const showPassword = mode !== 'forgot';
+  const Title = titleId ? 'h2' : 'h1';
 
   return (
-    <main className="page welcome welcome--sub">
-      {mode !== 'reset' && (
-        <button className="back-link" onClick={() => go('home')}>← Back</button>
-      )}
+    <>
       <section className="welcome__intro">
-        <h1 className="welcome__title">{c.title}</h1>
+        <Title className="welcome__title" id={titleId}>{c.title}</Title>
       </section>
 
       <form className="welcome__form" onSubmit={submit}>
@@ -157,8 +197,8 @@ export default function Welcome({ initialMode = 'home', resume = null, onResume,
         )}
         {mode === 'signup' && <button onClick={() => go('signin')}>Already have an account? Sign in</button>}
         {mode === 'forgot' && <button onClick={() => go('signin')}>Back to sign in</button>}
-        {mode !== 'reset' && (resume === 'user' ? null : <button onClick={resume === 'guest' ? onResume : onGuest}>{resume === 'guest' ? 'Back to your route' : 'Or continue as a guest'}</button>)}
       </div>
-    </main>
+      {onGuest && <button className="door sign-in-dialog__guest" type="button" onClick={onGuest}>Continue as guest</button>}
+    </>
   );
 }

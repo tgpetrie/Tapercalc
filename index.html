@@ -1,13 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-variant="a">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#F5EFE3" />
+    <meta name="theme-color" content="#111315" />
     <meta name="description" content="Compass — a quiet place to keep a taper." />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      try {
+        const theme = localStorage.getItem('compass.theme.v1');
+        const variant = localStorage.getItem('compass.variant.v1');
+        if (['dark', 'light', 'nightstand'].includes(theme)) document.documentElement.dataset.theme = theme;
+        if (['a', 'b', 'c'].includes(variant)) document.documentElement.dataset.variant = variant;
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Red+Hat+Display:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <title>Compass</title>
   </head>
   <body>

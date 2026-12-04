@@ -1,0 +1,169 @@
+.tabbar .appbar__theme svg {
+  display: block;
+  color: var(--accent-brass);
+}
+
+.compass .page.landing {
+  display: grid;
+  max-width: var(--workspace-max);
+  gap: clamp(24px, 4vw, 56px);
+}
+
+.landing__hero {
+  display: grid;
+  align-items: center;
+  gap: clamp(24px, 4vw, 60px);
+  padding-block: clamp(12px, 4vw, 56px);
+}
+
+.landing__hero-copy { display: grid; gap: 25px; }
+.landing__hero-copy .welcome__intro { gap: 14px; }
+.compass .page.landing h1 { max-width: 12ch; text-wrap: balance; }
+.landing__hero-art {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  background: var(--paper-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-surface);
+}
+.landing__dial { display: block; width: min(100%, 380px); height: auto; }
+.landing__dial-guides { stroke: var(--hairline); }
+.landing__dial-ink { stroke: var(--ink-soft); }
+.landing__dial-needle { stroke: var(--accent-brass); }
+.landing__dial-needle circle { fill: var(--accent-brass); }
+
+.editorial-rail-frame { position: relative; min-width: 0; }
+@media screen {
+  .compass { container-type: inline-size; }
+  .editorial-rail-frame {
+    /* The shell's inline size excludes a reserved desktop scrollbar. */
+    --page-edge: max(var(--workspace-gutter), calc((100cqw - var(--workspace-max)) / 2 + var(--workspace-gutter)));
+  }
+}
+.editorial-rail-frame > .editorial-rail {
+  --rail-gap: 16px;
+  display: grid;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--page-edge) - 19px) / 1.18);
+  gap: var(--rail-gap);
+  margin-inline-end: calc(-1 * var(--page-edge));
+  padding: 4px var(--page-edge) 12px 3px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 3px var(--page-edge);
+  scrollbar-width: thin;
+  scrollbar-color: var(--action-border) transparent;
+}
+.editorial-rail > * { min-width: 0; scroll-snap-align: start; }
+.editorial-rail :is(.explore-door, .video-card) { border-radius: var(--radius-surface); }
+.editorial-rail .explore-door__art { color: var(--accent-brass); }
+.editorial-rail.video-list li + li { margin-top: 0; }
+.editorial-rail.video-list .video-card { height: 100%; }
+.editorial-rail-controls { display: none; }
+.library-video-rail { margin-block-start: 32px; }
+.library-guides-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
+.library-guides-grid .library-entry { margin: 0; border-radius: var(--radius-surface); }
+.library-guides-grid .library-entry__toggle { border-radius: var(--radius-surface); }
+
+.sign-in-dialog {
+  width: min(400px, calc(100% - 32px));
+  max-width: 400px;
+  max-height: calc(100% - 32px);
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px solid var(--action-border);
+  border-radius: var(--radius-surface);
+}
+.sign-in-dialog::backdrop { background: rgb(0 0 0 / 54%); backdrop-filter: blur(4px); }
+.sign-in-dialog__panel { display: grid; gap: 16px; padding: 26px 24px 22px; position: relative; }
+.sign-in-dialog__panel .welcome__title { padding-inline-end: 34px; }
+.sign-in-dialog__panel .welcome__form { gap: 12px; }
+.sign-in-dialog__panel .welcome__links { gap: 0; }
+.sign-in-dialog__close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; }
+.sign-in-dialog__guest { width: 100%; justify-content: center; text-align: center; }
+.theme-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.theme-choices .chip { display: inline-flex; gap: 6px; align-items: center; }
+.theme-choices .chip[aria-pressed='true'] {
+  color: var(--ink);
+  border-color: var(--accent-brass);
+  background: var(--accent-brass-wash);
+}
+
+.variant-switcher {
+  position: fixed;
+  inset-inline-start: max(12px, env(safe-area-inset-left));
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100vw - 24px);
+  padding: 3px;
+  border: 1px solid var(--action-border);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  background: var(--paper-raised);
+  font: 500 0.6875rem/1.25 var(--font-mono);
+}
+.variant-switcher button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.variant-switcher button:hover { background: var(--bg-surface-hover); }
+.variant-switcher button[aria-pressed='true'] {
+  border-color: var(--accent-brass);
+  background: var(--accent-brass-wash);
+  color: var(--ink);
+}
+.variant-switcher__label { white-space: nowrap; }
+.safety-footer { padding-bottom: 64px; }
+@media screen { html { scroll-padding-block-end: 64px; } }
+
+@media (min-width: 640px) {
+  .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--page-edge) - 35px) / 2.18); }
+}
+@media (min-width: 900px) {
+  .landing__hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--page-edge) - 51px) / 3.18); }
+  .editorial-rail-controls {
+    display: flex;
+    gap: 6px;
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: calc(100% + 8px);
+  }
+  .editorial-rail-controls .chip { padding: 0; width: 34px; height: 32px; }
+  .editorial-rail-controls .chip[aria-disabled='true'] { cursor: default; opacity: .6; }
+  .library-guides-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+}
+@media (max-width: 639px) {
+  .landing__hero-art { min-height: 0; }
+  .landing__dial { width: min(63%, 240px); }
+  .compass .appbar .tabbar button { width: 31px; min-width: 0; }
+}
+@media (max-width: 420px) {
+  .variant-switcher button[aria-pressed='false'] .variant-switcher__label { display: none; }
+  .variant-switcher button { min-width: 26px; padding-inline: 6px; }
+  .variant-switcher__label { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 350px) {
+  .compass .appbar .tabbar button { width: 26px; }
+}
+@media print {
+  .variant-switcher { display: none; }
+}

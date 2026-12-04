@@ -69,7 +69,7 @@ test('the psychedelics guide opens from its shelf and matches the requested Libr
   const guideName = "Psychedelics, 'How to Change Your Mind' & Tapering";
   const guideCard = libraryCard(page, new RegExp(guideName));
   await page.getByRole('button', { name: 'Meds & Supplements', exact: true }).click();
-  await expect(guideCard).toHaveCSS('background-color', 'rgb(26, 29, 33)');
+  await expect(guideCard).toHaveCSS('background-color', 'rgb(24, 27, 31)');
   await openLibraryCard(page, new RegExp(guideName));
   await expect(page.getByRole('heading', { name: guideName, exact: true })).toBeVisible();
   const boundary = page.getByRole('complementary', { name: 'Research & Educational Context — Not a Taper Treatment' });

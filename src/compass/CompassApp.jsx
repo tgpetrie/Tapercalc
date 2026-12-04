@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   loadGuestState, getGuestMode, setGuestMode, eraseGuest,
   freshState, sampleState, markDay, setWeather, setNote, commitStrategy,
@@ -22,8 +22,9 @@ import { CompassIcon } from './CompassIcons.jsx';
 import { CompassMark } from './Logo.jsx';
 import SharedView from './SharedView.jsx';
 import './install.js';
-import Welcome from './Welcome.jsx';
+import Welcome, { AccountForm, SignInDialog } from './Welcome.jsx';
 import Setup from './Setup.jsx';
+import { THEMES, VARIANTS, applyAppearance, preferredTheme, preferredVariant, savePreference } from './appearance.js';
 import { SafetyFooter } from './Safety.jsx';
 import { BackupImport } from './BackupControls.jsx';
 import {
@@ -31,6 +32,7 @@ import {
 } from './auth.js';
 import { repository, LOCAL_OWNER } from '../db/repository.js';
 import './compass.css';
+import './editorial-shell.css';
 
 /**
  * Compass — one object, four altitudes.
@@ -40,13 +42,15 @@ import './compass.css';
 
 const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Calculator'], ['library', 'Library']];
 
-function ShellHeader({ tab, resting, theme, onToggleTheme, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, onProfile, profileOpen, publicTools }) {
+function ShellHeader({ tab, resting, theme, onTheme, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, onProfile, profileOpen, publicTools }) {
   const selected = tab === 'calendar' ? 'path' : tab;
-  const tabs = publicTools ? MAIN_TABS.slice(2) : MAIN_TABS;
+  const tabs = onNavigate ? (publicTools ? MAIN_TABS.slice(2) : MAIN_TABS) : [];
+  const nextTheme = THEMES[(THEMES.findIndex(option => option.id === theme) + 1) % THEMES.length];
+  const themeLabel = `Switch to ${nextTheme.title.toLowerCase()} mode`;
   return <header className="appbar">
     <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home"
       aria-description={resting ? 'Resting steadily' : undefined}>
-      <CompassMark direction={selected} resting={resting} />
+      <CompassMark direction={selected || 'home'} resting={resting} />
       <span>Compass</span>
     </button>
     <nav className="tabbar" aria-label="Compass">
@@ -59,7 +63,8 @@ function ShellHeader({ tab, resting, theme, onToggleTheme, onHome, onNavigate, o
       </button>)}
       {onProfile && <button className="appbar__profile" type="button" aria-label="Profile" title="Profile"
         aria-current={profileOpen ? 'page' : undefined} onClick={onProfile}><CompassIcon name="account" /></button>}
-      {onToggleTheme && <button className="appbar__theme" type="button" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} onClick={onToggleTheme}><CompassIcon name={theme === 'dark' ? 'sun' : 'moon'} /></button>}
+      <button className="appbar__theme" type="button" aria-label={themeLabel} title={themeLabel}
+        onClick={() => onTheme(nextTheme.id)}><CompassIcon name={nextTheme.icon} /></button>
       {onSettings && <button className="appbar__settings" type="button" aria-label="Settings" title="Settings"
         aria-current={settingsOpen && !profileOpen ? 'page' : undefined} onClick={onSettings}><CompassIcon name="settings" /></button>}
     </nav>
@@ -84,7 +89,7 @@ function applyTextSize(size) {
  * guests persist to this device, accounts to the cloud (debounced).
  */
 function Compass({ state, recordedState, setState, persistChange, calculatorDraft, identity, onAccount, onSignOut, onEraseAll, onHome, onSignIn,
-  storageError, profiles, profileId, onSwitchProfile, onNewProfile }) {
+  storageError, profiles, profileId, onSwitchProfile, onNewProfile, theme, onTheme, children }) {
   const [today, setToday] = useState(todayISO);
   const [hardDayOpen, setHardDayOpen] = useState(false);
   const [tab, setTab] = useState(calculatorDraft ? 'plan' : 'today');
@@ -120,10 +125,6 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     setTab('library');
   }
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = state.theme;
-  }, [state.theme]);
-
   useEffect(() => { applyTextSize(state.textSize || 'normal'); }, [state.textSize]);
 
   // each screen starts at its top
@@ -141,6 +142,11 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     setHardDayOpen(false);
     setFocusConcurrent(concurrent);
     setSettingsOpen(true);
+  }
+
+  function selectTheme(value) {
+    onTheme(value);
+    setState(current => ({ ...current, theme: value }));
   }
 
   const actions = {
@@ -186,7 +192,6 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     },
     changeCheckInTag: (kind, id, action) => setState(s => changeCheckInTag(s, kind, id, action)),
     setReminderHour: (h) => setState(s => ({ ...s, reminderHour: h })),
-    setTheme: (t) => { const theme = t === 'night' ? 'dark' : t === 'paper' ? 'light' : t; try { localStorage.setItem('compass.theme.v1', theme); } catch {} return setState(s => ({ ...s, theme })); },
     setTimeFormat: format => persistChange(s => ({ ...s, timeFormat: format })).catch(() => {}),
     setTextSize: (t) => setState(s => ({ ...s, textSize: t })),
     openPath: () => navigate('path'),
@@ -226,7 +231,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
         profiles={profiles} onSwitchProfile={onSwitchProfile} onNewProfile={onNewProfile}
         onAccount={onAccount} onSignOut={onSignOut} onEraseAll={onEraseAll}
         onClose={() => setSettingsOpen(false)} onOpenProfile={() => setProfileView('dossier')}
-        focusConcurrent={focusConcurrent} />;
+        focusConcurrent={focusConcurrent} theme={theme} onTheme={selectTheme} />;
   } else if (tab === 'today') {
     surface = <Today state={state} recordedState={recordedState} actions={actions} today={today} />;
   } else if (tab === 'path' || tab === 'calendar') {
@@ -247,7 +252,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   return (
     <div className="compass">
       <ShellHeader tab={tab} resting={resting} onHome={onHome} onNavigate={navigate}
-        theme={state.theme} onToggleTheme={() => actions.setTheme(state.theme === 'dark' ? 'light' : 'dark')}
+        theme={theme} onTheme={selectTheme}
         onSignIn={identity.kind === 'user' ? undefined : onSignIn}
         signInLabel={identity.kind === 'sample' ? 'Leave sample' : 'Sign in'}
         onProfile={() => setProfileView('dossier')} profileOpen={Boolean(profileView)}
@@ -264,11 +269,12 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
           onOpenSupport={() => openLibrarySection('taper-support')} />
       </div>
       <SafetyFooter />
+      {children}
     </div>
   );
 }
 
-function PublicTools({ initialView, onClose, onSignIn }) {
+function PublicTools({ initialView, onClose, onSignIn, theme, onTheme, children }) {
   const [showLibrary, setShowLibrary] = useState(initialView !== 'calculator');
   const [librarySection, setLibrarySection] = useState(initialView === 'library' ? null : initialView);
   const openLibrary = section => { setLibrarySection(section); setShowLibrary(true); };
@@ -283,7 +289,7 @@ function PublicTools({ initialView, onClose, onSignIn }) {
   return (
     <div className="compass">
       <ShellHeader tab={showLibrary ? 'library' : 'plan'} publicTools onHome={onClose} onSignIn={onSignIn}
-        onNavigate={id => id === 'library' ? openLibrary(null) : setShowLibrary(false)} />
+        theme={theme} onTheme={onTheme} onNavigate={id => id === 'library' ? openLibrary(null) : setShowLibrary(false)} />
       <div hidden={showLibrary}>
         <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}
           onOpenSupport={() => openLibrary('taper-support')}
@@ -294,6 +300,7 @@ function PublicTools({ initialView, onClose, onSignIn }) {
           showEquivalents={publicClass === 'benzodiazepine'} />
       )}
       <SafetyFooter />
+      {children}
     </div>
   );
 }
@@ -303,7 +310,7 @@ function PublicTools({ initialView, onClose, onSignIn }) {
  * whether this is a visitor (welcome), a new route (setup), or a returning
  * guest or account (their own record).
  */
-function CompassGate() {
+function CompassGate({ theme, onTheme }) {
   // phase: loading | welcome | recovery | setup | app
   const [phase, setPhase] = useState('loading');
   const [identity, setIdentity] = useState(null);
@@ -319,7 +326,7 @@ function CompassGate() {
   const [storageError, setStorageError] = useState('');
   const [calculatorDraft, setCalculatorDraft] = useState(null);
   const [notice, setNotice] = useState('');
-  const [welcomeMode, setWelcomeMode] = useState('home');
+  const [accountMode, setAccountMode] = useState(null);
   const [publicView, setPublicView] = useState(() => window.location.hash === '#calculator' ? 'calculator' : null);
 
   const enterGuest = async () => {
@@ -360,6 +367,8 @@ function CompassGate() {
       if (cloud && !plans.length) await repository.save(user.userId, planId, migrate(cloud));
       setGuestMode(false);
       setIdentity(user);
+      setAccountMode(null);
+      closePublic();
       setProfiles(plans);
       setProfileId(cloud ? planId : null);
       if (cloud) { setState(migrate(cloud)); setPhase('app'); } else { setPhase('setup'); }
@@ -393,11 +402,7 @@ function CompassGate() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!state) document.documentElement.dataset.theme = 'dark';
-  }, [state]);
-
-  useEffect(() => { window.scrollTo(0, 0); }, [phase, welcomeMode]);
+  useEffect(() => { window.scrollTo(0, 0); }, [phase]);
 
   const owner = identity?.kind === 'user' ? identity.userId : LOCAL_OWNER;
 
@@ -452,10 +457,9 @@ function CompassGate() {
   };
 
   // Back to the front door without losing the route in memory: "Continue" returns to it.
-  const goHome = (mode = 'home') => {
+  const goHome = () => {
     setNotice('');
     setCalculatorDraft(null);
-    setWelcomeMode(mode);
     setPhase('welcome');
   };
 
@@ -465,11 +469,32 @@ function CompassGate() {
     setState(null); setIdentity(null); setNotice('');
     setProfileId(null); setProfiles([]);
     setCalculatorDraft(null);
-    setWelcomeMode('home');
+    setAccountMode(null);
     setPhase('welcome');
   };
 
   const resumeKind = state && identity && identity.kind !== 'sample' ? identity.kind : null;
+
+  function closePublic() {
+    if (window.location.hash === '#calculator') {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
+    setPublicView(null);
+  }
+
+  function continueAsGuest() {
+    setAccountMode(null);
+    // An open local record or its setup remains exactly where the guest left it.
+    if (identity?.kind === 'guest' && phase !== 'welcome') return;
+    closePublic();
+    if (resumeKind === 'guest') setPhase('app');
+    else enterGuest();
+  }
+
+  const openSignIn = identity?.kind === 'user' ? undefined : () => setAccountMode('signin');
+  const accountDialog = accountMode && <SignInDialog key={accountMode} initialMode={accountMode}
+    onClose={() => setAccountMode(null)} onGuest={continueAsGuest} />;
+  const publicHeader = <ShellHeader theme={theme} onTheme={onTheme} onHome={goHome} onSignIn={openSignIn} />;
 
   async function switchProfile(id) {
     if (state && profileId) await repository.save(owner, profileId, state);
@@ -484,31 +509,32 @@ function CompassGate() {
   if (phase === 'loading') return <div className="compass" aria-busy="true" />;
 
   if (phase === 'recovery') {
-    return <div className="compass"><Welcome initialMode="reset" /><SafetyFooter /></div>;
+    return <div className="compass">
+      {publicHeader}
+      <main className="page welcome welcome--sub"><AccountForm initialMode="reset" /></main>
+      <SafetyFooter />
+      {accountDialog}
+    </div>;
   }
 
   if (publicView) {
-    const closePublic = () => {
-      if (window.location.hash === '#calculator') {
-        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-      }
-      setPublicView(null);
-    };
-    return <PublicTools initialView={publicView} onClose={closePublic}
-      onSignIn={identity?.kind === 'user' ? undefined : () => { closePublic(); goHome('signin'); }} />;
+    return <PublicTools initialView={publicView} onClose={closePublic} onSignIn={openSignIn}
+      theme={theme} onTheme={onTheme}>
+      {accountDialog}
+    </PublicTools>;
   }
 
   if (phase === 'welcome') {
     return (
       <div className="compass">
+        {publicHeader}
         <Welcome
-          key={welcomeMode + (resumeKind || '')}
-          initialMode={welcomeMode}
           resume={resumeKind}
           onResume={() => setPhase('app')}
           notice={notice}
           onCalculator={() => setPublicView('calculator')}
           onExplore={setPublicView}
+          onCreateAccount={identity?.kind === 'user' ? undefined : () => setAccountMode('signup')}
           onGuest={() => resumeKind === 'guest' ? setPhase('app') : enterGuest()}
           onSample={() => {
             setGuestMode(false);
@@ -519,16 +545,19 @@ function CompassGate() {
           }}
         />
         <SafetyFooter />
+        {accountDialog}
       </div>
     );
   }
 
   if (phase === 'setup') {
     return <div className="compass">
+      {publicHeader}
       <Setup identity={identity.kind} onDone={finishSetup} />
       <div className="setup-backup"><BackupImport owner={owner} onImported={id => switchProfile(id)} />
         {profileId && <button className="door" onClick={() => setPhase('app')}>Return to current profile</button>}</div>
       <SafetyFooter />
+      {accountDialog}
     </div>;
   }
 
@@ -550,9 +579,11 @@ function CompassGate() {
       storageError={storageError}
       onSwitchProfile={switchProfile}
       onNewProfile={() => setPhase('setup')}
-      onAccount={() => goHome('signin')}
-      onHome={() => goHome('home')}
-      onSignIn={() => (identity.kind === 'sample' ? leaveToWelcome() : goHome('signin'))}
+      onAccount={openSignIn}
+      onHome={goHome}
+      onSignIn={identity.kind === 'sample' ? leaveToWelcome : openSignIn}
+      theme={theme}
+      onTheme={onTheme}
       onSignOut={async () => { await signOut(); leaveToWelcome(); }}
       onEraseAll={async () => {
         try {
@@ -562,12 +593,39 @@ function CompassGate() {
           leaveToWelcome();
         } catch { setStorageError('Compass could not finish deleting this workspace. Please try again.'); }
       }}
-    />
+    >
+      {accountDialog}
+    </Compass>
   );
 }
 
 export default function CompassApp() {
+  const [theme, setTheme] = useState(preferredTheme);
+  const [variant, setVariant] = useState(preferredVariant);
+  useLayoutEffect(() => { applyAppearance(theme, variant); }, [theme, variant]);
+
+  function selectTheme(value) {
+    setTheme(value);
+    savePreference('theme', value);
+  }
+
+  function selectVariant(value) {
+    setVariant(value);
+    savePreference('variant', value);
+  }
+
   const token = new URLSearchParams(window.location.search).get('share');
-  if (token) return <SharedView token={token} />;
-  return <CompassGate />;
+  return <>
+    {token
+      ? <SharedView token={token} header={<ShellHeader theme={theme} onTheme={selectTheme}
+          onHome={() => window.location.assign(window.location.pathname)} />} />
+      : <CompassGate theme={theme} onTheme={selectTheme} />}
+    <div className="variant-switcher" role="group" aria-label="Visual variation">
+      {VARIANTS.map(option => <button type="button" key={option.id} aria-pressed={variant === option.id}
+        aria-label={`${option.id.toUpperCase()}: ${option.title}`} onClick={() => selectVariant(option.id)}>
+        <span aria-hidden="true">{option.id.toUpperCase()}</span>
+        <span className="variant-switcher__label">{option.title}</span>
+      </button>)}
+    </div>
+  </>;
 }

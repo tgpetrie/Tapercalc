@@ -17,6 +17,7 @@ import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { cleanDossier } from './dossier.js';
 import { checkInCatalogs, checkInLabels } from './dailyCheckIn.js';
 import { classify, isExcludedMedication, isExcludedTaperProfile, SCOPE_RECORD_ONLY, taperClassFor } from './drugClasses.js';
+import { preferredTheme, THEMES } from './appearance.js';
 
 export const DISCUSSION_DRAFT = 'PATIENT/CAREGIVER DISCUSSION DRAFT — NOT A PRESCRIPTION OR CLINICAL ORDER';
 
@@ -141,8 +142,6 @@ function seedState() {
 /** A new, empty route: the person's own medication and dose, set out today. */
 export function freshState({ medication, dose, startDate = todayISO(), doseSchedule = ['morning'],
   routePlanned = false, strategy = null, drugClass = null, baselineRecorded = true, concurrentMedications = [] }) {
-  let preferredTheme = 'dark';
-  try { preferredTheme = localStorage.getItem('compass.theme.v1') === 'light' ? 'light' : 'dark'; } catch { /* storage unavailable */ }
   return migrate({
     doseSchedule,
     baselineRecorded,
@@ -158,7 +157,7 @@ export function freshState({ medication, dose, startDate = todayISO(), doseSched
     journal: {},
     strategy: strategy || { id: 'hyperbolic', percent: 9, intervalDays: 21 },
     reminderHour: 20,
-    theme: preferredTheme,
+    theme: preferredTheme(),
     routeHistory: [],
     celebrated: [],
   });
@@ -177,7 +176,8 @@ export function sampleState() {
  */
 export function migrate(state) {
   const s = { ...state };
-  s.theme = s.theme === 'paper' ? 'light' : s.theme === 'night' ? 'dark' : (s.theme === 'light' || s.theme === 'dark' ? s.theme : 'dark');
+  if (s.theme === 'paper') s.theme = 'light';
+  if (!THEMES.some(option => option.id === s.theme)) s.theme = 'dark';
   s.strategy = normalizeStrategy(s.strategy);
   if (!s.doseSchedule) s.doseSchedule = ['morning'];
   if (!s.routeHistory) s.routeHistory = [];

@@ -56,6 +56,7 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
   await newGuest(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
+  await page.getByText('Draft options', { exact: true }).click();
   await page.getByText('Formulation and dose slots', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Formulation', exact: true }).selectOption('liquid');
   await page.getByRole('spinbutton', { name: 'Concentration (mg/mL)', exact: true }).fill('10');

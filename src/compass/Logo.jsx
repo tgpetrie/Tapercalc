@@ -22,8 +22,8 @@ export default function Logo({ size = 56, animate = false, className = '' }) {
   );
 }
 
-const NEEDLE_ANGLES = { today: 0, path: 24, plan: -24, library: 42 };
-const NEEDLE_LABELS = { today: 'Today', path: 'Path', plan: 'Calculator', library: 'Library' };
+const NEEDLE_ANGLES = { home: 0, today: 0, path: 24, plan: -24, library: 42 };
+const NEEDLE_LABELS = { home: 'Home', today: 'Today', path: 'Path', plan: 'Calculator', library: 'Library' };
 
 export function CompassMark({ direction, resting = false }) {
   const label = `Compass — ${resting ? 'Resting steadily' : NEEDLE_LABELS[direction]}`;
