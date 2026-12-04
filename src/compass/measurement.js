@@ -50,19 +50,22 @@ export function measureDose(dose, previousDose, strategy, baseline) {
   const slots = slotAmounts(strategy, baseline, dose);
   if (!increment) return { slots, rounded: null, ml: null, review: false };
   const liquid = isLiquid(form);
-  const round = amount => {
-    if (!liquid) return tidy(Math.round(amount / increment + 1e-10) * increment);
-    const exactMl = amount / form.concentration;
-    const ml = tidy(Math.round(exactMl / form.graduation + 1e-10) * form.graduation);
-    return tidy(ml * form.concentration);
+  const unit = liquid ? form.concentration * form.graduation : increment;
+  const round = (amount, floor = 0) => {
+    // Round to the nearest measurable amount, but never below a nonzero floor:
+    // a route that ends at 0.3 mg must not quietly measure out 0.25 mg.
+    let units = Math.round(amount / unit + 1e-10);
+    if (floor > 0 && units * unit < floor - 1e-9) units = Math.ceil(floor / unit - 1e-10);
+    return tidy(units * unit);
   };
+  const target = strategy?.targetDose > 0 ? strategy.targetDose : 0;
   const amounts = slots ? Object.values(slots) : [dose];
-  const measured = amounts.map(round);
+  const measured = amounts.map(amount => round(amount, slots ? 0 : target));
   const rounded = tidy(measured.reduce((a, b) => a + b, 0));
   const previousSlots = slotAmounts(strategy, baseline, previousDose);
   const previousRounded = previousSlots
     ? tidy(Object.values(previousSlots).reduce((total, amount) => total + round(amount), 0))
-    : round(previousDose);
+    : round(previousDose, target);
   const cut = previousDose - dose;
   const ml = liquid ? tidy(rounded / form.concentration) : null;
   const overCapacity = liquid && measured.some(amount => amount / form.concentration > form.syringeSize + 1e-9);
@@ -70,6 +73,8 @@ export function measureDose(dose, previousDose, strategy, baseline) {
   const measuredCut = previousRounded - rounded;
   const exceedsRate = previousRounded > 0 && measuredCut / previousRounded > cut / previousDose + 1e-9;
   const offTarget = cut > 0 && (cut < increment - 1e-9 || measuredCut > cut + 1e-9 || exceedsRate);
-  return { rounded, ml, slots, review: overCapacity || unmeasurable || offTarget, overCapacity,
+  const belowTarget = rounded < target - 1e-9;
+  const missesTarget = target > 0 && Math.abs(dose - target) < 1e-9 && Math.abs(rounded - target) > 1e-9;
+  return { rounded, ml, slots, review: overCapacity || unmeasurable || offTarget || belowTarget || missesTarget, overCapacity,
     slotsMl: liquid && slots ? Object.fromEntries(SLOTS.map((slot, index) => [slot, tidy(measured[index] / form.concentration)])) : null };
 }

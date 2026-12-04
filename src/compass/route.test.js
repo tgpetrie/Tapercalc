@@ -204,3 +204,15 @@ test('daily microsteps reach the exact target and a log keeps planned and actual
   assert.equal(currentDose(logged, start), 0.01);
   assert.deepEqual(scheduleRows(logged).find(row => row.id === entry.id), entry);
 });
+
+test('formulation rounding never measures out less than a nonzero target', async () => {
+  const { measureDose } = await import('./measurement.js');
+  const strategy = { targetDose: 0.3, formulation: { type: 'tablet', strength: 0.5, scoring: 0.5 } };
+  const last = measureDose(0.3, 0.6, strategy, 3);
+  assert.equal(last.rounded, 0.5);
+  assert.equal(last.review, true);
+  const liquid = { targetDose: 0.25, formulation: { type: 'liquid', concentration: 1, syringeSize: 5, graduation: 0.1 } };
+  const step = measureDose(0.25, 0.5, liquid, 2);
+  assert.ok(step.rounded >= 0.25);
+  assert.equal(step.review, true);
+});
