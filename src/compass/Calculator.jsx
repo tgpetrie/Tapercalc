@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { todayISO } from './model.js';
-import { FINAL_STEP_REVIEW, HORIZON_LABEL, paceCaution, projectRoute, routeIssue, ROUTE_SHAPES,
+import { FINAL_STEP_REVIEW, HORIZON_LABEL, MEASURABLE_FLOOR_REQUIRED, paceCaution, projectRoute, routeIssue, ROUTE_SHAPES,
   startingPercentToMg, strategyFromCalculator } from './route.js';
 import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
+import PlannerPreview, { DraftEndpoint, PaceSlider, SaveDraftButton } from './PlannerPreview.jsx';
+import { draftProjection, validDraftEndpoint } from './planner.js';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution } from './Safety.jsx';
 import { CLASSES, SCOPE_RECORD_ONLY, TAPER_SCOPE } from './drugClasses.js';
 import './calculator.css';
@@ -14,25 +16,26 @@ const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: DEC
 const fullDateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
 });
-const chartDateFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'short', day: 'numeric', timeZone: 'UTC',
-});
-
 const formatDate = date => fullDateFormat.format(new Date(date));
 const formatDose = dose => `${numberFormat.format(dose)} mg`;
-const example = { start: '10', target: '8', reduction: '0.5', interval: '14' };
+const example = { shape: 'linear', start: '10', target: '8', reduction: '0.5', interval: '14' };
 const calculatorShapes = ['linear', 'percent'];
 
 function initialInputs(draft) {
-  if (draft?.inputs) return draft.inputs;
+  if (draft?.inputs) {
+    const { target, ...inputs } = draft.inputs;
+    return { ...inputs, target: target === '' || Number(target) > 0 ? String(target) : null };
+  }
   const strategy = draft?.strategy;
   return {
-    start: String(draft?.dose ?? ''), target: '', startDate: todayISO(), isExample: false,
-    reduction: String((strategy?.shape === 'linear' ? strategy.amount : strategy?.percent) ?? ''),
-    interval: String(strategy?.intervalDays ?? ''),
-    shape: strategy?.shape ?? 'linear', distribution: strategy?.distribution ?? 'step',
+    start: String(draft?.dose ?? ''), target: strategy?.targetDose > 0 ? String(strategy.targetDose) : null, startDate: todayISO(), isExample: false,
+    reduction: String((strategy?.shape === 'linear' ? strategy.amount : strategy?.percent) ?? 5),
+    interval: String(strategy?.intervalDays ?? 28),
+    shape: strategy?.shape ?? 'percent', distribution: strategy?.distribution ?? 'step',
     sliceEveryDays: strategy?.sliceEveryDays ?? 7,
-    restEvery: '', restLength: '',
+    minStepFloor: strategy?.minStepFloor || '',
+    restEvery: strategy?.restEvery || '', restLength: strategy?.restLengthDays || '',
+    formulation: strategy?.formulation, slots: strategy?.slots, targetSlot: strategy?.targetSlot,
   };
 }
 
@@ -64,89 +67,9 @@ function NumberField({ id, label, value, onChange, unit, min = DOSE_STEP, max, s
   );
 }
 
-function DoseChart({ start, startDate, steps }) {
-  const canvas = useRef(null);
-
-  useEffect(() => {
-    const element = canvas.current;
-    const context = element.getContext('2d');
-    if (!context) return undefined;
-    const render = () => {
-      const { width, height } = element.getBoundingClientRect();
-      if (!width || !height) return;
-      const pixelRatio = window.devicePixelRatio || 1;
-      element.width = Math.round(width * pixelRatio);
-      element.height = Math.round(height * pixelRatio);
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      const styles = getComputedStyle(element);
-      const themeColor = name => styles.getPropertyValue(name).trim();
-      const left = 52;
-      const right = width - 16;
-      const top = 16;
-      const bottom = height - 30;
-      const first = Number(new Date(startDate));
-      const last = Number(new Date(steps.at(-1).date));
-      const x = date => left + (Number(new Date(date)) - first) / (last - first) * (right - left);
-      const y = dose => bottom - dose / start * (bottom - top);
-
-      context.font = '11px system-ui';
-      context.fillStyle = themeColor('--ink-soft');
-      context.strokeStyle = themeColor('--hairline');
-      context.lineWidth = 1;
-      context.textAlign = 'right';
-      context.textBaseline = 'middle';
-      for (const fraction of [0, 0.5, 1]) {
-        const dose = start * fraction;
-        context.beginPath();
-        context.moveTo(left, y(dose));
-        context.lineTo(right, y(dose));
-        context.stroke();
-        context.fillText(numberFormat.format(dose), left - 8, y(dose), left - 10);
-      }
-      context.textAlign = 'left';
-      context.fillText(chartDateFormat.format(first), left, bottom + 17);
-      context.textAlign = 'right';
-      context.fillText(chartDateFormat.format(last), right, bottom + 17);
-
-      context.beginPath();
-      context.strokeStyle = themeColor('--accent');
-      context.lineWidth = 2.5;
-      context.lineJoin = 'round';
-      context.moveTo(left, y(start));
-      let dose = start;
-      for (const step of steps) {
-        context.lineTo(x(step.date), y(dose));
-        context.lineTo(x(step.date), y(step.dose));
-        dose = step.dose;
-      }
-      context.stroke();
-      context.fillStyle = themeColor('--accent');
-      for (const point of [{ date: startDate, dose: start }, steps.at(-1)]) {
-        context.beginPath();
-        context.arc(x(point.date), y(point.dose), 3.5, 0, Math.PI * 2);
-        context.fill();
-      }
-    };
-
-    const resize = new ResizeObserver(render);
-    const theme = new MutationObserver(render);
-    resize.observe(element);
-    theme.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-mode'] });
-    render();
-    return () => { resize.disconnect(); theme.disconnect(); };
-  }, [start, startDate, steps]);
-
-  return (
-    <figure className="calculator-chart">
-      <figcaption>Daily dose (mg) over time</figcaption>
-      <canvas ref={canvas} aria-hidden="true" />
-    </figure>
-  );
-}
-
 function Projection({ result, stale, headingRef }) {
   const [showAll, setShowAll] = useState(false);
-  const { steps, start, target, startDate, arrivalISO, horizonExceeded, limitedByPrecision, strategy } = result;
+  const { steps, start, target, startDate, arrivalISO, horizonExceeded, limitedByPrecision, endpointPending, strategy } = result;
   const visibleSteps = (showAll ? steps : steps.slice(0, 5)).map((step, index) => ({
     ...step, measurement: measureDose(step.dose, steps[index - 1]?.dose ?? start, strategy, start),
   }));
@@ -164,12 +87,14 @@ function Projection({ result, stale, headingRef }) {
       {result.earliest && <p className="calculator-status num">{HORIZON_LABEL} <strong>{formatDate(result.earliest)}</strong></p>}
       {result.drugClass === 'benzodiazepine' && paceCaution(start, steps) && <PaceCaution />}
       {steps.some(step => step.finalReview) && <p className="caution">{FINAL_STEP_REVIEW}</p>}
-      {horizonExceeded && <p className="calculator-status">The projection covers four years. The target falls outside that window.</p>}
-      {limitedByPrecision && <p className="calculator-status">
+      {!endpointPending && horizonExceeded && <p className="calculator-status">The projection covers four years. The target falls outside that window.</p>}
+      {!endpointPending && limitedByPrecision && <p className="calculator-status">
         The projection ends above the target because the next change is too small to show at 0.001 mg precision.
       </p>}
+      {endpointPending && <p className="calculator-status">
+        A pharmacist-verified minimum measurable step is needed to estimate the final step to 0 mg.
+      </p>}
       {steps.length > 0 && <>
-        <DoseChart start={start} startDate={startDate} steps={steps} />
         <table className="calculator-table" aria-label="Projected daily doses by date">
           <thead><tr><th scope="col">Date</th><th scope="col">Nominal daily dose</th>{measurements && <th scope="col">Measurement</th>}</tr></thead>
           <tbody>
@@ -206,8 +131,14 @@ export default function Calculator({ initialDraft, medication, drugClass, public
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
-  const [savedInputs, setSavedInputs] = useState(initialDraft?.inputs);
+  const [savedInputs, setSavedInputs] = useState(initialDraft?.inputs ? inputs : null);
   const selectedClass = medication ? drugClass : publicClass;
+  const strategy = strategyFromCalculator(inputs);
+  const start = Number(inputs.start);
+  const interval = Number(inputs.interval);
+  const percent = inputs.shape === 'percent' ? Number(inputs.reduction)
+    : start > 0 ? strategy.amount * 100 / start : 0;
+  const hasValidTarget = validDraftEndpoint(inputs.target);
   const targetRef = useRef(null);
   const headingRef = useRef(null);
   const nextResultId = useRef(0);
@@ -225,27 +156,28 @@ export default function Calculator({ initialDraft, medication, drugClass, public
 
   function submit(event) {
     event.preventDefault();
-    const start = Number(inputs.start);
-    const target = Number(inputs.target);
-    if (target >= start) {
+    const target = strategy.targetDose;
+    if (!hasValidTarget || target >= start) {
       setError('Enter a target below the starting daily dose.');
       targetRef.current?.focus();
       return;
     }
-    const strategy = strategyFromCalculator(inputs);
-    const issue = routeIssue(start, strategy) || formulationIssue(strategy, start);
+    const review = event.nativeEvent.submitter?.value === 'review';
+    const routeProblem = routeIssue(start, strategy);
+    const issue = routeProblem === MEASURABLE_FLOOR_REQUIRED && !review
+      ? formulationIssue(strategy, start) : routeProblem || formulationIssue(strategy, start);
     if (issue) {
       setError(issue);
       return;
     }
-    if (event.nativeEvent.submitter?.value === 'review') {
+    if (review) {
       saveDraft();
       onReviewDraft({ ...strategy, anchor: { date: inputs.startDate, dose: start } });
       return;
     }
-    const earliest = projectRoute(start, { ...strategy, restEvery: 0 }, inputs.startDate, null, { decimals: DECIMALS }).arrivalISO;
+    const earliest = !routeProblem && projectRoute(start, { ...strategy, restEvery: 0 }, inputs.startDate, null, { decimals: DECIMALS }).arrivalISO;
     setResult({
-      ...projectRoute(start, strategy, inputs.startDate, null, { decimals: DECIMALS }),
+      ...draftProjection(start, strategy, inputs.startDate),
       start, target, startDate: inputs.startDate, inputs, strategy, earliest, drugClass: selectedClass, id: nextResultId.current++,
     });
   }
@@ -307,13 +239,12 @@ export default function Calculator({ initialDraft, medication, drugClass, public
           )}
           <fieldset>
             <legend>Daily dose</legend>
-            <div className="calculator-field-grid">
+            <div className="calculator-start-dose">
               <NumberField id="projection-start-dose" label="Starting daily dose" value={inputs.start}
                 onChange={value => update('start', value)} unit="mg" />
-              <NumberField id="projection-target-dose" label="Target daily dose" value={inputs.target}
-                onChange={value => update('target', value)} unit="mg" min={0} invalid={Boolean(error)} inputRef={targetRef} />
             </div>
-            <p className="calculator-hint">A lower nonzero dose can be a valid endpoint to discuss with your prescriber.</p>
+            <DraftEndpoint value={inputs.target} onChange={value => update('target', value)}
+              invalid={Boolean(error) && Number(inputs.target) >= start} inputRef={targetRef} errorId="projection-error" />
             {error && <p className="calculator-error" id="projection-error" role="alert">{error}</p>}
           </fieldset>
 
@@ -322,7 +253,11 @@ export default function Calculator({ initialDraft, medication, drugClass, public
             <div className="calculator-methods" role="group" aria-label="Reduction method">
               {calculatorShapes.map(shape => (
                 <button key={shape} type="button" aria-pressed={inputs.shape === shape} onClick={() => {
-                  if (inputs.shape !== shape) setInputs({ ...inputs, shape, reduction: '', isExample: false });
+                  if (inputs.shape !== shape) {
+                    setInputs({ ...inputs, shape, reduction: String(percent > 0 ? tidy(percent) : 5),
+                      linearUnit: 'percent', isExample: false });
+                    setError('');
+                  }
                 }}>
                   {ROUTE_SHAPES[shape].title}
                   <span className="calculator-methods__term">{ROUTE_SHAPES[shape].term}</span>
@@ -330,25 +265,54 @@ export default function Calculator({ initialDraft, medication, drugClass, public
               ))}
             </div>
             <p className="calculator-hint">{ROUTE_SHAPES[inputs.shape].description}</p>
-            <div className="calculator-field-grid">
-              <NumberField id="projection-reduction" label={inputs.shape === 'linear' ? 'Amount per reduction' : 'Percent per reduction'}
-                value={inputs.shape === 'linear' && inputs.linearUnit === 'percent'
-                  ? inputs.reduction && Number(inputs.start) > 0 ? tidy(startingPercentToMg(Number(inputs.start), Number(inputs.reduction))) : ''
-                  : inputs.reduction}
-                onChange={value => setInputs(previous => ({ ...previous, linearUnit: 'mg', reduction: value, isExample: false }))}
-                unit={inputs.shape === 'linear' ? 'mg' : '%'} min={0.000001} step="any" max={inputs.shape === 'percent' ? 100 : undefined} />
-              {inputs.shape === 'linear' && <NumberField id="projection-starting-percent" label="Percent of starting dose"
-                value={inputs.linearUnit === 'percent' ? inputs.reduction
-                  : inputs.reduction && Number(inputs.start) > 0 ? tidy(Number(inputs.reduction) / Number(inputs.start) * 100) : ''}
-                onChange={value => setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: value, isExample: false }))}
-                unit="%" min={0} step="any" required={false} disabled={!(Number(inputs.start) > 0)} />}
-              <NumberField id="projection-interval" label="Time between reductions" value={inputs.interval}
-                onChange={value => update('interval', value)} unit="days" min={1} step={1} />
+            <div className="draft-sliders">
+              <PaceSlider label={inputs.shape === 'linear' ? 'Starting dose reduction' : 'Percent reduction'}
+                min={2} max={20} step={0.5} value={percent > 0 ? tidy(percent) : 5} unit="%"
+                onChange={value => {
+                  setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: String(value), isExample: false }));
+                  setError('');
+                }} />
+              <PaceSlider label="Step length" min={1} max={8} value={interval > 0 ? tidy(interval / 7) : 4}
+                unit="weeks" onChange={value => update('interval', String(value * 7))} />
             </div>
+          </fieldset>
+
+          <PlannerPreview start={start} startDate={inputs.startDate} strategy={strategy}
+            enabled={hasValidTarget && inputs.reduction !== '' && (inputs.shape === 'linear' || strategy.percent <= 100)
+              && interval >= 1 && Number.isInteger(interval)}
+            benzodiazepine={selectedClass === 'benzodiazepine'}
+            onPace={({ percent, days }) => {
+              setInputs(previous => ({ ...previous, shape: 'percent', reduction: String(percent),
+                interval: String(days), isExample: false }));
+              setError('');
+            }} />
+
+          <div className="calculator-pace-details">
+            <details className="calculator-options">
+              <summary>Enter exact pace</summary>
+                <div className="calculator-field-grid">
+                  <NumberField id="projection-reduction" label={inputs.shape === 'linear' ? 'Amount per reduction' : 'Percent per reduction'}
+                    value={inputs.shape === 'linear' && inputs.linearUnit === 'percent'
+                      ? inputs.reduction && Number(inputs.start) > 0 ? tidy(startingPercentToMg(Number(inputs.start), Number(inputs.reduction))) : ''
+                      : inputs.reduction}
+                    onChange={value => {
+                      setInputs(previous => ({ ...previous, linearUnit: 'mg', reduction: value, isExample: false }));
+                      setError('');
+                    }}
+                    unit={inputs.shape === 'linear' ? 'mg' : '%'} min={0.000001} step="any" max={inputs.shape === 'percent' ? 100 : undefined} />
+                  {inputs.shape === 'linear' && <NumberField id="projection-starting-percent" label="Percent of starting dose"
+                    value={inputs.linearUnit === 'percent' ? inputs.reduction
+                      : inputs.reduction && Number(inputs.start) > 0 ? tidy(Number(inputs.reduction) / Number(inputs.start) * 100) : ''}
+                    onChange={value => setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: value, isExample: false }))}
+                    unit="%" min={0} step="any" required={false} disabled={!(Number(inputs.start) > 0)} />}
+                  <NumberField id="projection-interval" label="Time between reductions" value={inputs.interval}
+                    onChange={value => update('interval', value)} unit="days" min={1} step={1} />
+                </div>
+            </details>
             {inputs.shape === 'percent' && <CompoundingExplanation />}
-            {inputs.shape === 'percent' && inputs.target !== '' && Number(inputs.target) === 0 &&
+            {inputs.shape === 'percent' && inputs.target === null &&
               <NumberField id="projection-measurement-floor" label="Minimum measurable step" unit="mg"
-                value={inputs.minStepFloor ?? ''} onChange={value => update('minStepFloor', value)} step="any" />}
+                value={inputs.minStepFloor ?? ''} onChange={value => update('minStepFloor', value)} step="any" required={false} />}
             <details className="calculator-options">
               <summary>What is a hyperbolic taper?</summary>
               <p className="calculator-hint">
@@ -359,7 +323,7 @@ export default function Calculator({ initialDraft, medication, drugClass, public
                   target="_blank" rel="noreferrer">ASAM benzodiazepine guideline</a></>}
               </p>
             </details>
-          </fieldset>
+          </div>
 
           <details className="calculator-options" open={inputs.formulation?.type || inputs.slots ? true : undefined}>
             <summary>Formulation and dose slots</summary>
@@ -410,9 +374,7 @@ export default function Calculator({ initialDraft, medication, drugClass, public
               {result ? 'Update projection' : 'See projection'}
             </button>
             {onSaveDraft && (
-              <button className="door" type="button" onClick={saveDraft} disabled={savedInputs === inputs}>
-                {savedInputs === inputs ? 'Draft saved' : 'Save draft'}
-              </button>
+              <SaveDraftButton onSave={saveDraft} saved={savedInputs === inputs} />
             )}
             {onReviewDraft && <button className="door" type="submit" value="review">Review for tracking</button>}
           </div>
@@ -421,7 +383,7 @@ export default function Calculator({ initialDraft, medication, drugClass, public
           ? <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} key={result.id} />
           : <section className="calculator-result" aria-labelledby="projection-placeholder">
               <h2 id="projection-placeholder">Your projection</h2>
-              <p>Enter your numbers to see a chart and a dated list of projected dose changes.</p>
+              <p>Select See projection to open the dated list of draft dose changes.</p>
             </section>}
       </div>}
     </main>

@@ -127,6 +127,7 @@ export function normalizeStrategy(s = {}) {
 export const HORIZON_LABEL = 'Earliest Projected Horizon (Assuming Zero Pauses — Not a Clinical Target)';
 export const PACE_CAUTION = 'ASAM’s 2025 guideline generally suggests starting at 5%–10% and staying at or below 25% every 2 weeks. Discuss faster paces with your prescriber.';
 export const MICRO_DISCLOSURE = 'Clinical consensus & lived experience — no direct randomized trials. Requires pharmacist- or prescriber-verified liquid or compounded measurements.';
+export const MEASURABLE_FLOOR_REQUIRED = 'Enter a lower nonzero target or a pharmacist-verified minimum measurable step.';
 export const FINAL_STEP_REVIEW = 'Final step to zero requires prescriber review.';
 export const startingPercentToMg = (dose, percent) => dose * percent / 100;
 
@@ -163,7 +164,7 @@ export function routeIssue(fromDose, strategy, target = strategy.targetDose || 0
     return 'A single step to zero can be unsafe. Discuss a gradual taper with your prescriber.';
   }
   if (strategy.shape === 'percent' && target === 0 && !(strategy.minStepFloor > 0)) {
-    return 'Enter a lower nonzero target or a pharmacist-verified minimum measurable step.';
+    return MEASURABLE_FLOOR_REQUIRED;
   }
   return '';
 }
@@ -192,7 +193,7 @@ function nextCut(dose, strat, floor) {
  * Returns { steps: [{date, dose}], arrivalISO, reductions, horizonExceeded }
  * where `reductions` counts cuts (a micro-sliced cut is still one cut).
  */
-export function projectRoute(fromDose, strategy, startISO, floorOverride = null, { decimals = 2 } = {}) {
+export function projectRoute(fromDose, strategy, startISO, floorOverride = null, { decimals = 2, allowUnresolvedEndpoint = false } = {}) {
   const strat = normalizeStrategy(strategy);
   const floor = floorOverride ?? Math.max(strat.targetDose || 0, 0);
   const intervalDays = strat.intervalDays;
@@ -206,7 +207,8 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
   const restEvery = Number.isInteger(strat.restEvery) && strat.restEvery > 0 ? strat.restEvery : 0;
   const restLength = Number.isInteger(strat.restLengthDays) && strat.restLengthDays > 0 ? strat.restLengthDays : 28;
   const issue = routeIssue(fromDose, strat, floor);
-  if (issue) return { steps: [], arrivalISO: null, reductions: 0, horizonExceeded: false,
+  const endpointPending = allowUnresolvedEndpoint && issue === MEASURABLE_FLOOR_REQUIRED;
+  if (issue && !endpointPending) return { steps: [], arrivalISO: null, reductions: 0, horizonExceeded: false,
     limitedByPrecision: false, issue };
 
   const steps = [];
@@ -224,7 +226,7 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
       break;
     }
     const cut = nextCut(nominalDose, strat, floor);
-    const finalReview = strat.shape === 'percent' && floor === 0 && cut <= strat.minStepFloor;
+    const finalReview = !endpointPending && strat.shape === 'percent' && floor === 0 && cut <= strat.minStepFloor;
     const nextNominal = finalReview ? 0 : Math.max(floor, nominalDose - cut);
     if (!(cut > 0) || nextNominal >= nominalDose) {
       limitedByPrecision = true;
@@ -232,6 +234,10 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
     }
     nominalDose = nextNominal;
     const rounded = roundDose(nominalDose);
+    if (endpointPending && rounded <= floor) {
+      limitedByPrecision = true;
+      break;
+    }
     const endDose = nominalDose === floor ? floor : rounded <= floor ? dose : rounded;
 
     const startDose = dose;
@@ -269,6 +275,7 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
     steps,
     arrivalISO,
     reductions: cuts,
+    ...(endpointPending ? { endpointPending } : {}),
     horizonExceeded,
     limitedByPrecision,
   };

@@ -146,7 +146,7 @@ export default function Setup({ onDone, identity }) {
                     <input type="radio" name="plan" value="custom" checked={plan === 'custom'} onChange={() => setPlan('custom')} />
                     <span>
                       <strong>Build my own draft</strong>
-                      <em>Use your numbers to see a chart and a dated projection.</em>
+                      <em>Explore the pace and choose where your draft ends.</em>
                     </span>
                   </label>
                   {presets.length > 0 && (

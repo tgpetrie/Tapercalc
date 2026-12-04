@@ -6,6 +6,8 @@ import {
 import { FINAL_STEP_REVIEW, HORIZON_LABEL, normalizeStrategy, GENTLE_PACES, restSentence, ROUTE_SHAPES,
   shapeSentence, startingPercentToMg, paceCaution, routeIssue } from './route.js';
 import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
+import { validDraftEndpoint } from './planner.js';
+import PlannerPreview, { DraftEndpoint, PaceSlider } from './PlannerPreview.jsx';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution, RestPointForm } from './Safety.jsx';
 import { SCOPE_RECORD_ONLY, taperClassFor } from './drugClasses.js';
@@ -282,6 +284,7 @@ function RouteOptions({ state, onLoad, onOpenHelper }) {
 
 export default function MapTable({ state, today, actions, onOpenCalculator, reviewDraft }) {
   const [draft, setDraft] = useState(() => normalizeStrategy(reviewDraft || state.strategy));
+  const [targetInput, setTargetInput] = useState(() => draft.targetDose > 0 ? String(draft.targetDose) : null);
   const [confirming, setConfirming] = useState(Boolean(reviewDraft));
   const [helperOpen, setHelperOpen] = useState(false);
   const [restOpen, setRestOpen] = useState(false);
@@ -300,11 +303,12 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
     () => projectFuture(state, today, draft),
     [state, today, draft]
   );
-  const changed = Boolean(draft.anchor) || state.routePlanned === false ||
+  const validTarget = validDraftEndpoint(targetInput);
+  const changed = !validTarget || Boolean(draft.anchor) || state.routePlanned === false ||
     STRATEGY_FIELDS.some(f => draft[f] !== cur[f]);
   const firstStep = drafted.steps[0];
   const baseline = draft.anchor?.dose ?? dose;
-  const draftIssue = !(baseline > draft.targetDose) ? 'Enter a target below the starting daily dose.'
+  const draftIssue = !validTarget || !(baseline > draft.targetDose) ? 'Enter a target below the starting daily dose.'
     : routeIssue(baseline, draft) || formulationIssue(draft, baseline);
   const drugClass = taperClassFor(state.medication, state.drugClass);
   const faster = drugClass === 'benzodiazepine' && !draftIssue && paceCaution(baseline, drafted.steps);
@@ -314,9 +318,11 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
     SCHEDULES.find(s => s.times.join(',') === (state.doseSchedule || ['morning']).join(','))?.id || 'morning';
 
   const loadDraft = (strategy) => {
-    setDraft(normalizeStrategy(strategy));
+    const next = normalizeStrategy(strategy);
+    setDraft(next);
+    setTargetInput(next.targetDose > 0 ? String(next.targetDose) : null);
     setConfirming(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
   };
 
   if (!drugClass) return <div className="page maptable">
@@ -413,17 +419,6 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
               <span className="fact__unit">mg</span>
             </span>
           </Fact>
-          <Fact label="Where the route ends">
-            <span className="fact__pair">
-              <input
-                type="number" step="0.001" min="0" inputMode="decimal"
-                aria-label="Target dose (mg)"
-                value={draft.targetDose || 0}
-                onChange={(e) => setDraft({ ...draft, targetDose: parseFloat(e.target.value) || 0 })}
-              />
-              <span className="fact__unit">mg · a lower nonzero dose is a valid endpoint to discuss</span>
-            </span>
-          </Fact>
           <Fact label="Taken">
             <select
               value={scheduleId}
@@ -436,6 +431,10 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
             </select>
           </Fact>
         </div>
+        <DraftEndpoint value={targetInput} onChange={value => {
+          setTargetInput(value);
+          updateDraft({ targetDose: Number(value) });
+        }} />
         <details className="clinical-details">
           <summary>Formulation and dose slots</summary>
           <FormulationFields value={draft.formulation} onChange={formulation => updateDraft({ formulation })} />
@@ -463,21 +462,11 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
         </div>
         <p className="plan-section__note">{shapeSentence(draft)}</p>
 
-        {draft.shape === 'percent' && (
-          <div className="dial">
-            <label>
-              <span>Gradient — how much each step down takes</span>
-              <span>{draft.percent}% of current dose</span>
-            </label>
-            <input
-              type="range" min="1" max="15" step="0.5"
-              value={draft.percent}
-              onChange={(e) => setDraft({ ...draft, percent: parseFloat(e.target.value) })}
-            />
-          </div>
-        )}
+        {draft.shape === 'percent' && <PaceSlider label="Percent reduction"
+          min={2} max={20} step={0.5} value={draft.percent} unit="%"
+          onChange={percent => updateDraft({ percent })} />}
         {draft.shape === 'percent' && <CompoundingExplanation />}
-        {draft.shape === 'percent' && draft.targetDose === 0 && <label className="welcome__field">
+        {draft.shape === 'percent' && targetInput === null && <label className="welcome__field">
           Minimum measurable step (mg)
           <input type="number" min="0.000001" step="any" value={draft.minStepFloor || ''}
             onChange={event => updateDraft({ minStepFloor: Number(event.target.value) })} />
@@ -522,17 +511,12 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
           </>
         )}
 
-        <div className="dial">
-          <label>
-            <span>Rhythm — how long each step is held</span>
-            <span>{draft.intervalDays} days</span>
-          </label>
-          <input
-            type="range" min="7" max="56" step="7"
-            value={draft.intervalDays}
-            onChange={(e) => setDraft({ ...draft, intervalDays: parseInt(e.target.value, 10) })}
-          />
-        </div>
+        <PaceSlider label="Step length" min={1} max={8} value={tidy(draft.intervalDays / 7)} unit="weeks"
+          onChange={weeks => updateDraft({ intervalDays: weeks * 7 })} />
+
+        <PlannerPreview start={baseline} startDate={draft.anchor?.date ?? today} strategy={draft}
+          enabled={validTarget} relative={drafted.openEnded} benzodiazepine={drugClass === 'benzodiazepine'}
+          onPace={({ percent, days }) => updateDraft({ shape: 'percent', percent, intervalDays: days })} />
 
         {/* how each cut lands, and where the route rests */}
         <div className="rest-row">
@@ -643,7 +627,7 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
               className="door"
               disabled={!changed}
               style={!changed ? { opacity: 0.4, cursor: 'default' } : undefined}
-              onClick={() => setDraft(normalizeStrategy(state.strategy))}
+              onClick={() => loadDraft(state.strategy)}
             >
               Discard Draft Changes
             </button>
