@@ -1,7 +1,7 @@
 const monitoring = ['asam-symptoms', 373];
 const grounding = ['WHO illustrated grounding guide', 'https://www.who.int/publications/i/item/9789240003927'];
 const sensoryGuide = ['vision-and-sensory-symptoms', 'Vision, agoraphobia & sensory symptoms'];
-const copingGuide = ['behavioral-tools', 'Support, Coping & Behavioral Tools'];
+const copingGuide = ['behavioral-tools', 'Evidence-Backed Support & Therapies'];
 
 export const SYMPTOM_GUIDE_CARDS = {
   'nervous-system': ['panic', 'restlessness', 'dizziness', 'overload', 'detachment', 'insomnia', 'tension', 'tinnitus', 'nausea'],
@@ -121,7 +121,7 @@ export const SYMPTOM_EXERCISES = {
       ['Start with small sips', 'Sit comfortably upright if that feels better.', 'Try a small sip of water and wait to see how it sits.', 'Continue with small sips if tolerated. Stop and seek advice if you keep vomiting.'],
       ['Try a low-pressure meal reset', 'Move away from a strong smell or other clear trigger.', 'When you feel ready, try a small portion of a familiar food you usually tolerate.', 'Note what happened and any timing around dose changes so you can discuss it.'],
     ],
-    guide: ['what-to-expect', 'What to Expect Along the Way'],
+    guide: ['waves', 'Windows, Waves & Typical Symptoms'],
     video: ['asam-symptoms', 148],
     sources: [['NHS advice for nausea', 'https://www.nhs.uk/symptoms/feeling-sick-nausea/']],
   },
@@ -134,7 +134,7 @@ export const SYMPTOM_EXERCISES = {
       ['Rest your near focus', 'Pause the task and look away from the screen.', 'Rest your gaze on a comfortable object farther away and blink normally.', 'Resume only if comfortable, with a larger font or shorter session.'],
       ['Reduce glare at the source', 'Move away from a bright reflection or lower the screen brightness.', 'Use a soft room light so there is less difference between the screen and your surroundings.', 'Note whether the change helps and whether one or both eyes are affected.'],
     ],
-    guide: ['nervous-system', 'When Your Nervous System Feels Dysregulated'],
+    guide: ['nervous-system', 'The Dysregulated Nervous System'],
     video: monitoring,
     sources: [['National Eye Institute on dry eye', 'https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/dry-eye'],
       ['National Eye Institute on retinal detachment red flags', 'https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinal-detachment']],
@@ -160,7 +160,7 @@ export const SYMPTOM_EXERCISES = {
       ['Remove pressure and observe', 'Uncross your legs or move a hand away from a hard edge if it is safe.', 'Rest the limb in a comfortable, neutral position.', 'Notice whether the tingling fades. Record where and how long it lasted if it keeps happening.'],
       ['Map where it starts', 'Mark the location on a simple sketch or write it down.', 'Note whether it is on one side or both, and whether you were sitting, standing, or breathing quickly.', 'Bring the description to your care team if the pattern repeats.'],
     ],
-    guide: ['what-to-expect', 'What to Expect Along the Way'],
+    guide: ['waves', 'Windows, Waves & Typical Symptoms'],
     video: monitoring,
     sources: [['NHS guidance on pins and needles', 'https://www.nhs.uk/symptoms/pins-and-needles/'],
       ['NHS stroke symptoms', 'https://www.nhs.uk/conditions/stroke/symptoms/']],

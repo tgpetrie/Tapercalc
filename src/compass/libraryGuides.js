@@ -130,16 +130,17 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'persistent-symptoms',
-    title: 'When Symptoms Persist After Tapering',
-    hint: 'protracted withdrawal and follow-up',
-    intro: 'Some people report symptoms that continue for weeks or longer after stopping. Protracted withdrawal is one possible explanation for persistent symptoms. Recovery timelines vary.',
+    title: 'Longer Recovery Windows',
+    hint: 'when symptoms linger after a taper, for some people',
+    evidence: 'guideline',
+    intro: 'Most people find that withdrawal symptoms ease within weeks of a dose change. A smaller group notices symptoms that linger for months after tapering, sometimes called protracted withdrawal. It affects only a subset of people, and recovery timelines vary. Lingering symptoms deserve a careful look with your care team, not alarm.',
     topics: [['Prepare for a follow-up', 'Bring a short timeline of dose changes, symptoms, and what makes daily life harder. Ask your care team to consider withdrawal alongside other possible causes and agree on follow-up.']],
     links: [['ASAM Joint Clinical Practice Guideline', sources.guideline], ['FDA benzodiazepine boxed warning', sources.fda]],
   },
   {
     id: 'behavioral-tools',
-    title: 'Support, Coping & Behavioral Tools',
-    hint: 'getting out of bed, grounding, DBT, CBT and CBT-I',
+    title: 'Evidence-Backed Support & Therapies',
+    hint: 'CBT, CBT-I, DBT skills, grounding, and hard mornings',
     intro: 'Choose one exercise for the moment you are in. You can pause, make it smaller, or ask someone to help.',
     topics: [
       ['Getting out of bed on a hard morning', 'Pick a first step you can do safely. Change position, sit up with support, or put your feet on the floor if you feel steady. Pause there. For washing, choose what fits today: a cloth at the bedside, a wash at the sink, or a short assisted rinse if you need one. You can stop at any point.'],
@@ -166,7 +167,7 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'nervous-system',
-    title: 'When Your Nervous System Feels Dysregulated',
+    title: 'The Dysregulated Nervous System',
     hint: 'recognize patterns and choose a gentler next step',
     intro: 'GABA helps quiet brain activity, like a brake. Glutamate supports excitation, and noradrenaline helps the body respond to stress. With regular benzodiazepine use, the nervous system adapts. Changes in dose can leave it temporarily more reactive while it adjusts. It can feel involuntary and intensely physical, even when you follow your taper plan closely.',
     topics: [

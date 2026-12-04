@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const preference = (page, name) => page.getByRole('banner').getByRole('button', { name });
 const guides = [
-  ['NICE NG215', 'Medicines, dependence & withdrawal', 'https://www.nice.org/guidance/ng215'],
+  ['NICE NG215', 'Medicines, dependence & withdrawal', 'https://www.nice.org.uk/guidance/ng215'],
   ['ASAM benzodiazepine guideline', 'A safer conversation about benzodiazepine tapering', 'https://www.asam.org/quality-care/clinical-guidelines/benzodiazepine-tapering'],
   ['Maudsley hyperbolic tapering', 'Why smaller steps can matter more near the end', 'https://www.wiley.com/'],
   ['The Ashton Manual', 'Gradual withdrawal & non-linear recovery', 'https://www.benzoinfo.com/ashtonmanual/'],
@@ -15,7 +15,7 @@ async function openLibrary(page) {
 
 test('four clinical references are native guides with internal navigation and attributed sources', async ({ page }) => {
   await openLibrary(page);
-  const process = page.getByRole('region', { name: 'Understanding the Process', exact: true });
+  const process = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true });
   for (const [door, title, source] of guides) {
     await process.getByRole('button', { name: new RegExp(door) }).click();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
@@ -32,7 +32,7 @@ test('four clinical references are native guides with internal navigation and at
 test('clinical guides fit 375px and 1280px in Dark, Light, and Nightstand modes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openLibrary(page);
-  const process = page.getByRole('region', { name: 'Understanding the Process', exact: true });
+  const process = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true });
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await process.getByRole('button', { name: /NICE NG215/ }).click();
@@ -55,12 +55,12 @@ test('clinical guides fit 375px and 1280px in Dark, Light, and Nightstand modes'
 
 test('clinical guide actions stay inside COMPASS before any official-source exit', async ({ page }) => {
   await openLibrary(page);
-  await page.getByRole('region', { name: 'Understanding the Process', exact: true })
+  await page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true })
     .getByRole('button', { name: /ASAM benzodiazepine guideline/ }).click();
   await page.getByRole('button', { name: 'Open Prescriber Worksheet' }).click();
   await expect(page.getByRole('heading', { name: 'Prescriber / Pharmacist Appointment Prep' })).toBeVisible();
   await page.getByRole('button', { name: '← Back to Library' }).first().click();
-  await page.getByRole('region', { name: 'Understanding the Process', exact: true })
+  await page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true })
     .getByRole('button', { name: /ASAM benzodiazepine guideline/ }).click();
   await page.getByRole('button', { name: 'Open ASAM Dose-Equivalents Explorer' }).click();
   await expect(page.getByRole('heading', { name: /Dose-Equivalents/ })).toBeVisible();

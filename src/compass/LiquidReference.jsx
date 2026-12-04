@@ -18,7 +18,7 @@ export default function LiquidReference({ onBack, onLog, onVideos }) {
     (category === 'All' || group === category) && name.toLowerCase().includes(query.trim().toLowerCase()));
   return <article className="reading">
     <button className="back-link" type="button" onClick={onBack}>← Back to Library</button>
-    <h2>Liquid Formulations, Compounding &amp; Oral Syringes</h2>
+    <h2>Liquid &amp; Micro-Tapering Formulations</h2>
     <p>Start with your regular pharmacy. Ask whether it can order a manufactured oral liquid for your medicine and what it would cost with or without insurance. Availability and coverage vary by product and plan.</p>
     <h3>U.S. commercial liquid examples</h3>
     <label className="welcome__field">Find a medication<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>

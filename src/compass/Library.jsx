@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import LibraryIndex from './LibraryIndex.jsx';
+import LibraryIndex, { EvidenceBadge } from './LibraryIndex.jsx';
 import { EditorialRail } from './CompassIcons.jsx';
 import WeatherIcon from './WeatherIcon.jsx';
 import Summary from './Summary.jsx';
@@ -55,21 +55,28 @@ const SECTIONS = [
   },
   {
     id: 'descent',
-    title: 'Understanding the descent',
+    title: 'How Tapering Works',
+    evidence: 'guideline',
     hint: 'published guidance and ways to describe a taper',
     intro: 'A linear taper takes off the same amount each time. A proportional taper takes a share of the latest dose, which makes each reduction smaller as the dose falls. The sources below explain how these patterns relate to hyperbolic tapering and how to discuss them with a prescriber.',
     categories: ['Medication / Taper Education'],
   },
   {
     id: 'waves',
-    title: 'When it gets hard',
-    hint: 'space for difficult days and changing symptoms',
-    intro: 'If a day is difficult, you can use Today to note what changed, when it started, and what helped. Bring new or worsening symptoms to your care team so you can decide together how to respond.',
-    categories: ['Daily Coping Tools'],
+    title: 'Windows, Waves & Typical Symptoms',
+    hint: 'delayed waves, steadier windows, and what is common',
+    intro: 'Many people notice that symptoms come and go rather than fading in a straight line. People often call the harder stretches waves and the steadier stretches windows. If a day is difficult, you can use Today to note what changed, when it started, and what helped.',
+    topics: [
+      ['Symptoms can arrive late', 'ASAM notes that symptoms after a reduction may take up to a week to appear and can become more noticeable near the end of a taper. NICE also recognizes delayed onset and symptoms that change over time. Record the date and what you noticed so you and your prescriber can look at the pattern together.'],
+      ['Common symptoms', 'Anxiety, restlessness, trouble sleeping, muscle tension, headaches, stomach upset, dizziness, and sensitivity to light or sound are commonly described during withdrawal. Severity and timing differ from person to person.'],
+      ['Withdrawal, rebound, or returning symptoms?', 'A surge in anxiety, restlessness, or insomnia after a reduction can reflect withdrawal or rebound. New symptoms or familiar symptoms that feel different can be clues. A single difficult day cannot tell you whether the original condition has returned. Ask your care team to help assess the pattern and other causes.'],
+    ],
+    links: [['ASAM Patient Guide', CLINICAL_RESOURCES.patient], ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations']],
+    categories: [],
   },
   {
     id: 'prescriber',
-    title: 'Talking with your prescriber',
+    title: 'Working With Your Prescriber',
     hint: 'turning your record into a better conversation',
     intro: `The most useful thing you can bring to an appointment is an honest record.
       The Path's snapshot shows your actual route — the holds, the adjustments, the
@@ -79,7 +86,7 @@ const SECTIONS = [
   },
   {
     id: 'support',
-    title: 'Finding support',
+    title: 'Urgent Warning Signs & Crisis Support',
     hint: 'urgent warning signs, crisis support, and people to talk to',
     intro: 'Find peer communities, help connecting with a professional, and urgent support. Choose the kind of help that fits today.',
     categories: ['Urgent / Crisis Support', 'Finding Professional Support', 'Support Communities'],
@@ -248,6 +255,7 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
     <div className="reading">
       <button className="back-link" onClick={onBack}>← Back to Library</button>
       <h2 ref={headingRef} tabIndex={isTaperSupport ? -1 : undefined}>{section.title}</h2>
+      {section.evidence && <EvidenceBadge kind={section.evidence} />}
       {section.intro && <p>{section.intro}</p>}
       {section.boundary && <aside className="caution field-guide-boundary" aria-label={section.boundary.title}>
         <h3>{section.boundary.title}</h3>
@@ -286,12 +294,10 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       </button>}
       {section.id === 'nervous-system' && <button className="margin-link" type="button"
         onClick={() => onOpenSection('waves')}>Read about waves and windows</button>}
-      {['nervous-system', 'waves', 'what-to-expect'].includes(section.id) && <button className="margin-link"
+      {['nervous-system', 'waves'].includes(section.id) && <button className="margin-link"
         onClick={() => onOpenSection('vision-and-sensory-symptoms')}>Read about vision and sensory changes</button>}
-      {section.id === 'what-to-expect' && <div className="settings__actions">
+      {section.id === 'waves' && <div className="settings__actions">
         <button className="door" onClick={() => onOpenSection('print-journal')}>Open Daily Dose &amp; Symptom Log</button>
-        <button className="door" onClick={() => onOpenSection('behavioral-tools')}>Explore coping exercises</button>
-        <button className="door" onClick={() => onOpenSection('persistent-symptoms')}>When symptoms persist</button>
       </div>}
       {section.links?.map(([label, url]) => <p key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></p>)}
       {isTaperSupport && (
@@ -309,7 +315,7 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
           </ul>
           <div className="settings__actions">
             <button className="door" onClick={() => onOpenSection('videos')}>Video Library</button>
-            <button className="door" onClick={() => onOpenSection('people')}>People &amp; Support Groups</button>
+            <button className="door" onClick={() => onOpenSection('people')}>Find Care</button>
           </div>
           <h3 className="taper-support-resources">More resources</h3>
         </>
@@ -327,13 +333,12 @@ function PeopleDirectory({ onBack }) {
   const showResources = ids => SUPPORT_DIRECTORY.filter(item => ids.includes(item.id)).map(item => <Resource key={item.id} resource={item} />);
   return <div className="reading">
     <button className="back-link" onClick={onBack}>← Back to Library</button>
-    <h2>People &amp; Support Groups</h2>
-    <p>Peer groups and support lines offer lived-experience solidarity and practical encouragement. Always confirm dose changes with your prescriber.</p>
-    <h3>Urgent Warning Signs</h3>
-    <UrgentGuidance />
-    <CrisisSupport />
-    <h3>Prescribers, therapists &amp; coaches</h3>
-    {showResources(['bic-providers', 'sbsm-us', 'sbsm-telemedicine'])}
+    <h2>Find Care</h2>
+    <p>Directories of clinicians who are familiar with gradual tapering, plus peer groups and support lines. Listings are not endorsements. Confirm credentials, availability, and fit, and confirm dose changes with your prescriber.</p>
+    <h3>Tapering-literate clinicians</h3>
+    {showResources(['bic-providers', 'tapercommunity-deprescribers'])}
+    <h3>CBT-I therapists</h3>
+    {showResources(['sbsm-us', 'sbsm-telemedicine'])}
     <h3>Online peer communities &amp; advocacy</h3>
     {showResources(['ici-exchange', 'alliance-bzd'])}
     <h3>Specialist lines &amp; local support</h3>
@@ -341,6 +346,9 @@ function PeopleDirectory({ onBack }) {
     <p>PostScript360 support line <a href="tel:+441179663629">0117 966 3629</a> · Monday–Friday, 10 a.m.–4 p.m. UK time.</p>
     <p>Ask your primary care clinic or pharmacist about local CBT or CBT-I therapists and in-person groups for families and caregivers.</p>
     {showResources(['nami-family'])}
+    <h3>Urgent Warning Signs</h3>
+    <UrgentGuidance />
+    <CrisisSupport />
   </div>;
 }
 
@@ -377,6 +385,7 @@ function VideoCard({ video, chapterOffset = 0 }) {
       <span>{video.source}</span>
     </> : <VideoCover video={video} topic={topic} duration={metadata?.duration} onPlay={id ? () => setStartAt(chapterOffset) : undefined} />}
     <span>{video.context}</span>
+    {videoEvidence(video) && <EvidenceBadge kind={videoEvidence(video)} />}
     {(video.takeaway || metadata?.takeaway) && <p>{video.takeaway || metadata.takeaway}</p>}
     {metadata?.chapters && <details>
       <summary>Jump to a chapter</summary>
@@ -414,8 +423,8 @@ function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
     <h2>Video Library</h2>
     <p>Compass groups these links by topic without using YouTube’s recommendations. You can choose what feels useful to watch. The list includes clinical discussion, personal stories, and caregiver perspectives.</p>
     <div className="settings__actions">
-      <button className="door" type="button" onClick={() => onOpen('people')}>People &amp; Support Groups</button>
-      <button className="door" type="button" onClick={() => onOpen('support')}>Finding support</button>
+      <button className="door" type="button" onClick={() => onOpen('people')}>Find Care</button>
+      <button className="door" type="button" onClick={() => onOpen('support')}>Urgent warning signs &amp; crisis support</button>
     </div>
     <div className="video-topics" role="group" aria-label="Video topic">
       {VIDEO_TOPICS.map(({ id, label }) => <button className="check-in-chip" type="button" key={id}
@@ -427,7 +436,7 @@ function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
 }
 
 const GUIDE_TOPICS = {
-  body: ['nervous-system', 'waves', 'what-to-expect', 'vision-and-sensory-symptoms', 'caregivers'],
+  body: ['nervous-system', 'waves', 'vision-and-sensory-symptoms', 'caregivers'],
   meds: ['descent', 'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination', 'psychedelics-and-tapering',
     'dependence-and-addiction', 'crossover-restoration', 'cbd-and-tapering'],
   coping: ['behavioral-tools'],
@@ -454,23 +463,30 @@ const CLINICAL_GUIDE_ENTRIES = CLINICAL_GUIDES.map(guide => ({
   topic: 'meds',
   icon: 'book',
   direct: true,
+  evidence: 'guideline',
 }));
 
 const toolEntry = (id, title, hint, icon = 'sheet') => ({ id, title, hint, icon, topic: 'tools', action: 'Open tool' });
 const SUPPORT_ENTRIES = [
   { id: 'videos', title: 'Video Library', hint: 'Clinical talks, skills demonstrations, and personal accounts', topic: 'support', icon: 'video', direct: true },
-  { id: 'people', title: 'People & Support Groups', hint: 'Find a clinician, peer community, or specialist support line', topic: 'support', icon: 'account', action: 'Open directory' },
+  { id: 'people', title: 'Find Care', hint: 'Tapering-literate clinician directories, CBT-I therapists, and peer support', topic: 'support', icon: 'account', action: 'Open directory' },
 ];
+
+export function videoEvidence(video) {
+  if (/guideline/i.test(video.context)) return 'guideline';
+  if (/experience|story/i.test(`${video.context} ${video.title}`)) return 'experience';
+  return undefined;
+}
 
 const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
   id: video.id, title: video.title, hint: `${video.source} · ${video.context}`,
   preview: video.takeaway || VIDEO_TOPICS.filter(topic => video.topics.includes(topic.id)).map(topic => topic.label).join(' · '),
   search: VIDEO_TOPICS.filter(topic => video.topics.includes(topic.id)).map(topic => topic.label).join(' '),
-  url: video.url, topic: 'support', icon: 'video',
+  url: video.url, topic: 'support', icon: 'video', evidence: videoEvidence(video),
 }));
 
 export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents }) {
-  const section = SECTIONS.find(s => s.id === openSection);
+  const section = SECTIONS.find(s => s.id === (openSection === 'what-to-expect' ? 'waves' : openSection));
   const clinicalGuide = CLINICAL_GUIDE_BY_ID[openSection];
   const [, videoId, chapterOffset] = openSection?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
   const focusedVideo = videoId && CURATED_VIDEOS.find(video => video.id === videoId);
@@ -482,10 +498,10 @@ export default function Library({ state, actions, openSection, onOpenSection, on
   const entries = [
     ...CLINICAL_GUIDE_ENTRIES,
     ...GUIDE_ENTRIES,
-    toolEntry('equivalents', 'ASAM dose-equivalents reference', 'Compare VA/DoD and Ashton estimates for benzodiazepines', 'balance'),
-    { ...toolEntry('printables', 'Printable tools', 'Appointment prep, pocket card, journal, and measurement log'),
+    ...(showEquivalents !== false ? [{ ...toolEntry('equivalents', 'ASAM Dose-Equivalents Explorer', 'Compare VA/DoD and Ashton estimates for benzodiazepines', 'balance'), evidence: 'guideline' }] : []),
+    { ...toolEntry('printables', 'Print Studio', 'Doctor visit pocket card, 30-day journal, and prescriber worksheet'),
       search: 'questions to ask your prescriber or pharmacist wallet pocket card daily dose symptom journal sheet micro-taper syringe measurement log' },
-    toolEntry('liquid-supplies', 'Liquid Formulations, Compounding & Oral Syringes', 'Compare commercial liquids and prepare questions for your pharmacist'),
+    toolEntry('liquid-supplies', 'Liquid & Micro-Tapering Formulations', 'Commercial liquids, compounding, and oral syringes'),
     toolEntry('all', 'All resources', 'Browse the reference library by category', 'book'),
     ...SUPPORT_ENTRIES,
     ...(state ? [

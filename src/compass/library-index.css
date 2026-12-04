@@ -112,7 +112,7 @@
 .library-entry__preview p { margin: 0 0 10px; color: var(--ink-soft); font-size: 0.875rem; }
 .library-entry__preview a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .library-result-count { color: var(--ink-soft); font-size: 0.8125rem; margin-top: 0; }
-.library-section { margin-block-start: clamp(48px, 6vw, 64px); }
+.compass .page .library-section { margin-block-start: clamp(56px, 7vw, 64px); }
 .compass .page :is(.library-section, .library-quick) > .section-heading { margin: 0 0 16px; }
 .compass .page .library-quick { margin-block-start: 24px; }
 .library-section__rows {
@@ -318,3 +318,21 @@
   .printable-tool--pocket .pocket-card { outline: 1px dashed currentColor; }
   .printable-tool--pocket .pocket-card > strong { display: block; border-top: 1px dashed currentColor; padding-top: 8px; }
 }
+
+/* Four numbered Library sections: typography and a hairline, never a pill. */
+.library-section__heading { display: flex; align-items: baseline; gap: 0.6em; font-weight: 700; }
+.library-section__number { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--accent-brass-ink); font-weight: 500; }
+.library-subgroup { margin-block: 28px 8px; }
+.compass .page .library-subgroup__title {
+  margin: 0 0 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--text-secondary);
+}
+.evidence-badge {
+  display: inline-block; margin-block-start: 6px; padding: 2px 6px; border: 1px solid var(--border-hairline); border-radius: 2px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: 0.14em; line-height: 1.4;
+  color: var(--text-secondary); white-space: nowrap;
+}
+.evidence-badge[data-kind='guideline'] { color: var(--accent-sage-ink); border-color: color-mix(in srgb, var(--accent-sage-ink) 45%, transparent); }
+.evidence-badge[data-kind='experience'] { color: var(--accent-brass-ink); border-color: color-mix(in srgb, var(--accent-brass-ink) 45%, transparent); }
+.library-entry__teaser + .evidence-badge { display: table; }
+.reading > .evidence-badge, .clinical-guide__hero .evidence-badge { margin-block: 0 12px; }

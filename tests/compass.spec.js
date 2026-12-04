@@ -38,7 +38,7 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await expect(page.getByText('Step +1 after stabilization', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await openLibraryCard(page, /Finding support/);
+  await openLibraryCard(page, /Urgent Warning Signs & Crisis Support/);
   const library = page.getByRole('main');
   await expect(library.getByRole('heading', { name: 'Urgent Warning Signs', exact: true })).toBeVisible();
   await expect(library.getByRole('link', { name: 'text 988', exact: true })).toBeVisible();
@@ -81,7 +81,7 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
 test('explorer switches tiers and saves a clinic note that survives offline reload', async ({ page, context }) => {
   await newGuest(page);
   await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await openLibraryCard(page, /ASAM dose-equivalents reference/);
+  await openLibraryCard(page, /ASAM Dose-Equivalents Explorer/);
   await expect(page.getByRole('row')).toHaveCount(6);
   await page.getByRole('button', { name: 'Show all 12 medications' }).click();
   await expect(page.getByRole('row')).toHaveCount(13);

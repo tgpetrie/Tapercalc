@@ -12,16 +12,20 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
   await page.getByRole('button', { name: 'Taper support' }).click();
   await page.getByRole('button', { name: '← Back to Library' }).click();
 
-  await expect(page.getByRole('region', { name: 'Quick Doors' })).toBeVisible();
+  for (const title of ['Tapering Foundations & Clinical Guidelines', 'Body, Symptoms & Nervous System',
+    'Support, Therapies & Prescriber Tools', 'Curated Video Library']) {
+    await expect(page.getByRole('region', { name: title, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole('region', { name: 'Quick Doors' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Wave or Something Else?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Body & Nervous System', exact: true }).click();
+  await page.getByRole('button', { name: '02 Body & Symptoms', exact: true }).click();
   const doctorTab = page.getByRole('tab', { name: 'When to Call a Doctor' });
   await expect(doctorTab).toHaveCount(0);
   await openLibraryCard(page, /Vision, Agoraphobia & Surprising Sensory Symptoms/);
   await expect(page.getByRole('heading', { name: 'When vision changes are urgent' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'National Eye Institute on retinal detachment' })).toBeVisible();
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  await page.getByRole('button', { name: 'Videos & Support', exact: true }).click();
+  await page.getByRole('button', { name: '03 Support & Tools', exact: true }).click();
   await page.getByRole('button', { name: /^Video Library Clinical talks/ }).click();
   const videos = page.getByRole('link', { name: /Open on YouTube/ });
   await expect(videos).toHaveCount(19);
@@ -50,23 +54,28 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
 test('coping exercises and persistent symptoms are in separate Library categories', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Field Guide & Library/ }).click();
-  await page.getByRole('button', { name: 'Support, Coping & Behavioral Tools', exact: true }).click();
-  await openLibraryCard(page, /Support, Coping & Behavioral Tools getting out of bed/);
+  await page.getByRole('button', { name: '03 Support & Tools', exact: true }).click();
+  await openLibraryCard(page, /Evidence-Backed Support & Therapies/);
   const exercise = page.getByRole('region', { name: 'Choose a first step' });
   await exercise.getByRole('button', { name: 'Freshen up' }).click();
   await expect(exercise.getByRole('status')).toContainText('washcloth at the bedside');
   await page.getByRole('button', { name: '← Back to Library' }).click();
   await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Clinical Nuance', exact: true }).click();
-  await openLibraryCard(page, /When Symptoms Persist After Tapering/);
-  await expect(page.getByRole('heading', { name: 'When Symptoms Persist After Tapering' })).toBeVisible();
+  await page.getByRole('button', { name: '02 Body & Symptoms', exact: true }).click();
+  await openLibraryCard(page, /Longer Recovery Windows/);
+  await expect(page.getByRole('heading', { name: 'Longer Recovery Windows' })).toBeVisible();
+  await expect(page.getByText(/only a subset of people/)).toBeVisible();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
+  await openLibraryCard(page, /Windows, Waves & Typical Symptoms/);
+  await expect(page.getByRole('heading', { name: 'Windows, Waves & Typical Symptoms' })).toBeVisible();
+  await expect(page.locator('.reading')).not.toContainText(/protracted|CBT/i);
 });
 
 test('liquid reference is reachable from the calculator and filters labeled concentrations', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#calculator');
   await page.getByRole('button', { name: 'Liquid formulations & oral syringes' }).click();
-  await expect(page.getByRole('heading', { name: 'Liquid Formulations, Compounding & Oral Syringes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Liquid & Micro-Tapering Formulations' })).toBeVisible();
   await page.getByRole('button', { name: 'Antidepressants', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Find a medication' }).fill('sertraline');
   const row = page.getByRole('row').filter({ hasText: 'Sertraline' });
@@ -81,7 +90,7 @@ test('liquid reference is reachable from the calculator and filters labeled conc
 test('the public calculator and Library hide diazepam-equivalence prompts for each non-benzo class', async ({ page }) => {
   await page.goto('/#calculator');
   const classPicker = page.getByRole('combobox', { name: 'Medication class', exact: true });
-  const explorer = page.getByRole('button', { name: /ASAM dose-equivalents reference/i });
+  const explorer = page.getByRole('button', { name: /ASAM Dose-Equivalents/i });
   await expect(explorer).toBeVisible();
   for (const classId of ['antidepressant', 'zDrug', 'gabapentinoid']) {
     await classPicker.selectOption(classId);
@@ -118,8 +127,8 @@ test('public Home opens all four exploration doors without setting up a record',
   await expect(explore.getByRole('button')).toHaveCount(4);
   for (const [door, title] of [
     ['Field Guide & Library', 'Library'],
-    ['Dose Equivalents Explorer', 'ASAM dose-equivalents reference'],
-    ['Doctor Visit & Printables', 'Printable tools'],
+    ['Dose Equivalents Explorer', 'ASAM Dose-Equivalents Explorer'],
+    ['Doctor Visit & Printables', 'Print Studio'],
     ['Curated Videos & Support', 'Video Library'],
   ]) {
     await explore.getByRole('button', { name: new RegExp(door) }).click();
@@ -145,6 +154,6 @@ test('public Home opens all four exploration doors without setting up a record',
   await video.getByRole('button', { name: /What Are/ }).click();
   await expect(video.getByRole('link', { name: /Open on YouTube/ })).toHaveAttribute('href', /youtube\.com/);
   await search.fill('pocket');
-  await expect(page.getByRole('button', { name: /Printable tools/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Print Studio/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 });

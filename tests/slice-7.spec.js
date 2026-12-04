@@ -11,7 +11,7 @@ test('the public calculator links directly to both ASAM comparison models and th
   await expect(result).toContainText('VA/DoD 202110 mg');
   await expect(result).toContainText('Ashton 200220 mg');
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  await openLibraryCard(page, /People & Support Groups/);
+  await openLibraryCard(page, /Find Care/);
   await expect(page.getByRole('link', { name: /Inner Compass Initiative/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /therapy provider|CBT-I provider by telemedicine/ })).toBeVisible();
   await expect(page.getByRole('link', { name: '9-8-8 Suicide Crisis Helpline' })).toBeVisible();
@@ -33,7 +33,7 @@ test('medicines and saved questions reach the clinician header and all three she
   await page.getByRole('button', { name: '← back' }).click();
 
   await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await openLibraryCard(page, /Printable tools/);
+  await openLibraryCard(page, /Print Studio/);
   await page.getByRole('button', { name: 'Preview & Customize Appointment Prep Sheet' }).click();
   await page.getByRole('button', { name: 'Questions to Ask Your Prescriber or Pharmacist' }).click();
   const questions = page.locator('.question-list button');
@@ -50,7 +50,7 @@ test('medicines and saved questions reach the clinician header and all three she
   await page.pdf({ path: testInfo.outputPath('slice-7-clinician.pdf'), format: 'Letter' });
 
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  await openLibraryCard(page, /Printable tools/);
+  await openLibraryCard(page, /Print Studio/);
   for (const [label, requiredText, filename] of [
     ['Wallet Pocket Card', 'Example medicine', 'pocket.pdf'],
     ['Journal Sheet', 'Actual dose (mg or mL)', 'journal.pdf'],

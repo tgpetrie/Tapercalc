@@ -101,6 +101,8 @@ const resource = (id, title, sourceName, url, description, sourceType, category 
 export const SUPPORT_DIRECTORY = [
   resource('bic-providers', 'BIC Cooperative Providers & Support Services Directory', 'BIC', 'https://www.benzoinfo.com/doctors/',
     'Community-maintained listings for prescribers, therapists, coaches, and other support. Confirm credentials, availability, and fit.', 'Provider and service directory', PROFESSIONAL_SUPPORT),
+  resource('tapercommunity-deprescribers', 'TaperCommunity Deprescriber Directory', 'TaperCommunity', 'https://taper.community/deprescribers',
+    'A searchable list of clinicians who support gradual tapering. Listings are community-sourced. Confirm credentials, availability, and fit.', 'Clinician directory', PROFESSIONAL_SUPPORT),
   resource('sbsm-us', 'Find a CBT-I provider in the U.S.', 'Society of Behavioral Sleep Medicine', 'https://www.behavioralsleep.org/index.php/united-states-sbsm-members',
     'Browse the society’s U.S. member directory by state.', 'Professional directory', PROFESSIONAL_SUPPORT),
   resource('sbsm-telemedicine', 'Find a CBT-I provider by telemedicine', 'Society of Behavioral Sleep Medicine', 'https://www.behavioralsleep.org/index.php/telemedicine',

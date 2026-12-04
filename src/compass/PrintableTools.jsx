@@ -84,7 +84,7 @@ export default function PrintableTools({ selected, state, onBack, onOpen, onQues
   }
   if (!tool) return <div className="reading">
     <button className="back-link" onClick={onBack}>← Back to Library</button>
-    <h2>Printable tools</h2>
+    <h2>Print Studio</h2>
     <div className="print-studio-grid">{PRINTABLE_TOOLS.map(item => <article className="print-studio-card" key={item.id}>
       <div className="print-studio-thumbnail" aria-hidden="true"><span /><span /><span /><span /></div>
       <span className="num print-studio-format">{item.format}</span>

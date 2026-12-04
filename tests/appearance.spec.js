@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openLibraryCard } from './library-helpers.js';
 import { addDays, freshState, todayISO } from '../src/compass/model.js';
 
 const preference = (page, name) => page.getByRole('banner').getByRole('button', { name });
@@ -159,7 +160,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
   const sheen = hero.locator('.landing__dial-sheen');
   const primary = page.getByRole('button', { name: 'Start a taper record' });
   const secondary = page.getByRole('button', { name: 'Open taper calculator' });
-  const sectionTitles = ['Understanding the Process', 'Body & Nervous System', 'Support, Tools & Printables', 'Curated Video Library'];
+  const sectionTitles = ['Tapering Foundations & Clinical Guidelines', 'Body, Symptoms & Nervous System', 'Support, Therapies & Prescriber Tools', 'Curated Video Library'];
 
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -187,7 +188,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
       const categoryHeading = category.getByRole('heading', { name: title, exact: true });
       await expect(categoryHeading).toHaveCSS('border-bottom-width', '1px');
       const { y, height } = await category.boundingBox();
-      if (previousBottom !== null) expect(y - previousBottom).toBeGreaterThanOrEqual(48);
+      if (previousBottom !== null) expect(y - previousBottom).toBeGreaterThanOrEqual(56);
       previousBottom = y + height;
       if (title !== sectionTitles.at(-1)) {
         await expect(category.locator('.library-entry--featured')).toHaveCount(1);
@@ -263,9 +264,6 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
       await noOverflow(width);
       await checkContrast(page, `Calculator ${variant}/${theme}`);
       await nav(page, 'Library').click();
-      const rail = page.getByRole('region', { name: 'Quick Doors' }).locator('.editorial-rail');
-      await expect(rail).toBeVisible();
-      expect(await rail.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
       const videos = page.getByRole('region', { name: 'Curated Video Library' }).locator('.editorial-rail');
       await expect(videos).toBeVisible();
       expect(await videos.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
@@ -281,8 +279,8 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
 async function openNervousSystem(page) {
   await page.goto('/');
   await page.getByRole('button', { name: /Field Guide & Library/ }).click();
-  await page.getByRole('button', { name: 'Dysregulation & Waves' }).click();
-  await expect(page.getByRole('heading', { name: 'When Your Nervous System Feels Dysregulated' })).toBeVisible();
+  await openLibraryCard(page, /The Dysregulated Nervous System/);
+  await expect(page.getByRole('heading', { name: 'The Dysregulated Nervous System' })).toBeVisible();
 }
 
 test('symptom cards open unique exercises and a selected curated chapter', async ({ page }) => {
@@ -313,8 +311,8 @@ test('symptom cards open unique exercises and a selected curated chapter', async
   expect(explanations.size).toBe(12);
 
   await page.getByRole('region', { name: 'Tingling & pins and needles' }).getByRole('button', { name: 'Exercise →' }).click();
-  await page.getByRole('button', { name: 'What to Expect Along the Way', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'What to Expect Along the Way' })).toBeVisible();
+  await page.getByRole('button', { name: 'Windows, Waves & Typical Symptoms', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Windows, Waves & Typical Symptoms' })).toBeVisible();
   await page.getByRole('button', { name: 'Read about vision and sensory changes' }).click();
   await page.getByRole('region', { name: 'Tingling & pins and needles' }).getByRole('button', { name: 'Exercise →' }).click();
   await page.getByRole('button', { name: /Video chapter · Monitoring for withdrawal/ }).click();

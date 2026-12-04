@@ -1,3 +1,4 @@
+import { EvidenceBadge } from './LibraryIndex.jsx';
 import React from 'react';
 import './clinical-guide.css';
 
@@ -104,6 +105,7 @@ export default function ClinicalGuide({ guide, onBack, onOpen }) {
     <header className="clinical-guide__hero">
       <p className="clinical-guide__kicker">{guide.kicker}</p>
       <h2>{guide.title}</h2>
+      <EvidenceBadge kind="guideline" />
       <p className="clinical-guide__summary">{guide.summary}</p>
       <ul className="clinical-guide__badges" aria-label="Guide scope">
         {guide.badges.map(badge => <li key={badge}>{badge}</li>)}
