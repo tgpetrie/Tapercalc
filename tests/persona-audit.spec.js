@@ -1,0 +1,263 @@
+import { writeFile, mkdir } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { checkContrast as strictContrast } from './contrast-helper.js';
+import { addDays, commitStrategy, freshState, todayISO } from '../src/compass/model.js';
+
+/**
+ * Persona usability audit. Each persona walks the built app with real
+ * clicks from a realistic starting point. The audit records every tap,
+ * every field typed, every tap that needed a scroll first, and every tap
+ * target smaller than 44 x 44 px, then fails only on hard problems:
+ * page-level horizontal scroll, WCAG AA contrast, or a missing outcome.
+ * Soft friction is written to test-results/persona-audit.json for the
+ * report rather than asserted away.
+ */
+
+const AUDIT = {};
+
+function auditor(page, persona) {
+  const log = { persona, taps: 0, fields: 0, scrolledTaps: 0, smallTargets: [], steps: [], milestones: {} };
+  AUDIT[persona] = log;
+  async function measure(locator) {
+    await locator.waitFor({ state: 'visible' });
+    return locator.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, width: box.width, height: box.height, viewport: innerHeight };
+    });
+  }
+  return {
+    log,
+    async tap(locator, why) {
+      const box = await measure(locator);
+      const scrolled = box.top < 0 || box.bottom > box.viewport;
+      if (scrolled) log.scrolledTaps++;
+      if (box.width < 44 || box.height < 44) log.smallTargets.push(`${why} (${Math.round(box.width)}×${Math.round(box.height)})`);
+      await locator.click();
+      log.taps++;
+      log.steps.push(`${log.taps}. ${why}${scrolled ? ' [scroll first]' : ''}`);
+    },
+    async fill(locator, value, why) {
+      const box = await measure(locator);
+      if (box.top < 0 || box.bottom > box.viewport) log.scrolledTaps++;
+      await locator.fill(value);
+      log.fields++;
+      log.steps.push(`   typed "${value}" into ${why}`);
+    },
+    async select(locator, value, why) {
+      await measure(locator);
+      await locator.selectOption(value);
+      log.taps++;
+      log.steps.push(`${log.taps}. ${why} (select)`);
+    },
+    mark(name) {
+      log.milestones[name] = log.taps;
+    },
+    note(text) {
+      log.steps.push(`   note: ${text}`);
+    },
+  };
+}
+
+async function noHorizontalScroll(page, context) {
+  const { scroll, client } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth,
+  }));
+  expect(scroll, `${context}: page scrolls sideways`).toBeLessThanOrEqual(client);
+}
+
+// Theme changes cross-fade colors; measure once every transition has settled.
+async function checkContrast(page, context) {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(animation => animation instanceof CSSTransition).map(animation => animation.finished.catch(() => null))));
+  await strictContrast(page, context);
+}
+
+const nav = (page, name) => page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name, exact: true });
+const header = (page, name) => page.getByRole('banner').getByRole('button', { name });
+
+test.afterAll(async () => {
+  await mkdir('test-results', { recursive: true });
+  const previous = await import('node:fs/promises').then(fs => fs.readFile('test-results/persona-audit.json', 'utf8')).catch(() => '{}');
+  await writeFile('test-results/persona-audit.json', JSON.stringify({ ...JSON.parse(previous), ...AUDIT }, null, 2));
+});
+
+test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const today = todayISO();
+  const record = commitStrategy(
+    freshState({ medication: 'Alprazolam', dose: 1, startDate: addDays(today, -40), doseSchedule: ['morning', 'bedtime'] }),
+    { shape: 'percent', percent: 10, intervalDays: 14, distribution: 'step', targetDose: 0, anchor: { date: addDays(today, -40), dose: 1 } },
+    addDays(today, -40));
+  await page.addInitScript(state => {
+    localStorage.setItem('compass.mode.v2', 'guest');
+    localStorage.setItem('compass.guest.v2', JSON.stringify(state));
+  }, record);
+  await page.goto('/');
+  const elena = auditor(page, 'Elena');
+  const root = page.locator('html');
+
+  // She opens the app at 3 AM. The header toggle cycles Dark → Light → Nightstand.
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await elena.tap(header(page, 'Switch to light mode'), 'Header theme toggle (Dark → Light: a bright flash at 3 AM)');
+  await elena.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Light → Nightstand)');
+  await expect(root).toHaveAttribute('data-theme', 'nightstand');
+  elena.mark('nightstand');
+  await noHorizontalScroll(page, 'Elena Today');
+  await checkContrast(page, 'Elena Today in Nightstand');
+
+  await elena.tap(page.getByRole('group', { name: 'How are you feeling today?' }).getByRole('button', { name: 'Rough' }), 'Feeling: Rough');
+  await expect(page.getByRole('group', { name: 'How are you feeling today?' }).getByRole('button', { name: 'Rough' }))
+    .toHaveAttribute('aria-pressed', 'true');
+  const checkIn = page.locator('details.daily-check-in');
+  await elena.tap(checkIn.locator('summary').first(), 'Open the collapsed daily check-in');
+  await elena.tap(checkIn.getByRole('group', { name: 'Context (optional)' }).getByRole('button', { name: 'Poor Sleep' }), 'Context: Poor Sleep');
+  await expect(checkIn.getByRole('group', { name: 'Context (optional)' }).getByRole('button', { name: 'Poor Sleep' }))
+    .toHaveAttribute('aria-pressed', 'true');
+  elena.mark('rough + poor sleep logged');
+
+  await elena.tap(page.getByRole('button', { name: 'Having a hard day?' }), 'Having a hard day?');
+  await expect(page.getByRole('heading', { name: 'A hard day.' })).toBeVisible();
+  await noHorizontalScroll(page, 'Elena Hard Day');
+  await checkContrast(page, 'Elena Hard Day in Nightstand');
+  const restSection = page.getByRole('region', { name: 'Rest Point' });
+  const openForm = restSection.getByRole('button', { name: /Rest Point/i }).first();
+  await elena.tap(openForm, 'Open the Rest Point form');
+  await elena.tap(page.getByRole('button', { name: 'Log Rest Point' }), 'Log Rest Point (14-day default)');
+  await expect(page.getByText(/Rest Point/).first()).toBeVisible();
+  elena.mark('rest point logged');
+
+  await elena.tap(nav(page, 'Library'), 'Library tab');
+  await noHorizontalScroll(page, 'Elena Library');
+  await checkContrast(page, 'Elena Library in Nightstand');
+  await elena.tap(page.getByRole('button', { name: /02 Body & Symptoms/ }), 'Filter: 02 Body & Symptoms');
+  const card = page.locator('.library-entry').filter({ has: page.getByRole('button', { name: /The Dysregulated Nervous System/ }) });
+  await elena.tap(card.getByRole('button', { name: /The Dysregulated Nervous System/ }), 'Expand "The Dysregulated Nervous System"');
+  await elena.tap(card.getByRole('button', { name: /^Open / }), 'Open guide');
+  const panic = page.getByRole('region', { name: 'Panic & air hunger' });
+  await elena.tap(panic.getByRole('button', { name: 'Exercise →' }), 'Panic & air hunger: Exercise →');
+  const dialog = page.getByRole('dialog', { name: 'Panic & air hunger' });
+  await expect(dialog).toBeVisible();
+  const box = await dialog.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
+  await checkContrast(page, 'Elena exercise dialog in Nightstand');
+  elena.mark('exercise open');
+});
+
+test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber worksheet', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const arthur = auditor(page, 'Arthur');
+  const root = page.locator('html');
+
+  await arthur.tap(header(page, 'Switch to light mode'), 'Header theme toggle (Dark → Light)');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await checkContrast(page, 'Arthur Home in Light');
+  await arthur.tap(header(page, 'Sign in'), 'Sign in');
+  await arthur.tap(page.getByRole('dialog').getByRole('button', { name: 'Continue as guest' }), 'Continue as guest');
+  arthur.mark('guest');
+  // Guest entry lands on the record setup. Arthur only wants to explore numbers, so he looks for the calculator.
+  const calculatorTab = nav(page, 'Calculator');
+  if (await calculatorTab.isVisible().catch(() => false)) {
+    await arthur.tap(calculatorTab, 'Calculator tab');
+  } else {
+    arthur.note('Continue as guest opened record setup, not the app; Arthur must go Home and choose the calculator.');
+    await arthur.tap(header(page, 'Compass home'), 'Home (logo), backing out of setup');
+    await arthur.tap(page.getByRole('button', { name: 'Open taper calculator' }), 'Open taper calculator');
+  }
+  await expect(page.getByRole('button', { name: 'Lorazepam (Ativan)' })).toBeVisible();
+  await noHorizontalScroll(page, 'Arthur Calculator');
+  await checkContrast(page, 'Arthur Calculator in Light');
+  await arthur.tap(page.getByRole('button', { name: 'Lorazepam (Ativan)' }), 'Medication chip: Lorazepam (Ativan)');
+  await arthur.fill(page.getByRole('spinbutton', { name: 'Starting daily dose' }), '2', 'Starting daily dose');
+  await expect(page.getByRole('region', { name: 'Lorazepam reference' })).toContainText('≈ 10–20 mg');
+  await arthur.tap(page.getByRole('button', { name: 'Steady' }), 'What-if: Steady');
+  await arthur.tap(page.getByRole('button', { name: 'Gentler' }), 'What-if: Gentler');
+  await expect(page.getByRole('status').filter({ hasText: /^Gentler: 5%/ })).toBeVisible();
+  arthur.mark('gentler explained');
+
+  await arthur.tap(nav(page, 'Library'), 'Library tab');
+  await checkContrast(page, 'Arthur Library in Light');
+  const foundations = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true });
+  await arthur.tap(foundations.getByRole('button', { name: /NICE NG215/ }), 'NICE NG215 guide door');
+  await expect(page.getByRole('heading', { name: 'Medicines, dependence & withdrawal' })).toBeVisible();
+  await expect(page.getByText('SOURCE & ATTRIBUTION', { exact: true })).toBeVisible();
+  await checkContrast(page, 'Arthur NICE guide in Light');
+  arthur.mark('NICE NG215');
+
+  await arthur.tap(page.getByRole('button', { name: 'Open Prescriber Worksheet' }), 'Open Prescriber Worksheet (from the NICE guide)');
+  const preview = page.getByRole('button', { name: /Preview & Customize Prescriber Worksheet/ });
+  if (await preview.isVisible().catch(() => false)) await arthur.tap(preview, 'Preview & Customize Prescriber Worksheet');
+  await expect(page.getByRole('heading', { name: 'Prescriber Discussion & Taper Plan Worksheet' })).toBeVisible();
+  await noHorizontalScroll(page, 'Arthur worksheet');
+  await checkContrast(page, 'Arthur worksheet preview in Light');
+  arthur.mark('worksheet preview');
+});
+
+test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar, backup', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const marcus = auditor(page, 'Marcus');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await marcus.tap(page.getByRole('button', { name: 'Start a taper record' }), 'Start a taper record');
+  await marcus.select(page.getByRole('combobox', { name: 'Medication', exact: true }), 'Clonazepam', 'Medication dropdown: Clonazepam');
+  await marcus.fill(page.getByRole('spinbutton').first(), '0.5', 'Current daily dose');
+  await marcus.tap(page.getByRole('button', { name: 'Continue to my record' }), 'Continue to my record');
+  await marcus.tap(nav(page, 'Calculator'), 'Calculator tab');
+  await noHorizontalScroll(page, 'Marcus Calculator');
+  await checkContrast(page, 'Marcus Calculator in Dark');
+  await expect(page.getByRole('spinbutton', { name: 'Starting daily dose' })).toHaveValue('0.5');
+  await expect(page.getByRole('slider', { name: 'Percent reduction' })).toHaveValue('10');
+  const draftOptions = page.getByText('Draft options', { exact: true });
+  if (await draftOptions.isVisible().catch(() => false)) await marcus.tap(draftOptions, 'Open Draft options');
+  await marcus.tap(page.getByText('Formulation and dose slots', { exact: true }), 'Open Formulation and dose slots');
+  await marcus.tap(page.getByRole('radio', { name: 'Oral liquid', exact: true }), 'Formulation: Oral liquid');
+  await marcus.tap(page.getByRole('button', { name: '0.1 mg/mL' }), 'Concentration preset: 0.1 mg/mL');
+  await expect(page.getByRole('radio', { name: '5 mL', exact: true })).toBeChecked();
+  await marcus.tap(page.getByRole('checkbox', { name: 'Measurements verified with my pharmacist or prescriber' }), 'Confirm pharmacist-verified measurement');
+  // Percent steps never reach 0 mg alone. The calculator asks for a minimum measurable step before tracking.
+  await marcus.tap(page.getByRole('button', { name: 'Review for tracking' }), 'Review for tracking (blocked: needs a minimum measurable step)');
+  await expect(page.getByRole('alert')).toContainText('minimum measurable step');
+  marcus.note('Blocked once: "Enter a lower nonzero target or a pharmacist-verified minimum measurable step." The field sits inside Draft options, above the formulation he just set.');
+  await marcus.fill(page.getByRole('spinbutton', { name: 'Minimum measurable step' }), '0.01', 'Minimum measurable step');
+  const syringe = page.locator('.syringe:visible').first();
+  if (await syringe.isVisible().catch(() => false)) {
+    expect(await syringe.locator('.syringe__major, .syringe__minor').count()).toBeGreaterThan(10);
+    await expect(page.getByRole('img', { name: /plunger at [\d.]+ mL/ }).first()).toBeVisible();
+    marcus.note(`Calculator shows a syringe: ${await page.getByRole('img', { name: /plunger at/ }).first().getAttribute('aria-label')}`);
+  } else {
+    marcus.note('No syringe drawing in the Calculator draft; it only appears on Today after the route is tracked.');
+  }
+  marcus.mark('liquid set');
+  await marcus.tap(page.getByRole('button', { name: 'Review for tracking' }), 'Review for tracking');
+  await marcus.tap(page.getByRole('button', { name: 'track this route', exact: true }), 'track this route');
+  await marcus.tap(nav(page, 'Today'), 'Today tab (to see the syringe)');
+  const plunger = page.getByRole('img', { name: /plunger at [\d.]+ mL/ }).first();
+  await expect(plunger).toBeVisible();
+  expect(await page.locator('.syringe:visible').first().locator('.syringe__major, .syringe__minor').count()).toBeGreaterThan(10);
+  marcus.note(`Today readout: ${await plunger.getAttribute('aria-label')}`);
+  marcus.mark('syringe readout');
+
+  await marcus.tap(nav(page, 'Path'), 'Path tab');
+  await checkContrast(page, 'Marcus Path in Dark');
+  const steps = page.getByRole('region', { name: 'Upcoming steps' });
+  await marcus.tap(steps.getByRole('button', { name: /^Edit step 3 / }), 'Edit step 3');
+  await marcus.fill(steps.getByRole('spinbutton', { name: 'Hold at this dose (days)' }), '28', 'Hold at this dose (days)');
+  await marcus.tap(steps.getByRole('button', { name: 'Save step' }), 'Save step');
+  await expect(steps.getByRole('status')).toHaveText('Step 3 saved. The rest of the route kept its doses.');
+  marcus.mark('step 3 hold edited');
+
+  await marcus.tap(page.getByRole('button', { name: 'Calendar', exact: true }), 'Timeline | Calendar: Calendar');
+  await expect(page.locator('.calendar-cell').first()).toBeVisible();
+  await checkContrast(page, 'Marcus Calendar in Dark');
+  marcus.mark('calendar');
+
+  await marcus.tap(page.getByRole('banner').getByRole('button', { name: /Settings/ }), 'Settings');
+  const exporting = page.waitForEvent('download');
+  await marcus.tap(page.getByRole('button', { name: 'Export Local Backup (.json)' }), 'Export Local Backup (.json)');
+  const download = await exporting;
+  expect(download.suggestedFilename()).toMatch(/\.json$/);
+  await expect(page.getByText('Your logs stay on this device—export a backup anytime')).toBeVisible();
+  await checkContrast(page, 'Marcus Settings in Dark');
+  marcus.mark('backup exported');
+});
