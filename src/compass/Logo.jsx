@@ -22,15 +22,19 @@ export default function Logo({ size = 56, animate = false, className = '' }) {
   );
 }
 
-const NEEDLE_ANGLES = { today: -8, path: 0, plan: 8, library: 16 };
+const NEEDLE_ANGLES = { today: 0, path: 24, plan: -24, library: 42 };
+const NEEDLE_LABELS = { today: 'Today', path: 'Path', plan: 'Calculator', library: 'Library' };
 
-export function CompassMark({ direction }) {
+export function CompassMark({ direction, resting = false }) {
+  const label = `Compass — ${resting ? 'Resting steadily' : NEEDLE_LABELS[direction]}`;
   return <svg className="compass-mark" width="22" height="22" viewBox="0 0 24 24"
-    fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+    fill="none" stroke="currentColor" strokeWidth="1.25" role="img" aria-label={label}>
+    <title>{label}</title>
     <circle cx="12" cy="12" r="9.5" />
-    <g className="compass-mark__needle" style={{ '--needle-angle': `${NEEDLE_ANGLES[direction]}deg` }}>
+    <g className="compass-mark__needle" style={{ '--needle-angle': `${resting ? 90 : NEEDLE_ANGLES[direction]}deg` }}>
       <path d="m12 5.5 2.6 6.5-2.6 6.5-2.6-6.5Z" strokeLinejoin="round" />
       <path d="M9.4 12h5.2" />
     </g>
+    <circle className="compass-mark__pin" cx="12" cy="12" r="1.5" opacity={resting ? 1 : 0} />
   </svg>;
 }

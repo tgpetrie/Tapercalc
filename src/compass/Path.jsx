@@ -1,4 +1,8 @@
 import React, { useId, useMemo, useState } from 'react';
+import ElevationLine from './ElevationLine.jsx';
+import { WindowGlyph } from './JournalMarks.jsx';
+import { settledRestDays } from './elevationGeometry.js';
+import { WINDOW_LABEL } from './dailyCheckIn.js';
 import { HORIZON_LABEL } from './route.js';
 import {
   activeHold, addDays, prettyDate, fmtDose, recordedReductionDates,
@@ -14,7 +18,7 @@ import {
  * you at the seam. Doses appear only where they change. No chart chrome.
  */
 
-function captionFor(state, g, day) {
+function captionFor(state, g, day, settled) {
   const iso = addDays(state.startDate, day - 1);
   if (day <= g.todayDay) {
     // the past, retold
@@ -32,7 +36,8 @@ function captionFor(state, g, day) {
     const note = state.journal[iso]?.note;
     return {
       date: `${prettyDate(iso)} · Day ${day}`,
-      text: [sentence, weather, note && `“${note}”`].filter(Boolean).join(' '),
+      text: [sentence, state.dailyLogs?.[iso]?.window === true && `${WINDOW_LABEL}.`,
+        settled.has(iso) && 'Settled Rest Point.', weather, note && `“${note}”`].filter(Boolean).join(' '),
     };
   }
   // the future, honestly provisional
@@ -80,8 +85,27 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
   const recorded = state.events.filter(event => event.date <= today);
   const routeRecord = { ...state, events: recorded };
   const cuts = new Set(recordedReductionDates(routeRecord));
+  const settled = settledRestDays(recorded, today);
+  const windows = Object.keys(state.dailyLogs || {}).filter(date =>
+    date >= state.startDate && date <= today && state.dailyLogs[date].window === true);
   const doseChanges = recorded.filter((event, index) =>
     event.kind === 'hold' || (index === 0 ? showBaseline : event.dose !== recorded[index - 1].dose));
+  const annotations = doseChanges.map(event => {
+    const x = g.doseToX(event.dose);
+    const y = g.dayToY(g.isoToDay(event.date));
+    const markerY = event.kind === 'hold' && event.date === today ? y + 20 : y;
+    return { event, x, y, markerY, side: x > W / 2 ? 'left' : 'right' };
+  });
+  // Keep recent labels clear on dense stretches. Every date stays in the day reader.
+  const visibleLabels = new Set();
+  const nearestLabel = { left: Infinity, right: Infinity };
+  for (const annotation of [...annotations].sort((a, b) => b.markerY - a.markerY)) {
+    const { markerY, side } = annotation;
+    if (side === 'right' && Math.abs(markerY - nowY) < 13) continue;
+    if (nearestLabel[side] - markerY < 13) continue;
+    nearestLabel[side] = markerY;
+    visibleLabels.add(annotation.event);
+  }
   const loggedDays = [...new Set([
     ...Object.keys(state.journal).filter(date => state.journal[date].marked),
     ...Object.keys(state.dailyLogs || {}),
@@ -98,7 +122,7 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
     const day = y <= nowY
       ? Math.round((y - TOP_PAD) / PPD_PAST) + 1
       : g.todayDay + Math.round((y - nowY) / PPD_FUTURE);
-    if (day >= 1) setCaption(captionFor(state, g, openEnded ? Math.min(day, g.todayDay) : day));
+    if (day >= 1) setCaption(captionFor(state, g, openEnded ? Math.min(day, g.todayDay) : day, settled));
   };
 
   return (
@@ -109,6 +133,7 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
         {openEnded ? 'Open-Ended Rest Point.' : g.future.paused
           ? 'Paused — the road ahead waits.' : arrival && `${HORIZON_LABEL} · ${arrival}.`}
       </p>
+      <ElevationLine state={state} today={today} future={g.future} openEnded={openEnded} />
       <button className="margin-link path__calendar-link" type="button" onClick={onOpenCalendar}>Check-in calendar</button>
 
       <label className="path__pick">
@@ -118,7 +143,7 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
           onChange={event => {
             const day = Number(event.target.value);
             setPick(day);
-            setCaption(captionFor(state, g, day));
+            setCaption(captionFor(state, g, day, settled));
           }} />
         <small className="num">Day {selectedDay}{selectedDay === g.todayDay ? ' · today' : selectedDay > g.todayDay ? ' · ahead, in pencil' : ''}</small>
       </label>
@@ -154,19 +179,16 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
               cy={g.dayToY(day)} r="3" />;
           })}
 
-          {doseChanges.map((event, index) => {
-            const y = g.dayToY(g.isoToDay(event.date));
-            const x = g.doseToX(event.dose);
+          {annotations.map(({ event, x, y, markerY, side }, index) => {
             const label = event.kind === 'hold' ? event.isOpenEnded
               ? 'Open-Ended Rest Point' : `Rest Point · ${event.lengthDays} days`
               : fmtDose(event.dose);
-            const left = x > W / 2;
-            const todayHold = event.kind === 'hold' && event.date === today;
+            const left = side === 'left';
             return <g key={index}>
-              {event.kind === 'hold' ? <PauseMark x={x} y={todayHold ? y + 20 : y} />
+              {event.kind === 'hold' ? <PauseMark x={x} y={markerY} />
                 : cuts.has(event.date) && <CutMark x={x} y={y} />}
-              <text x={left ? x - 12 : x + 14} y={(todayHold ? y + 20 : y) + 4}
-                textAnchor={left ? 'end' : 'start'}>{label}</text>
+              {visibleLabels.has(event) && <text x={left ? x - 12 : x + 14} y={markerY + 4}
+                textAnchor={left ? 'end' : 'start'}>{label}</text>}
             </g>;
           })}
 
@@ -178,6 +200,28 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
               <CutMark x={x} y={y} future />
               {index === 0 && <text x={x + 14} y={y + 4}>{fmtDose(step.dose)}</text>}
             </g>;
+          })}
+
+          {windows.map(date => {
+            const day = g.isoToDay(date);
+            const x = g.doseToX(doseOnDay(routeRecord, day));
+            const side = x > W / 2 && date !== today ? 1 : -1;
+            const offset = 14 + (day % 4) * 7;
+            return <g key={date} className="path__window" transform={`translate(${x + side * offset - 7} ${g.dayToY(day) - 6})`}>
+              <title>{`${prettyDate(date)} · ${WINDOW_LABEL}`}</title>
+              <WindowGlyph size={14} />
+            </g>;
+          })}
+          {[...settled].filter(date => date >= state.startDate).map(date => {
+            const day = g.isoToDay(date);
+            const x = g.doseToX(doseOnDay(routeRecord, day));
+            const side = x > W / 2 && date !== today ? 1 : -1;
+            const y = g.dayToY(day);
+            const markerX = x + side * (windows.includes(date) ? 46 : 12);
+            return <path key={date} className="path__settled" vectorEffect="non-scaling-stroke"
+              d={`M${Math.max(7, markerX) - 2} ${y - 3}v6m4 -6v6`}>
+              <title>{`${prettyDate(date)} · Settled Rest Point`}</title>
+            </path>;
           })}
 
           <circle className="path__today-ring" cx={nowX} cy={nowY} r="8" />

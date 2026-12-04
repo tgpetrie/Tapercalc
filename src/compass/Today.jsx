@@ -1,5 +1,6 @@
 import WeatherIcon from './WeatherIcon.jsx';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { InkMark } from './JournalMarks.jsx';
 import { DailyMeasurement } from './Measurement.jsx';
 import { FINAL_STEP_REVIEW } from './route.js';
 import { RestPointEntry } from './Safety.jsx';
@@ -49,23 +50,27 @@ function composeSentence(state) {
 /** The daymark: press and hold. Release early, and nothing happens. */
 function Daymark({ marked, onMark }) {
   const [holding, setHolding] = useState(false);
-  const [sealed, setSealed] = useState(false); // marked just now, this visit
+  const [sealed, setSealed] = useState(false);
   const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  const begin = (e) => {
-    if (marked) return;
-    e.preventDefault();
+  const seal = () => {
+    clearTimeout(timer.current);
+    timer.current = null;
+    setHolding(false);
+    setSealed(true);
+    onMark();
+  };
+  const begin = (event) => {
+    if (marked || timer.current !== null || (event.button != null && event.button !== 0)) return;
+    event.preventDefault();
     setHolding(true);
-    timer.current = setTimeout(() => {
-      navigator.vibrate?.(30);
-      setSealed(true);
-      onMark();
-      setHolding(false);
-    }, DIALS.DAYMARK_HOLD_MS);
+    timer.current = setTimeout(seal, DIALS.DAYMARK_HOLD_MS);
   };
 
   const cancel = () => {
     clearTimeout(timer.current);
+    timer.current = null;
     setHolding(false);
   };
 
@@ -73,33 +78,27 @@ function Daymark({ marked, onMark }) {
     <div className="daymark-entry">
       <button
         className={`daymark ${holding ? 'is-holding' : ''} ${marked ? 'is-marked' : ''}`}
-        style={{ '--hold-ms': `${DIALS.DAYMARK_HOLD_MS}ms` }}
         onPointerDown={begin}
         onPointerUp={cancel}
         onPointerLeave={cancel}
         onPointerCancel={cancel}
         onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !marked && !e.repeat) begin(e); }}
         onKeyUp={cancel}
+        onBlur={cancel}
         aria-label={marked ? 'Day marked' : 'Press and hold to mark the day'}
       >
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <circle className="daymark__paper" cx="32" cy="32" r="29" />
           <circle className="daymark__ring" cx="32" cy="32" r="30" />
-          <circle className="daymark__fill" cx="32" cy="32" r="28" />
         </svg>
-        {sealed && (
-          <span className="daymark__ripplewrap" aria-hidden="true">
-            <span className="daymark__ripple" />
-            <span className="daymark__ripple" />
-          </span>
-        )}
+        {marked && <InkMark animate={sealed} size={40} />}
       </button>
       {!marked && <div className="daymark__hint">hold to mark the day</div>}
       {!marked && (
         <button
           type="button"
           className="margin-link daymark__alt"
-          onClick={() => { setSealed(true); onMark(); }}
+          onClick={seal}
         >
           or mark today with one tap
         </button>
@@ -111,6 +110,7 @@ function Daymark({ marked, onMark }) {
 function DoseLog({ state, actions, today }) {
   const [date, setDate] = useState(today);
   const [editing, setEditing] = useState(null);
+  const [confirmed, setConfirmed] = useState(null);
   const rows = (state.doseLog || []).filter(entry => entry.date === date)
     .sort((a, b) => a.time.localeCompare(b.time));
 
@@ -121,8 +121,10 @@ function DoseLog({ state, actions, today }) {
     const planned = fields.get('planned');
     const actual = fields.get('actual') ?? '';
     if (!medication || (planned === '' && actual === '')) return;
+    const id = editing.id || crypto.randomUUID();
+    setConfirmed(previous => date === today && actual !== '' ? { id, revision: (previous?.revision || 0) + 1 } : null);
     actions.saveDoseEntry({
-      id: editing.id || crypto.randomUUID(), date, medication, time: fields.get('time'),
+      id, date, medication, time: fields.get('time'),
       planned: planned === '' ? null : Number(planned),
       actual: actual === '' ? null : Number(actual),
     });
@@ -149,6 +151,8 @@ function DoseLog({ state, actions, today }) {
                 {entry.planned != null && ` · Planned ${fmtDose(entry.planned)}`}
                 {entry.actual != null && ` · Taken ${fmtDose(entry.actual)}`} · Edit
               </button>
+              {date === today && entry.actual != null && <InkMark key={confirmed?.id === entry.id ? confirmed.revision : 'saved'}
+                animate={confirmed?.id === entry.id} />}
             </li>
           ))}
         </ul>
@@ -233,7 +237,7 @@ export default function Today({ state, actions, today = todayISO() }) {
             baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
         </>}
 
-        <Daymark marked={marked} onMark={actions.markToday} />
+        <Daymark key={`daymark-${iso}`} marked={marked} onMark={actions.markToday} />
         <DoseLog state={state} actions={actions} today={iso} />
         <DailyCheckIn key={iso} state={state} date={iso} actions={actions} />
         <RestPointEntry state={state} onSave={actions.addRestPoint} />

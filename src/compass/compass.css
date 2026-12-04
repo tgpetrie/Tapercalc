@@ -208,44 +208,19 @@ body {
   transition: transform 0.25s ease, filter 0.25s ease;
 }
 
-/* the seal presses into the paper while held */
-.daymark.is-holding {
-  transform: scale(0.96);
-}
+.daymark.is-holding .daymark__ring,
+.daymark.is-marked .daymark__ring { stroke: var(--ink); }
 
-.daymark svg { display: block; width: 100%; height: 100%; }
-
+.daymark > svg:first-child { display: block; width: 100%; height: 100%; }
 .daymark__paper { fill: var(--paper-raised); }
-
 .daymark__ring {
   fill: none;
   stroke: var(--ink-faint);
-  stroke-width: 2;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transition: stroke var(--dur-fast) var(--ease-calm);
 }
-
-.daymark__fill {
-  fill: var(--ink);
-  transform-origin: center;
-  transform: scale(0);
-  opacity: 0.92;
-}
-
-.daymark.is-holding .daymark__fill {
-  transition: transform var(--hold-ms, 900ms) cubic-bezier(0.3, 0, 0.4, 1);
-  transform: scale(1);
-}
-
-.daymark.is-marked .daymark__fill {
-  transition: transform 0.3s ease;
-  transform: scale(1);
-}
-
-.daymark.is-marked .daymark__ring { stroke: var(--ink); }
-
-.daymark:not(.is-holding):not(.is-marked) .daymark__fill {
-  transition: transform 0.35s cubic-bezier(0.3, 0, 0.2, 1);
-  transform: scale(0);
-}
+.daymark > .ink-mark { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); }
 
 .daymark__hint {
   margin-top: 0.7rem;
@@ -308,105 +283,6 @@ body {
   margin: 0 auto;
   max-width: 22rem;
   white-space: pre-wrap;
-}
-
-/* the daily micro-reward: ink ripples outward once, then stillness */
-.daymark__ripplewrap {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.daymark__ripple {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  opacity: 0;
-  animation: ripple 1.5s cubic-bezier(0.2, 0.6, 0.3, 1) both;
-}
-
-.daymark__ripple:nth-child(2) { animation-delay: 0.3s; }
-
-@keyframes ripple {
-  0%   { transform: scale(1);   opacity: 0.45; }
-  100% { transform: scale(2.3); opacity: 0; }
-}
-
-/* ── Celebration: your own line, drawn back to you ─────────────────────── */
-
-.celebration {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--paper);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 1.5rem;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  animation: cel-fade 0.9s ease both;
-}
-
-@keyframes cel-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-.celebration svg {
-  height: 44vh;
-  max-width: min(70vw, 24rem);
-}
-
-.celebration__dot {
-  opacity: 0;
-  animation: cel-appear 1s ease 2.4s both;
-}
-
-@keyframes cel-appear {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-.celebration__phrase {
-  font-family: var(--serif);
-  font-size: 1.45rem;
-  line-height: 1.5;
-  text-align: center;
-  max-width: 26rem;
-  margin-top: 2rem;
-  opacity: 0;
-  animation: settle 1.4s ease 2.7s both;
-}
-
-.celebration__facts {
-  margin-top: 1.3rem;
-  font-size: 0.85rem;
-  line-height: 2.1;
-  color: var(--ink-faint);
-  text-align: center;
-  opacity: 0;
-  animation: settle 1.4s ease 3.5s both;
-}
-
-.celebration__hint {
-  position: absolute;
-  bottom: 2.2rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  color: var(--ink-faint);
-  opacity: 0;
-  animation: settle 1.2s ease 4.6s both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .celebration svg path { transition: none !important; stroke-dashoffset: 0 !important; }
-  .celebration__dot, .celebration__phrase,
-  .celebration__facts, .celebration__hint { animation-delay: 0.2s; }
-  .daymark__ripple { animation: none; }
 }
 
 /* Weather — four words, one tap */
@@ -2056,6 +1932,46 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 .calendar-empty p { margin: 4px 0 0; }
 .calendar-empty__horizon { stroke: var(--timeline-sand); }
 .calendar-empty__path { stroke: var(--ink-soft); }
+
+/* Quiet cartography */
+.elevation { max-width: 440px; margin: 16px auto 20px; }
+.elevation svg { display: block; width: 100%; height: auto; }
+.elevation figcaption { font: 400 0.9375rem/1.55 var(--serif); color: var(--ink-soft); }
+.elevation__band { fill: var(--color-hold-bg); }
+[data-theme='night'] .elevation__band { fill: var(--measurement-fill); }
+.elevation__ink, .elevation__future, .elevation__camp, .path__settled {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.elevation__ink { stroke: var(--ink); stroke-width: 1.5px; animation: path-draw var(--dur-slow) var(--ease-calm); }
+.elevation__future { stroke: var(--timeline-sand); stroke-width: 1.25px; stroke-dasharray: 3 5; }
+.elevation__camp, .path__settled { stroke: var(--color-hold); stroke-width: 1.25px; }
+.elevation__today { fill: var(--ink); }
+
+.ink-mark { display: inline-block; flex: none; color: var(--ink); vertical-align: middle; }
+.ink-mark path, .window-glyph path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ink-mark path { stroke-width: 1.5px; }
+.ink-mark--new path { animation: path-draw 280ms var(--ease-calm); }
+.window-glyph { color: #5E7A61; flex: none; }
+[data-theme='night'] .window-glyph { color: var(--accent); }
+.window-glyph path { stroke-width: 1.25px; }
+.daily-check-in > summary .ink-mark { margin-inline-start: 8px; }
+.check-in-window { padding-bottom: 12px; }
+.check-in-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.compass-mark__pin { fill: var(--color-hold); stroke: none; transition: opacity var(--dur-fast) var(--ease-calm); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

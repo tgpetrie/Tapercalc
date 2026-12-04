@@ -134,9 +134,6 @@ function seedState() {
     reminderHour: 20,
     theme: 'paper',
     routeHistory: [], // roads not taken, kept quietly
-    // milestones already honored along the way; walked-200 is close —
-    // the demo's next mark will bring it
-    celebrated: ['walked-30', 'walked-100', 'descent-75'],
     sample: true,
   };
 }
@@ -433,95 +430,6 @@ export function weatherSentence(state, aroundISO) {
   if (foggy > 0) return 'A little fog, mostly steady.';
   if (clear >= 4) return 'A clear stretch.';
   return 'Mostly steady.';
-}
-
-// ── Milestones — continuity honored, never adherence graded ────────────────
-// A milestone can only ever be reached, never lost. Three kinds:
-//   walked-N     : N days marked in your own hand
-//   descent-F    : dose crossed below F% of where you began
-//   anniversary-Y: Y full years on the path
-// Ordered by significance; when several arrive at once, the greatest speaks.
-
-const WALKED_MARKS = [30, 100, 200, 300, 500, 730, 1000, 1500];
-const DESCENT_MARKS = [75, 50, 25, 10];   // % of starting dose crossed below
-const ANNIVERSARY_MARKS = [1, 2, 3, 4, 5];
-
-export const MILESTONE_ORDER = [
-  ...WALKED_MARKS.map(n => `walked-${n}`),
-  ...DESCENT_MARKS.map(f => `descent-${f}`),
-  ...ANNIVERSARY_MARKS.map(y => `anniversary-${y}`),
-];
-
-export function earnedMilestones(state, onISO = todayISO()) {
-  const earned = [];
-  const walked = daysWalked(state);
-  for (const n of WALKED_MARKS) if (walked >= n) earned.push(`walked-${n}`);
-  const startDose = state.events[0]?.dose ?? 0;
-  const dose = currentDose(state, onISO);
-  if (startDose > 0) {
-    for (const f of DESCENT_MARKS) {
-      if (dose / startDose <= f / 100) earned.push(`descent-${f}`);
-    }
-  }
-  const years = Math.floor((daysBetween(state.startDate, onISO) + 1) / 365);
-  for (const y of ANNIVERSARY_MARKS) if (years >= y) earned.push(`anniversary-${y}`);
-  return earned;
-}
-
-/**
- * After a mark: which milestones arrived today?
- * Returns the updated state and the single most significant new arrival.
- */
-export function claimMilestones(state, onISO = todayISO()) {
-  const celebrated = state.celebrated || [];
-  const earned = earnedMilestones(state, onISO);
-  const newly = earned.filter(id => !celebrated.includes(id));
-  if (newly.length === 0) return { state, milestone: null };
-  newly.sort((a, b) => MILESTONE_ORDER.indexOf(a) - MILESTONE_ORDER.indexOf(b));
-  return {
-    state: { ...state, celebrated: [...celebrated, ...newly] },
-    milestone: newly[newly.length - 1],
-  };
-}
-
-/** The sentence a milestone speaks — one line, in the app's own voice. */
-export function milestonePhrase(id, state) {
-  const phrases = {
-    'walked-30': 'Thirty days, marked in your own hand.',
-    'walked-100': 'One hundred days of ink.',
-    'walked-200': 'Two hundred days, marked in your own hand.',
-    'walked-300': 'Three hundred days of ink.',
-    'walked-500': 'Five hundred days, in your own hand.',
-    'walked-730': 'Two years of days, witnessed.',
-    'walked-1000': 'One thousand days of ink.',
-    'walked-1500': 'Fifteen hundred days, in your own hand.',
-    'descent-75': 'A quarter of the descent, behind you.',
-    'descent-50': 'Below half of where you began.',
-    'descent-25': 'Three quarters of the way down.',
-    'descent-10': 'Within sight of the valley floor.',
-    'anniversary-1': 'One full year on the path.',
-    'anniversary-2': 'Two years on the path.',
-    'anniversary-3': 'Three years on the path.',
-    'anniversary-4': 'Four years on the path.',
-    'anniversary-5': 'Five years on the path.',
-  };
-  return phrases[id] || `Day ${dayNumber(state)}.`;
-}
-
-/**
- * The quiet facts beneath the phrase — composed from this user's own
- * record, so no two people ever see the same celebration.
- */
-export function personalFacts(state) {
-  const facts = [];
-  const startDose = state.events[0]?.dose ?? 0;
-  const delta = Math.round((startDose - currentDose(state)) * 100) / 100;
-  if (delta > 0) facts.push(`${delta} mg lighter than the day you set out`);
-  const storms = Object.values(state.journal).filter(j => j.weather === 'stormy').length;
-  if (storms > 0) facts.push(`${storms} stormy days, outlasted`);
-  const holds = state.events.filter(e => e.kind === 'hold').length;
-  if (holds > 0) facts.push(`${holds} rest ${holds === 1 ? 'point' : 'points'}, honored`);
-  return facts.slice(0, 3);
 }
 
 // ── Actions ─────────────────────────────────────────────────────────────────

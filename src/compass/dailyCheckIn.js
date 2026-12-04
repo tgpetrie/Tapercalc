@@ -23,6 +23,8 @@ export const STARTER_ACTIVITIES = [
   ['grounding', 'Breathing / grounding'], ['therapy', 'Therapy / CBT'],
 ].map(([id, label]) => ({ id, label, type: 'activity', isCustom: false }));
 
+export const WINDOW_LABEL = 'Window (steadier day)';
+
 export const INTENSITIES = ['mild', 'moderate', 'severe'];
 
 export function checkInCatalogs(state) {
@@ -40,12 +42,16 @@ export function checkInFor(state, date) {
 }
 
 export function checkInCount(log) {
-  return log.symptomIds.length + log.prnMedEntries.length + log.activityIds.length + Number(Boolean(log.note));
+  return log.symptomIds.length + log.prnMedEntries.length + log.activityIds.length + Number(Boolean(log.note)) + Number(log.window === true);
 }
 
 export function updateCheckIn(state, date, change, updatedAt) {
   const logs = state.dailyLogs || {};
   return { ...state, dailyLogs: { ...logs, [date]: { ...change(checkInFor(state, date)), date, updatedAt } } };
+}
+
+export function toggleCheckInWindow(state, date, updatedAt) {
+  return updateCheckIn(state, date, log => ({ ...log, window: log.window !== true }), updatedAt);
 }
 
 export function saveCheckInTag(state, { kind, id, label, colorHex, type }) {

@@ -69,7 +69,8 @@ function cleanBackup(backup) {
     dailySupportCatalog: row => catalogTag(row) && ['prn_med', 'activity'].includes(row.type),
     dailyLogs: row => row.id === row.date && date(row.date) &&
       parsed(row.symptomIdsJson, tagList) && parsed(row.activityIdsJson, tagList) && parsed(row.prnMedEntriesJson, prnList) &&
-      (!row.intensity || INTENSITIES.includes(row.intensity)) && typeof row.note === 'string' && text(row.updatedAt),
+      (!row.intensity || INTENSITIES.includes(row.intensity)) &&
+      (row.window === undefined || typeof row.window === 'boolean') && typeof row.note === 'string' && text(row.updatedAt),
   };
   for (const name of TABLES) {
     const identifiers = new Set();
@@ -97,9 +98,10 @@ function cleanBackup(backup) {
   return backup;
 }
 
-function unpackLog({ date, symptomIdsJson, prnMedEntriesJson, activityIdsJson, intensity, note, updatedAt }) {
+function unpackLog({ date, symptomIdsJson, prnMedEntriesJson, activityIdsJson, intensity, note, updatedAt, window }) {
   return { date, symptomIds: JSON.parse(symptomIdsJson), prnMedEntries: JSON.parse(prnMedEntriesJson),
-    activityIds: JSON.parse(activityIdsJson), intensity: intensity || '', note, updatedAt };
+    activityIds: JSON.parse(activityIdsJson), intensity: intensity || '', note, updatedAt,
+    ...(window === undefined ? {} : { window }) };
 }
 const orderedCatalog = rows => rows.length ? rows.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
   .map(({ planId, order, ...tag }) => tag) : undefined;
@@ -191,6 +193,7 @@ export function createRepository(db = createCompassDb()) {
             id: log.date, planId, date: log.date, symptomIdsJson: encoded(log.symptomIds, []),
             prnMedEntriesJson: encoded(log.prnMedEntries, []), activityIdsJson: encoded(log.activityIds, []),
             intensity: log.intensity || null, note: log.note, updatedAt: log.updatedAt,
+            ...(log.window === undefined ? {} : { window: log.window }),
           }))),
         ]);
       });

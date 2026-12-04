@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   loadGuestState, getGuestMode, setGuestMode, eraseGuest,
   freshState, sampleState, markDay, setWeather, setNote, commitStrategy,
-  claimMilestones, setMedication, setDoseSchedule, editOrigin,
+  activeHold, setMedication, setDoseSchedule, editOrigin,
   adjustDoseToday, addRestPoint, pauseRoute, resumeRoute, restoreRoute,
   addClinicQuestion, setConcurrentMedications,
   saveDoseEntry, removeDoseEntry,
@@ -11,8 +11,7 @@ import {
 import Today from './Today.jsx';
 import CalendarView from './CalendarView.jsx';
 import { taperClassFor } from './drugClasses.js';
-import { changeCheckInTag, saveCheckInTag, toggleCheckInTag, updateCheckIn } from './dailyCheckIn.js';
-import Celebration from './Celebration.jsx';
+import { changeCheckInTag, saveCheckInTag, toggleCheckInTag, toggleCheckInWindow, updateCheckIn } from './dailyCheckIn.js';
 import Path from './Path.jsx';
 import MapTable from './MapTable.jsx';
 import Calculator from './Calculator.jsx';
@@ -65,7 +64,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
   const [reviewDraft, setReviewDraft] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [librarySection, setLibrarySection] = useState(null);
-  const [celebrating, setCelebrating] = useState(null);
+  const resting = tab === 'today' && !settingsOpen && !hardDayOpen && Boolean(activeHold(state, today));
   const showCalculator = tab === 'plan' && planView === 'calculator' && !settingsOpen && !hardDayOpen;
 
   useEffect(() => {
@@ -102,15 +101,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
   }, [tab]);
 
   const actions = {
-    markToday: () => {
-      // computed outside the updater: claiming has a side effect (the moment)
-      const { state: next, milestone } = claimMilestones(markDay(state));
-      setState(next);
-      if (milestone) {
-        // let the daymark's ink settle before the moment begins
-        setTimeout(() => setCelebrating(milestone), 900);
-      }
-    },
+    markToday: () => setState(s => markDay(s, today)),
     setWeather: (w) => setState(s => setWeather(s, w)),
     setNote: (n) => setState(s => setNote(s, n)),
     commitStrategy: (strat) => {
@@ -131,6 +122,10 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
     toggleCheckInTag: (date, kind, id) => {
       const now = new Date().toISOString();
       setState(s => toggleCheckInTag(s, date, kind, id, now));
+    },
+    toggleCheckInWindow: date => {
+      const now = new Date().toISOString();
+      setState(s => toggleCheckInWindow(s, date, now));
     },
     updateCheckIn: (date, change) => {
       const now = new Date().toISOString();
@@ -199,8 +194,9 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
   return (
     <div className="compass">
       <header className="appbar">
-        <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home">
-          <CompassMark direction={tab === 'calendar' ? 'path' : tab} />
+        <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home"
+          aria-description={resting ? 'Resting steadily' : undefined}>
+          <CompassMark direction={tab === 'calendar' ? 'path' : tab} resting={resting} />
           <span>Compass</span>
         </button>
         {!settingsOpen && !hardDayOpen && (
@@ -241,14 +237,6 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
           onOpenEquivalents={() => openLibrarySection('equivalents')}
           onOpenSupport={() => openLibrarySection('taper-support')} />
       </div>
-
-      {celebrating && (
-        <Celebration
-          state={state}
-          milestone={celebrating}
-          onDone={() => setCelebrating(null)}
-        />
-      )}
 
     </div>
   );

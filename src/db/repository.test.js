@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Dexie from 'dexie';
 import { addRestPoint, freshState } from '../compass/model.js';
-import { CORE_SYMPTOMS, STARTER_ACTIVITIES, saveCheckInTag, toggleCheckInTag, updateCheckIn } from '../compass/dailyCheckIn.js';
+import { CORE_SYMPTOMS, STARTER_ACTIVITIES, saveCheckInTag, toggleCheckInTag, toggleCheckInWindow, updateCheckIn } from '../compass/dailyCheckIn.js';
 import { createCompassDb, LEGACY_TABLES } from './compassDb.js';
 import { createRepository } from './repository.js';
 
@@ -101,4 +101,29 @@ test('check-in catalogs and history round trip into independent imported profile
   }
   assert.equal(backup.dailyLogs.length, 2);
   await assert.rejects(repo.importBackup('invalid owner', { ...backup, symptomCatalog: [] }), /missing catalog entries/);
+});
+
+test('Window toggles persist in IndexedDB and survive JSON backup import', async t => {
+  const db = createCompassDb('compass-window-test');
+  t.after(() => db.delete());
+  const repo = createRepository(db);
+  const date = '2026-12-03';
+  const timestamp = '2026-12-03T17:00:00Z';
+  const state = freshState({ medication: 'Example', dose: 10, startDate: date });
+  await repo.save('owner', 'plan', toggleCheckInWindow(state, date, timestamp));
+  const saved = await repo.load('owner', 'plan');
+  assert.equal(saved.dailyLogs[date].window, true);
+  assert.equal((await db.dailyLogs.get(['plan', date])).window, true);
+
+  const backup = JSON.parse(JSON.stringify(await repo.exportBackup('owner')));
+  assert.equal(backup.dailyLogs[0].window, true);
+  const [importedId] = await repo.importBackup('another owner', backup);
+  const imported = await repo.load('another owner', importedId);
+  assert.equal(imported.dailyLogs[date].window, true);
+  await repo.save('another owner', importedId, toggleCheckInWindow(imported, date, timestamp));
+  assert.equal((await repo.load('another owner', importedId)).dailyLogs[date].window, false);
+
+  delete backup.dailyLogs[0].window;
+  const [oldId] = await repo.importBackup('older backup', backup);
+  assert.equal((await repo.load('older backup', oldId)).dailyLogs[date].window, undefined);
 });

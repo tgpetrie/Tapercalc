@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { checkInCatalogs, checkInCount, checkInFor, INTENSITIES, SYMPTOM_SWATCHES, urgentCheckInSymptoms } from './dailyCheckIn.js';
+import React, { useRef, useState } from 'react';
+import { checkInCatalogs, checkInCount, checkInFor, INTENSITIES, SYMPTOM_SWATCHES, urgentCheckInSymptoms, WINDOW_LABEL } from './dailyCheckIn.js';
+import { InkMark, WindowGlyph } from './JournalMarks.jsx';
 import { CheckInUrgentBanner } from './Safety.jsx';
 import { todayISO } from './model.js';
 
@@ -82,14 +83,23 @@ function TagSection({ kind, label, catalog, logs, selected, date, actions, child
 export default function DailyCheckIn({ state, date, actions, calendar = false }) {
   const log = checkInFor(state, date);
   const { symptomCatalog, dailySupportCatalog, dailyLogs } = checkInCatalogs(state);
+  const firstSave = useRef(log.updatedAt);
+  const justSaved = Boolean(log.updatedAt && log.updatedAt !== firstSave.current);
   const count = checkInCount(log) + Number(Boolean(log.intensity));
   const urgent = urgentCheckInSymptoms(state, log).length > 0;
   return <details className="daily-check-in">
     <summary>{calendar && dailyLogs[date] ? 'Edit daily check-in' : 'Daily Check-In (Optional)'}
       {count > 0 && <span className="check-in-count num" aria-label={`${count} logged items`}>{count}</span>}
+      {log.updatedAt && <InkMark key={log.updatedAt} animate={justSaved} />}
     </summary>
     <div className="editorial-disclosure__inner">
       <div className="check-in-body">
+        <div className="check-in-window">
+          <button className="check-in-chip" type="button" aria-pressed={log.window === true}
+            onClick={() => actions.toggleCheckInWindow(date)}>
+            <WindowGlyph />{WINDOW_LABEL}
+          </button>
+        </div>
         <TagSection kind="symptom" label="Noticeable Symptoms" catalog={symptomCatalog} logs={dailyLogs}
           selected={log.symptomIds} date={date} actions={actions}>
           {urgent && <CheckInUrgentBanner historical={date !== todayISO()} />}
@@ -125,7 +135,9 @@ export default function DailyCheckIn({ state, date, actions, calendar = false })
         </TagSection>
         {!dailyLogs[date] && <button className="margin-link" type="button"
           onClick={() => actions.updateCheckIn(date, previous => previous)}>Log a check-in without symptoms</button>}
-        {dailyLogs[date] && count === 0 && <p className="check-in-muted" role="status">Check-in saved.</p>}
+        <p className={count === 0 && dailyLogs[date] ? 'check-in-muted' : 'check-in-announcement'} role="status">
+          {(justSaved || (dailyLogs[date] && count === 0)) && 'Check-in saved.'}
+        </p>
       </div>
     </div>
   </details>;

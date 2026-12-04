@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import DailyCheckIn, { SymptomDot } from './DailyCheckIn.jsx';
 import PatternStats from './PatternStats.jsx';
-import { checkInCatalogs, checkInFor, checkInLabels } from './dailyCheckIn.js';
+import { checkInCatalogs, checkInFor, checkInLabels, WINDOW_LABEL } from './dailyCheckIn.js';
 import { activeHold, currentDose, fmtDose, recordedReductionDates, toISO } from './model.js';
 import { isLiquid } from './measurement.js';
 
@@ -46,6 +46,7 @@ function DayDrawer({ state, date, actions, cut, onClose }) {
       <div><dt>Noticeable symptoms</dt><dd>{symptoms.map(tag => tag.label).join(' · ') || 'None logged'}{log.intensity && ` · ${log.intensity}`}</dd></div>
       <div><dt>As-needed / supplemental meds</dt><dd>{medications.map(med => med.doseNote ? `${med.label} (${med.doseNote})` : med.label).join(' · ') || 'None logged'}</dd></div>
       <div><dt>Activities &amp; supports</dt><dd>{activities.map(tag => tag.label).join(' · ') || 'None logged'}</dd></div>
+      {log.window === true && <div><dt>Daily observation</dt><dd>{WINDOW_LABEL}</dd></div>}
       {log.note && <div><dt>Daily note</dt><dd>{log.note}</dd></div>}
     </dl>
     <DailyCheckIn key={date} state={state} date={date} actions={actions} calendar />
