@@ -47,8 +47,10 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(needle).toHaveCSS('--needle-angle', '90deg');
   await expect(needle).toHaveCSS('transition-duration', '0s');
 
-  await page.getByRole('button', { name: 'or mark today with one tap' }).click();
-  await expect(page.locator('.daymark .ink-mark--new path')).toHaveCSS('animation-name', 'none');
+  await page.getByRole('button', { name: 'Log dose taken' }).click();
+  await page.getByRole('spinbutton', { name: 'Actual dose (mg)' }).fill('1.5');
+  await page.getByRole('button', { name: 'Save dose entry' }).click();
+  await expect(page.locator('.dose-log .ink-mark--new path')).toHaveCSS('animation-name', 'none');
 
   const checkIn = page.locator('.daily-check-in');
   await checkIn.locator('summary').first().click();

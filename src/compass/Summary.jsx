@@ -1,3 +1,4 @@
+import { FEELING_LABELS, formatClockTime } from './journalDisplay.js';
 import React, { useState } from 'react';
 import { DISCUSSION_DRAFT, activeHold, addDays, dayNumber, daysBetween, fmtDose, currentDose, prettyDate,
   projectFuture, scheduleRows, exportSchedule, todayISO } from './model.js';
@@ -182,7 +183,8 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
             <tbody>{schedule.map((row, index) => (
               <tr key={row.id || index}>
                 <td>{row.date ? fullDate(row.date) : row.relative}</td>
-                <td>{row.medication}{(row.kind || row.time) && ` · ${row.kind || row.time}`}</td>
+                <td>{row.medication}{row.kind && ` · ${row.kind}`}{row.time &&
+                  <> · <time dateTime={row.time}>{formatClockTime(row.time, state.timeFormat)}</time></>}</td>
                 <td>{row.planned == null ? '—' : fmtDose(row.planned)}</td>
                 <td>{row.measurement?.rounded == null ? '—' : fmtDose(row.measurement.rounded)}
                   {row.measurement?.ml != null && ` · ${row.measurement.ml} mL`}
@@ -199,7 +201,7 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
       <h3>How the days felt</h3>
       <ul className="summary__weather">
         {Object.entries(weather).map(([w, n]) => (
-          <li key={w}><WeatherIcon kind={w} size={26} /><span>{n} {n === 1 ? 'day' : 'days'} {w}</span></li>
+          <li key={w}><WeatherIcon kind={w} size={26} /><span>{FEELING_LABELS[w]} · {n} {n === 1 ? 'day' : 'days'}</span></li>
         ))}
       </ul>
 

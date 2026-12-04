@@ -1,5 +1,6 @@
 import WeatherIcon from './WeatherIcon.jsx';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { FEELING_LABELS, formatClockTime, localClockTime } from './journalDisplay.js';
 import { InkMark } from './JournalMarks.jsx';
 import { DailyMeasurement } from './Measurement.jsx';
 import { FINAL_STEP_REVIEW } from './route.js';
@@ -10,12 +11,6 @@ import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
   nextChange, weekdayName, prettyDate, gapLength, stormyRun, daysBetween, projectFuture,
 } from './model.js';
-
-/**
- * Today — ground level. One purpose: receive the day's mark.
- * The screen is a sentence, not a layout. After the mark, the day's
- * weather and note wait quietly below — a field journal, never a form.
- */
 
 function composeSentence(state) {
   const dose = currentDose(state);
@@ -47,150 +42,214 @@ function composeSentence(state) {
   return { doseLine, phaseLine };
 }
 
-/** The daymark: press and hold. Release early, and nothing happens. */
-function Daymark({ marked, onMark }) {
-  const [holding, setHolding] = useState(false);
-  const [sealed, setSealed] = useState(false);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const seal = () => {
-    clearTimeout(timer.current);
-    timer.current = null;
-    setHolding(false);
-    setSealed(true);
-    onMark();
-  };
-  const begin = (event) => {
-    if (marked || timer.current !== null || (event.button != null && event.button !== 0)) return;
-    event.preventDefault();
-    setHolding(true);
-    timer.current = setTimeout(seal, DIALS.DAYMARK_HOLD_MS);
-  };
-
-  const cancel = () => {
-    clearTimeout(timer.current);
-    timer.current = null;
-    setHolding(false);
-  };
-
-  return (
-    <div className="daymark-entry">
-      <button
-        className={`daymark ${holding ? 'is-holding' : ''} ${marked ? 'is-marked' : ''}`}
-        onPointerDown={begin}
-        onPointerUp={cancel}
-        onPointerLeave={cancel}
-        onPointerCancel={cancel}
-        onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !marked && !e.repeat) begin(e); }}
-        onKeyUp={cancel}
-        onBlur={cancel}
-        aria-label={marked ? 'Day marked' : 'Press and hold to mark the day'}
-      >
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <circle className="daymark__paper" cx="32" cy="32" r="29" />
-          <circle className="daymark__ring" cx="32" cy="32" r="30" />
-        </svg>
-        {marked && <InkMark animate={sealed} size={40} />}
-      </button>
-      {!marked && <div className="daymark__hint">hold to mark the day</div>}
-      {!marked && (
-        <button
-          type="button"
-          className="margin-link daymark__alt"
-          onClick={seal}
-        >
-          or mark today with one tap
-        </button>
-      )}
-    </div>
-  );
-}
-
-function DoseLog({ state, actions, today }) {
+function DoseLog({ state, recordedDoses, actions, today }) {
   const [date, setDate] = useState(today);
   const [editing, setEditing] = useState(null);
   const [confirmed, setConfirmed] = useState(null);
-  const rows = (state.doseLog || []).filter(entry => entry.date === date)
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const rows = recordedDoses.filter(entry => entry.date === date)
     .sort((a, b) => a.time.localeCompare(b.time));
 
-  function save(event) {
+  function edit(entry) {
+    setError('');
+    setEditing(entry);
+  }
+
+  async function save(event) {
     event.preventDefault();
+    if (saving) return;
     const fields = new FormData(event.currentTarget);
     const medication = fields.get('medication').trim();
     const planned = fields.get('planned');
     const actual = fields.get('actual') ?? '';
-    if (!medication || (planned === '' && actual === '')) return;
-    const id = editing.id || crypto.randomUUID();
-    setConfirmed(previous => date === today && actual !== '' ? { id, revision: (previous?.revision || 0) + 1 } : null);
-    actions.saveDoseEntry({
-      id, date, medication, time: fields.get('time'),
-      planned: planned === '' ? null : Number(planned),
+    if (!medication || (planned === '' && actual === '')) {
+      setError(!medication ? 'Enter a medication name.' : 'Enter the dose taken or a planned dose.');
+      return;
+    }
+    const dose = {
+      id: editing.id, date, medication, time: fields.get('time'),
       actual: actual === '' ? null : Number(actual),
-    });
-    setEditing(null);
+      planned: planned === '' ? null : Number(planned),
+      recordedAt: editing.recordedAt || new Date().toISOString(),
+    };
+    setSaving(true);
+    setError('');
+    try {
+      await actions.saveDoseEntry(dose);
+      setConfirmed(previous => ({ id: dose.id, revision: (previous?.revision || 0) + 1 }));
+      setEditing(null);
+    } catch {
+      setError('The entry could not be saved. Try saving again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
-  return (
-    <details className="day-section setup__details">
-      <summary>Dose log</summary>
-      <p>Record each dose separately, with a planned amount, an amount taken, or both. Add a separate entry for each medication during a crossover.</p>
-      <label className="welcome__field">
-        <span>Log date</span>
-        <input type="date" value={date} required onChange={event => {
-          if (event.target.value) setDate(event.target.value);
-          setEditing(null);
-        }} />
-      </label>
-      {rows.length > 0 && (
-        <ul>
-          {rows.map(entry => (
-            <li key={entry.id}>
-              <button className="margin-link" type="button" onClick={() => setEditing(entry)}>
-                {entry.medication}{entry.time && ` at ${entry.time}`}
-                {entry.planned != null && ` · Planned ${fmtDose(entry.planned)}`}
-                {entry.actual != null && ` · Taken ${fmtDose(entry.actual)}`} · Edit
-              </button>
-              {date === today && entry.actual != null && <InkMark key={confirmed?.id === entry.id ? confirmed.revision : 'saved'}
-                animate={confirmed?.id === entry.id} />}
-            </li>
-          ))}
-        </ul>
-      )}
-      {editing ? (
-        <form key={editing.id || 'new'} className="welcome__form dose-entry-form" onSubmit={save}>
-          <label className="welcome__field"><span>Medication</span>
-            <input name="medication" type="text" defaultValue={editing.medication} required />
-          </label>
-          <label className="welcome__field"><span>Time (optional)</span>
-            <input name="time" type="time" defaultValue={editing.time || ''} />
-          </label>
-          <label className="welcome__field"><span>Planned dose (mg)</span>
-            <input name="planned" type="number" min="0" step="0.001" defaultValue={editing.planned ?? ''} />
-          </label>
-          {date <= today && <label className="welcome__field"><span>Actual dose (mg)</span>
-            <input name="actual" type="number" min="0" step="0.001" defaultValue={editing.actual ?? ''} />
-          </label>}
-          <div className="calculator-header__actions">
-            <button type="submit" className="door door--primary">Save dose entry</button>
-            <button type="button" className="door" onClick={() => setEditing(null)}>Cancel</button>
-            {editing.id && <button type="button" className="margin-link" onClick={() => {
-              actions.removeDoseEntry(editing.id);
-              setEditing(null);
-            }}>Remove entry</button>}
+  return <section className="day-section dose-log" aria-labelledby="dose-log-title">
+    <h2 id="dose-log-title">Dose log</h2>
+    <label className="welcome__field dose-log__date">
+      <span>Log date</span>
+      <input type="date" value={date} required disabled={saving} onChange={event => {
+        if (!event.target.value) return;
+        setDate(event.target.value);
+        edit(null);
+      }} />
+    </label>
+
+    {rows.length > 0 && <ul className="dose-log__entries">
+      {rows.map(entry => {
+        const time = formatClockTime(entry.time, state.timeFormat);
+        const saved = confirmed?.id === entry.id;
+        return <li key={entry.id} className="dose-log__entry">
+          <div role={saved ? 'status' : undefined} className="dose-log__label">
+            {(entry.actual != null || saved) && <InkMark key={saved ? confirmed.revision : 'saved'} animate={saved} />}
+            <strong>{entry.actual == null ? 'Planned dose logged' : 'Dose logged'}{time && <> at <time dateTime={entry.time}>{time}</time></>}</strong>
           </div>
-        </form>
-      ) : (
-        <button type="button" className="door" onClick={() => setEditing({ medication: state.medication })}>Add dose entry</button>
-      )}
-    </details>
-  );
+          <p className="num">{entry.medication}
+            {entry.actual != null && ` · Taken ${fmtDose(entry.actual)}`}
+            {entry.planned != null && ` · Planned ${fmtDose(entry.planned)}`}
+          </p>
+          <button className="margin-link" type="button" disabled={saving} onClick={() => edit(entry)}
+            aria-label={`Edit dose entry for ${entry.medication}${time ? ` at ${time}` : ''}`}>Edit</button>
+        </li>;
+      })}
+    </ul>}
+
+    {editing ? <form key={editing.id} className="welcome__form dose-entry-form" onSubmit={save}>
+      <fieldset disabled={saving}>
+        <label className="welcome__field"><span>Medication</span>
+          <input name="medication" type="text" defaultValue={editing.medication} required />
+        </label>
+        <label className="welcome__field"><span>Dose time</span>
+          <input name="time" type="time" defaultValue={editing.time || ''} required={editing.isNew}
+            onClick={event => {
+              try { event.currentTarget.showPicker?.(); } catch { /* The native control still supports typing. */ }
+            }} />
+        </label>
+        {date <= today && <label className="welcome__field"><span>Actual dose (mg)</span>
+          <input name="actual" type="number" inputMode="decimal" min="0" step="0.001" defaultValue={editing.actual ?? ''} autoFocus />
+        </label>}
+        <label className="welcome__field"><span>Planned dose (mg)</span>
+          <input name="planned" type="number" inputMode="decimal" min="0" step="0.001" defaultValue={editing.planned ?? ''} />
+        </label>
+        {error && <p className="caution" role="alert">{error}</p>}
+        <div className="settings__actions">
+          <button type="submit" className="door door--primary">{saving ? 'Saving…' : 'Save dose entry'}</button>
+          <button type="button" className="door" onClick={() => edit(null)}>Cancel</button>
+          {!editing.isNew && <button type="button" className="margin-link" onClick={() => {
+            actions.removeDoseEntry(editing.id);
+            edit(null);
+          }}>Remove entry</button>}
+        </div>
+      </fieldset>
+    </form> : <button type="button" className="door door--primary" onClick={() => edit({
+      id: crypto.randomUUID(), medication: state.medication, time: localClockTime(), isNew: true,
+    })}>{date <= today ? 'Log dose taken' : 'Add planned dose'}</button>}
+  </section>;
 }
 
-export default function Today({ state, actions, today = todayISO() }) {
+function FeelingCheckIn({ feeling, onSave }) {
+  const [feedback, setFeedback] = useState('');
+  const [pending, setPending] = useState(null);
+
+  async function save(value) {
+    setFeedback('');
+    setPending(value);
+    try {
+      await onSave(value);
+      setFeedback('Saved');
+    } catch {
+      setFeedback('Could not save. Try again.');
+    } finally {
+      setPending(null);
+    }
+  }
+
+  const selected = pending ?? feeling;
+  return <section className="day-section feeling-check-in" aria-labelledby="feeling-title">
+    <h2 id="feeling-title">How are you feeling today?</h2>
+    <p className="today-section-hint">Tap to log how your body and nervous system feel.</p>
+    <div className="weather-row" role="group" aria-labelledby="feeling-title">
+      {Object.entries(FEELING_LABELS).map(([value, label]) => (
+        <button key={value} type="button" className={`weather-word ${selected === value ? 'is-chosen' : ''}`}
+          aria-pressed={selected === value} aria-disabled={Boolean(pending)} onClick={() => { if (!pending) save(value); }}>
+          <WeatherIcon kind={value} size={27} /><span>{label}</span>
+        </button>
+      ))}
+    </div>
+    <p className="today-save-status" role="status">{feedback}</p>
+  </section>;
+}
+
+function TodayNote({ note, onSave }) {
+  const [draft, setDraft] = useState(null);
+  const [original, setOriginal] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const dirty = draft !== null && draft.trim() !== original;
+
+  useEffect(() => {
+    if (feedback !== 'Note saved ✓') return undefined;
+    const timeout = setTimeout(() => setFeedback(''), 4000);
+    return () => clearTimeout(timeout);
+  }, [feedback]);
+
+  async function save(event) {
+    event.preventDefault();
+    if (!dirty || saving) return;
+    setFeedback('');
+    setSaving(true);
+    try {
+      await onSave(draft.trim());
+      setDraft(null);
+      setFeedback('Note saved ✓');
+    } catch {
+      setFeedback('Could not save your note. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <section className="day-section" aria-labelledby="today-note-title">
+    <h2 id="today-note-title">Today’s note</h2>
+    {draft !== null ? <form className="note-panel" onSubmit={save}>
+      <textarea aria-labelledby="today-note-title" className="note-field" autoFocus rows={3}
+        disabled={saving} value={draft} onChange={event => setDraft(event.target.value)} />
+      <div className="settings__actions">
+        <button className={`door${dirty ? ' door--primary' : ''}`} type="submit" disabled={!dirty || saving}>
+          {saving ? 'Saving…' : 'Save note'}
+        </button>
+        <button className="door" type="button" disabled={saving} onClick={() => {
+          setDraft(null);
+          setFeedback('');
+        }}>Cancel</button>
+      </div>
+    </form> : <>
+      {note && <p className="note-display">{note}</p>}
+      <button className="margin-link" type="button" onClick={() => {
+        setOriginal(note || '');
+        setDraft(note || '');
+        setFeedback('');
+      }}>{note ? 'Edit note' : 'Add a note'}</button>
+    </>}
+    <p className="today-save-status" role="status">{feedback}</p>
+  </section>;
+}
+
+export default function Today({ state, recordedState = state, actions, today = todayISO() }) {
   const iso = today;
-  const entry = state.journal[iso] || {};
-  const marked = !!entry.marked;
+  const entry = recordedState?.journal[iso] || {};
+  const recordedDoses = recordedState?.doseLog || [];
+  const doseCount = recordedDoses.filter(dose => dose.date === iso && dose.actual != null).length;
+  const checkedIn = Boolean(recordedState?.dailyLogs?.[iso]);
+  const feeling = FEELING_LABELS[entry.weather];
+  const recorded = [
+    doseCount > 0 && (doseCount === 1 ? 'Dose taken' : `${doseCount} doses taken`),
+    feeling && `How you felt: ${feeling}`,
+    checkedIn && 'Daily check-in',
+    entry.note && 'Note',
+  ].filter(Boolean);
   const { doseLine, phaseLine } = composeSentence(state);
   const future = projectFuture(state, iso);
   const planned = state.routePlanned && !state.pausedSince && !future.issue && state.planAnchor?.date <= iso;
@@ -198,37 +257,20 @@ export default function Today({ state, actions, today = todayISO() }) {
   const measurementDose = activeHold(state, iso)?.dose ?? (planned ? todayStep?.dose ?? future.plannedDose : currentDose(state));
   const day = dayNumber(state, iso);
   const gap = gapLength(state);
-  const evening = new Date().getHours() >= 18;
   const roughStretch = stormyRun(state) >= DIALS.STORMY_RUN_LENGTH;
-  const [noteOpen, setNoteOpen] = useState(false);
-  const [weatherOpen, setWeatherOpen] = useState(false);
-
-  // the day's record waits below the mark — visible once the day is
-  // sealed, or when the person reaches for it early
-  const showWeather = marked || weatherOpen || !!entry.weather;
-  const showNote = marked || noteOpen || !!entry.note;
 
   return (
     <main className="page today-page">
       <div className="today">
         <h1>Today</h1>
-        {gap >= DIALS.GAP_SENTENCE_AFTER_DAYS && !marked && (
+        {gap >= DIALS.GAP_SENTENCE_AFTER_DAYS && !doseCount && (
           <div className="welcome-back">Welcome back. Picking up from today.</div>
         )}
 
         <div className="today__sentence voice">
           <div className="voice--day num">Day {day}</div>
-          {marked ? (
-            <div className="marked-sentence">
-              <p className="marked-primary">Marked.</p>
-              <p className="marked-secondary">{evening ? 'Rest well.' : 'See you tomorrow.'}</p>
-            </div>
-          ) : (
-            <>
-              {state.strategy.formulation?.type !== 'liquid' && state.strategy.formulation?.type !== 'compounded' && <p className="num">{doseLine}</p>}
-              <p className="quiet num">{phaseLine}</p>
-            </>
-          )}
+          {state.strategy.formulation?.type !== 'liquid' && state.strategy.formulation?.type !== 'compounded' && <p className="num">{doseLine}</p>}
+          <p className="quiet num">{phaseLine}</p>
         </div>
         {todayStep?.finalReview && <p className="caution">{FINAL_STEP_REVIEW}</p>}
         {state.baselineRecorded !== false && (state.strategy.formulation?.type || state.strategy.slots) && <>
@@ -237,68 +279,11 @@ export default function Today({ state, actions, today = todayISO() }) {
             baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
         </>}
 
-        <Daymark key={`daymark-${iso}`} marked={marked} onMark={actions.markToday} />
-        <DoseLog state={state} actions={actions} today={iso} />
-        <DailyCheckIn key={iso} state={state} date={iso} actions={actions} />
+        <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso} />
+        <FeelingCheckIn key={`feeling-${iso}`} feeling={entry.weather} onSave={actions.setWeather} />
+        <DailyCheckIn key={`check-in-${iso}`} state={state} date={iso} actions={actions} />
         <RestPointEntry state={state} onSave={actions.addRestPoint} />
-
-        {showWeather && (
-          <div className="day-section">
-            <div className="day-section__label">Today’s weather</div>
-            <div className="weather-row">
-              {DIALS.WEATHER_WORDS.map((w) => (
-                <button
-                  key={w}
-                  className={`weather-word ${entry.weather === w ? 'is-chosen' : ''}`}
-                  onClick={() => actions.setWeather(entry.weather === w ? null : w)}
-                >
-                  <WeatherIcon kind={w} size={36} />
-                  <span>{w}</span>
-                </button>
-              ))}
-            </div>
-            {!entry.weather && (
-              <div className="day-section__hint">A simple way to mark how the day felt.</div>
-            )}
-          </div>
-        )}
-
-        {showNote && (
-          <div className="day-section">
-            <div className="day-section__label">Today’s note</div>
-            {noteOpen ? (
-              <div className="note-panel">
-                <textarea
-                  className="note-field"
-                  autoFocus
-                  rows={3}
-                  placeholder="a few lines, if you want them — this stays with today"
-                  defaultValue={entry.note || ''}
-                  onBlur={(e) => { actions.setNote(e.target.value); setNoteOpen(false); }}
-                />
-                <div className="note-panel__hint">saved when you tap away · kept with Day {day}</div>
-              </div>
-            ) : entry.note ? (
-              <>
-                <div className="note-display">{entry.note}</div>
-                <div className="day-section__tools">
-                  <button className="margin-link" onClick={() => setNoteOpen(true)}>edit note</button>
-                </div>
-              </>
-            ) : (
-              <div className="day-section__tools">
-                <button className="margin-link" onClick={() => setNoteOpen(true)}>add a note</button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {!showWeather && !showNote && (
-          <div className="margin-row" style={{ marginTop: '1.6rem' }}>
-            <button className="margin-link" onClick={() => setWeatherOpen(true)}>weather</button>
-            <button className="margin-link" onClick={() => setNoteOpen(true)}>note</button>
-          </div>
-        )}
+        <TodayNote key={`note-${iso}`} note={entry.note} onSave={actions.setNote} />
 
         {roughStretch && (
           <div className="rough-stretch">
@@ -315,6 +300,12 @@ export default function Today({ state, actions, today = todayISO() }) {
             Need support? →
           </button>
         </div>
+
+        {recorded.length > 0 && <section className="today-completion" aria-labelledby="today-completion-title">
+          <div className="today-completion__heading"><InkMark size={22} /><h2 id="today-completion-title">Today is logged.</h2></div>
+          <p className="num">{recorded.join(' · ')}</p>
+          <button className="door" type="button" onClick={actions.openPath}>View on Path →</button>
+        </section>}
       </div>
     </main>
   );

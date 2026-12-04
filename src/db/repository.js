@@ -45,10 +45,12 @@ function cleanBackup(backup) {
       const valid = text(row.label) && text(row.drugName) && date(snapshot?.startDate) &&
         medicineList(row.concurrentMedications) && medicineList(snapshot.concurrentMedications) &&
         object(snapshot?.journal) && Object.entries(snapshot.journal).every(([key, value]) => date(key) && object(value)) &&
-        object(snapshot?.strategy) && Array.isArray(snapshot?.events) && snapshot.events.length > 0 &&
+        object(snapshot?.strategy) && (snapshot.timeFormat === undefined || ['12h', '24h'].includes(snapshot.timeFormat)) &&
+        Array.isArray(snapshot?.events) && snapshot.events.length > 0 &&
         snapshot.events.every(event => object(event) && date(event.date) && amount(event.dose)) &&
         (!snapshot.doseLog || Array.isArray(snapshot.doseLog) && snapshot.doseLog.every(entry =>
-          object(entry) && date(entry.date) && text(entry.medication) && typeof entry.time === 'string')) &&
+          object(entry) && date(entry.date) && text(entry.medication) && typeof entry.time === 'string' &&
+          (entry.recordedAt === undefined || typeof entry.recordedAt === 'string' && Number.isFinite(Date.parse(entry.recordedAt))))) &&
         (!snapshot.routeHistory || Array.isArray(snapshot.routeHistory) && snapshot.routeHistory.every(route =>
           object(route) && object(route.strategy) && (!route.anchor || date(route.anchor.date) && amount(route.anchor.dose)))) &&
         [null, 'tablet', 'liquid', 'compounded'].includes(row.formulationType);

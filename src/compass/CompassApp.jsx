@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   loadGuestState, getGuestMode, setGuestMode, eraseGuest,
   freshState, sampleState, markDay, setWeather, setNote, commitStrategy,
@@ -80,7 +80,7 @@ function applyTextSize(size) {
  * The route itself. `identity` is { kind: 'guest' | 'user', userId?, email? };
  * guests persist to this device, accounts to the cloud (debounced).
  */
-function Compass({ state, setState, calculatorDraft, identity, onAccount, onSignOut, onEraseAll, onHome, onSignIn,
+function Compass({ state, recordedState, setState, persistChange, calculatorDraft, identity, onAccount, onSignOut, onEraseAll, onHome, onSignIn,
   storageError, profiles, profileId, onSwitchProfile, onNewProfile }) {
   const [today, setToday] = useState(todayISO);
   const [hardDayOpen, setHardDayOpen] = useState(false);
@@ -128,9 +128,8 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
   }, [tab]);
 
   const actions = {
-    markToday: () => setState(s => markDay(s, today)),
-    setWeather: (w) => setState(s => setWeather(s, w)),
-    setNote: (n) => setState(s => setNote(s, n)),
+    setWeather: feeling => persistChange(s => setWeather(s, feeling, today)),
+    setNote: note => persistChange(s => setNote(s, note, today)),
     commitStrategy: (strat) => {
       setState(s => commitStrategy(s, strat));
       setReviewDraft(null);
@@ -144,7 +143,9 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
     restoreRoute: dose => setState(s => restoreRoute(s, dose)),
     pauseRoute: () => setState(s => pauseRoute(s)),
     resumeRoute: () => setState(s => resumeRoute(s)),
-    saveDoseEntry: entry => setState(s => saveDoseEntry(s, entry)),
+    saveDoseEntry: entry => persistChange(s => saveDoseEntry(
+      entry.date === today && entry.actual != null ? markDay(s, today) : s, entry
+    )),
     removeDoseEntry: id => setState(s => removeDoseEntry(s, id)),
     toggleCheckInTag: (date, kind, id) => {
       const now = new Date().toISOString();
@@ -170,7 +171,9 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
     changeCheckInTag: (kind, id, action) => setState(s => changeCheckInTag(s, kind, id, action)),
     setReminderHour: (h) => setState(s => ({ ...s, reminderHour: h })),
     setTheme: (t) => setState(s => ({ ...s, theme: t })),
+    setTimeFormat: format => persistChange(s => ({ ...s, timeFormat: format })).catch(() => {}),
     setTextSize: (t) => setState(s => ({ ...s, textSize: t })),
+    openPath: () => navigate('path'),
     openHardDay: () => setHardDayOpen(true),
     openSupport: () => openLibrarySection('support'),
     addClinicNote: (source, content) => setState(s => ({ ...s, clinicNotes: [...(s.clinicNotes || []),
@@ -201,7 +204,7 @@ function Compass({ state, setState, calculatorDraft, identity, onAccount, onSign
         onAccount={onAccount} onSignOut={onSignOut} onEraseAll={onEraseAll}
         onClose={() => setSettingsOpen(false)} />;
   } else if (tab === 'today') {
-    surface = <Today state={state} actions={actions} today={today} />;
+    surface = <Today state={state} recordedState={recordedState} actions={actions} today={today} />;
   } else if (tab === 'path') {
     surface = <Path state={state} today={today} onOpenSummary={() => openLibrarySection('summary')}
       onOpenCalendar={() => navigate('calendar')}
@@ -279,7 +282,13 @@ function CompassGate() {
   // phase: loading | welcome | recovery | setup | app
   const [phase, setPhase] = useState('loading');
   const [identity, setIdentity] = useState(null);
-  const [state, setState] = useState(null);
+  const [{ state, receipt }, setRecord] = useState({ state: null, receipt: 0 });
+  const [savedRecord, setSavedRecord] = useState(null);
+  const nextReceipt = useRef(0);
+  const pendingWrites = useRef(new Map());
+  const setState = useCallback(update => setRecord(current => ({
+    ...current, state: typeof update === 'function' ? update(current.state) : update,
+  })), []);
   const [profiles, setProfiles] = useState([]);
   const [profileId, setProfileId] = useState(null);
   const [storageError, setStorageError] = useState('');
@@ -366,15 +375,48 @@ function CompassGate() {
   useEffect(() => { window.scrollTo(0, 0); }, [phase, welcomeMode]);
 
   const owner = identity?.kind === 'user' ? identity.userId : LOCAL_OWNER;
+
+  function persistChange(update) {
+    if (identity?.kind === 'sample') {
+      setState(update);
+      return Promise.resolve();
+    }
+    if (!profileId) return Promise.reject(new Error('Compass could not find this profile.'));
+    const id = ++nextReceipt.current;
+    return new Promise((resolve, reject) => {
+      pendingWrites.current.set(id, { owner, profileId, resolve, reject });
+      setRecord(current => ({ state: update(current.state), receipt: id }));
+    });
+  }
+
   useEffect(() => {
     if (!state || !profileId || !identity || identity.kind === 'sample') return undefined;
     let active = true;
-    repository.save(owner, profileId, state)
-      .then(() => repository.list(owner))
-      .then(plans => { if (active) { setProfiles(plans); setStorageError(''); } })
-      .catch(() => { if (active) setStorageError('Compass could not save your latest changes to this device.'); });
+    const settle = error => {
+      for (const [id, request] of pendingWrites.current) {
+        if (id > receipt || request.profileId !== profileId || request.owner !== owner) continue;
+        pendingWrites.current.delete(id);
+        if (error) request.reject(error);
+        else request.resolve();
+      }
+    };
+    repository.save(owner, profileId, state).then(() => {
+      if (active) setSavedRecord({ state, owner, profileId });
+      settle();
+      if (!active) return;
+      setStorageError('');
+      repository.list(owner).then(plans => {
+        if (active) setProfiles(plans);
+      }).catch(() => {
+        if (active) setStorageError('Compass saved your changes but could not refresh the profile list.');
+      });
+    }).catch(error => {
+      settle(error);
+      if (!active) return;
+      setStorageError('Compass could not save your latest changes to this device.');
+    });
     return () => { active = false; };
-  }, [state, profileId, identity, owner]);
+  }, [state, receipt, profileId, identity, owner]);
 
   const finishSetup = (answers, draft) => {
     const fresh = freshState(answers);
@@ -465,12 +507,17 @@ function CompassGate() {
     </div>;
   }
 
+  const recordedState = identity.kind === 'sample' ? state
+    : savedRecord?.profileId === profileId && savedRecord.owner === owner ? savedRecord.state : null;
+
   // A sample route is never saved anywhere; leaving it returns to the welcome page.
   return (
     <Compass
       key={profileId || identity.kind}
       state={state}
+      recordedState={recordedState}
       setState={setState}
+      persistChange={persistChange}
       calculatorDraft={calculatorDraft}
       identity={identity}
       profiles={profiles}

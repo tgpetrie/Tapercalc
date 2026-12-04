@@ -41,7 +41,6 @@
   --accent: #4d6a59;        /* moss — the one quiet color Compass owns */
   --accent-soft: #d8dcc6;
   --storm-wash: #6f7987;
-  --daymark-shadow: rgba(84, 66, 37, 0.22);
   --serif: var(--font-serif);
   --sans: var(--font-sans);
 }
@@ -63,7 +62,6 @@
   --accent: #9fb491;
   --accent-soft: #2f3a29;
   --storm-wash: #4a5568;
-  --daymark-shadow: rgba(0, 0, 0, 0.5);
 }
 
 .num, .figure, .summary__table td, .calculator-table td, input[type='number'], input[type='date'] {
@@ -191,60 +189,6 @@ body {
   to   { opacity: 1; transform: none; }
 }
 
-/* The daymark — press and hold; ink fills; a wax seal, not a checkbox. */
-
-.daymark {
-  position: relative;
-  width: 68px;
-  height: 68px;
-  margin: 0 auto 2.4rem;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: none;
-  transition: transform 0.25s ease, filter 0.25s ease;
-}
-
-.daymark.is-holding .daymark__ring,
-.daymark.is-marked .daymark__ring { stroke: var(--ink); }
-
-.daymark > svg:first-child { display: block; width: 100%; height: 100%; }
-.daymark__paper { fill: var(--paper-raised); }
-.daymark__ring {
-  fill: none;
-  stroke: var(--ink-faint);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-  transition: stroke var(--dur-fast) var(--ease-calm);
-}
-.daymark > .ink-mark { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); }
-
-.daymark__hint {
-  margin-top: 0.7rem;
-  font-size: 0.8125rem;
-  color: var(--ink-soft);
-  letter-spacing: 0.05em;
-}
-
-.marked-sentence {
-  animation: settle 1s ease both;
-}
-
-/* one confirmation, one echo — never two headlines */
-.marked-sentence .marked-primary {
-  color: var(--ink);
-  margin: 0 0 0.4rem;
-}
-
-.marked-sentence .marked-secondary {
-  font-size: 1.02rem;
-  color: var(--ink-soft);
-  margin: 0;
-}
-
 /* ── The day's record: weather and note, a field journal below the mark ── */
 
 .day-section {
@@ -252,15 +196,6 @@ body {
   padding-top: 12px;
   border-top: 1px solid var(--hairline);
   animation: settle var(--dur-slow) var(--ease-calm) both;
-}
-
-.day-section__label {
-  font-family: var(--sans);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-  margin-bottom: 0.65rem;
 }
 
 .day-section__hint {
@@ -339,14 +274,6 @@ body {
 .note-field:focus { border-color: var(--pencil); }
 .note-field::placeholder { color: var(--ink-faint); font-style: italic; }
 
-.note-panel__hint {
-  margin-top: 0.45rem;
-  font-size: 0.78rem;
-  color: var(--ink-faint);
-  text-align: right;
-}
-
-
 .rough-stretch {
   margin-top: 2rem;
   font-size: 0.85rem;
@@ -367,22 +294,6 @@ body {
 }
 
 .path__svg { display: block; width: 100%; height: auto; }
-
-.path-caption {
-  position: sticky;
-  bottom: 16px;
-  margin: 0.6rem auto 0;
-  max-width: 24rem;
-  background: var(--paper-raised);
-  border: 1px solid var(--hairline);
-  border-radius: 8px;
-  padding: 0.8rem 1.1rem;
-  font-family: var(--serif);
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: var(--ink);
-  animation: settle 0.3s ease both;
-}
 
 .path-caption__date {
   font-family: var(--sans);
@@ -1090,7 +1001,7 @@ body {
 }
 
 @media print {
-  .tabbar, .path__actions, .path-caption { display: none !important; }
+  .tabbar, .path__actions, .path-day-record { display: none !important; }
   body { background: white; color: black; }
 }
 
@@ -1194,7 +1105,6 @@ body {
 
 /* ── Accessibility helpers ──────────────────────────────────────────────── */
 
-.daymark__alt { display: block; margin: 0.4rem auto 0; }
 
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--accent);
@@ -1712,7 +1622,7 @@ fieldset.clinical-fields, .rest-point-form fieldset {
 }
 
 .compass { overflow-wrap: anywhere; }
-.compass :is(.welcome__lede, .reading, .welcome__fine--plain, .plan-section__note, .path__pick, .path-caption) {
+.compass :is(.welcome__lede, .reading, .welcome__fine--plain, .plan-section__note, .path__pick, .path-day-record) {
   font: 400 0.9375rem/1.55 var(--sans);
   color: var(--ink-soft);
 }
@@ -1802,9 +1712,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   border-radius: 0 8px 8px 0;
   padding: 12px 16px;
 }
-.today .daymark-entry { text-align: center; }
-.today .daymark { margin: 0 auto 16px; }
-.today .daymark__alt { margin-bottom: 16px; }
 .today .daily-check-in { margin: 32px 0 0; }
 .today .weather-row { justify-content: flex-start; }
 .compass .path__header { margin: 0 0 8px; }
@@ -1954,3 +1861,61 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   }
   *::details-content { transition: none !important; }
 }
+
+
+/* Today’s explicit journal actions */
+.compass .page .today .day-section h2 { margin: 0 0 8px; }
+.today-section-hint { color: var(--ink-soft); margin: 0 0 12px; }
+.dose-log__date { width: min(100%, 14rem); margin-bottom: 12px; }
+.dose-entry-form fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dose-entry-form .caution { margin: 0; }
+.dose-log__entries { list-style: none; padding: 0; margin: 0 0 12px; }
+.dose-log__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 12px;
+  border-top: 1px solid var(--hairline);
+  padding: 10px 0;
+}
+.dose-log__label { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+.dose-log__entry p { grid-column: 1; margin: 2px 0 0; color: var(--ink-soft); }
+.dose-log__entry > .margin-link { grid-column: 2; grid-row: 1 / span 2; }
+.feeling-check-in .weather-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.feeling-check-in .weather-word { width: 100%; min-width: 0; padding: 8px 3px; background: var(--paper-raised); }
+.feeling-check-in .weather-word.is-chosen {
+  border-color: var(--control-focus);
+  background: var(--color-hold-bg);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+[data-theme='night'] .feeling-check-in .weather-word.is-chosen { background: var(--measurement-fill); color: var(--ink); }
+.today-save-status { margin: 6px 0 0; min-height: 1.25em; font-size: 0.8125rem; color: var(--ink-soft); }
+.today .note-panel { max-width: none; margin: 0; }
+.today .note-panel textarea { display: block; width: 100%; margin-bottom: 12px; }
+.today .note-display { max-width: none; margin: 0 0 6px; }
+.today-completion {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--paper-raised);
+}
+.today-completion__heading { display: flex; align-items: center; gap: 6px; }
+.compass .page .today-completion h2 { margin: 0; }
+.today-completion p { color: var(--ink-soft); margin: 6px 0 12px; }
+.path-day-record {
+  margin: 12px 0;
+  padding: 12px 16px;
+  background: var(--paper-raised);
+  border-radius: 8px;
+  color: var(--ink-soft);
+}
+.path-day-record p, .path-day-record ul { margin: 4px 0 0; }
+.path-day-record ul { padding-inline-start: 18px; }

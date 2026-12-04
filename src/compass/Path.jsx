@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useState } from 'react';
+import { FEELING_LABELS, formatClockTime } from './journalDisplay.js';
 import ElevationLine from './ElevationLine.jsx';
 import { WindowGlyph } from './JournalMarks.jsx';
 import { settledRestDays } from './elevationGeometry.js';
@@ -34,10 +35,14 @@ function captionFor(state, g, day, settled) {
     if (!sentence && state.baselineRecorded !== false) sentence = `${fmtDose(doseOnDay(state, day))}, holding the line.`;
     const weather = weatherSentence(state, iso);
     const note = state.journal[iso]?.note;
+    const feeling = FEELING_LABELS[state.journal[iso]?.weather];
+    const entries = (state.doseLog || []).filter(entry => entry.date === iso)
+      .sort((a, b) => a.time.localeCompare(b.time));
     return {
       date: `${prettyDate(iso)} · Day ${day}`,
       text: [sentence, state.dailyLogs?.[iso]?.window === true && `${WINDOW_LABEL}.`,
-        settled.has(iso) && 'Settled Rest Point.', weather, note && `“${note}”`].filter(Boolean).join(' '),
+        settled.has(iso) && 'Settled Rest Point.', feeling ? `Felt ${feeling.toLowerCase()}.` : weather, note && `“${note}”`].filter(Boolean).join(' '),
+      entries,
     };
   }
   // the future, honestly provisional
@@ -79,6 +84,8 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
   const nowY = g.dayToY(g.todayDay);
   const showBaseline = state.baselineRecorded !== false;
   const baselineLabel = showBaseline ? `${fmtDose(currentDose(state, today))} recorded baseline` : 'as-needed record';
+  const todayHasRecord = state.journal[today]?.weather || state.journal[today]?.note || state.dailyLogs?.[today] ||
+    state.doseLog?.some(entry => entry.date === today);
   const maxPick = g.todayDay + (openEnded ? 0 : 120);
   const selectedDay = Math.min(pick, maxPick);
 
@@ -86,6 +93,7 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
   const routeRecord = { ...state, events: recorded };
   const cuts = new Set(recordedReductionDates(routeRecord));
   const settled = settledRestDays(recorded, today);
+  const dayRecord = caption ?? (todayHasRecord ? captionFor(state, g, g.todayDay, settled) : null);
   const windows = Object.keys(state.dailyLogs || {}).filter(date =>
     date >= state.startDate && date <= today && state.dailyLogs[date].window === true);
   const doseChanges = recorded.filter((event, index) =>
@@ -148,6 +156,17 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
         <small className="num">Day {selectedDay}{selectedDay === g.todayDay ? ' · today' : selectedDay > g.todayDay ? ' · ahead, in pencil' : ''}</small>
       </label>
 
+      {dayRecord && <div className="path-day-record num" role="status" aria-label="Path day record">
+        <div className="path-caption__date">{dayRecord.date}</div>
+        {dayRecord.text && <p>{dayRecord.text}</p>}
+        {dayRecord.entries?.length > 0 && <ul>
+          {dayRecord.entries.map(entry => <li key={entry.id}>
+            {entry.medication}{entry.actual != null && ` · Taken ${fmtDose(entry.actual)}`}
+            {entry.planned != null && ` · Planned ${fmtDose(entry.planned)}`}
+            {entry.time && <> · <time dateTime={entry.time}>{formatClockTime(entry.time, state.timeFormat)}</time></>}
+          </li>)}
+        </ul>}
+      </div>}
       <div className="path__svg-wrap">
         <svg className="path__svg num" role="img"
           aria-label={`Your route: day ${g.todayDay}, ${baselineLabel}. Use the Look at a day slider to hear about any day.`}
@@ -229,12 +248,6 @@ export default function Path({ state, today, onOpenPlanning, onOpenSummary, onOp
           <text className="path__now-label" x={nowX + 14} y={nowY + 4}>Today</text>
         </svg>
 
-        {caption && (
-          <div className="path-caption num" role="status" aria-live="polite" onClick={() => setCaption(null)}>
-            <div className="path-caption__date">{caption.date}</div>
-            {caption.text}
-          </div>
-        )}
       </div>
 
       <div className="path__actions">

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Dexie from 'dexie';
-import { addRestPoint, freshState } from '../compass/model.js';
+import { addRestPoint, freshState, saveDoseEntry, setNote } from '../compass/model.js';
 import { CORE_SYMPTOMS, STARTER_ACTIVITIES, saveCheckInTag, toggleCheckInTag, toggleCheckInWindow, updateCheckIn } from '../compass/dailyCheckIn.js';
 import { createCompassDb, LEGACY_TABLES } from './compassDb.js';
 import { createRepository } from './repository.js';
@@ -126,4 +126,25 @@ test('Window toggles persist in IndexedDB and survive JSON backup import', async
   delete backup.dailyLogs[0].window;
   const [oldId] = await repo.importBackup('older backup', backup);
   assert.equal((await repo.load('older backup', oldId)).dailyLogs[date].window, undefined);
+});
+
+test('an actual dose, clock preference, and note survive IndexedDB and JSON backup', async t => {
+  const db = createCompassDb('compass-today-saves-test');
+  t.after(() => db.delete());
+  const repo = createRepository(db);
+  const date = '2026-12-04';
+  const entry = { id: 'dose-1', date, medication: 'Diazepam', time: '14:30', actual: 1.25,
+    planned: null, recordedAt: '2026-12-04T22:35:00.000Z' };
+  const draft = freshState({ medication: entry.medication, dose: 2, startDate: date });
+  const state = { ...setNote(saveDoseEntry(draft, entry), 'My record', date), timeFormat: '24h' };
+  await repo.save('owner', 'plan', state);
+  const saved = await repo.load('owner', 'plan');
+  assert.deepEqual(saved.doseLog, [entry]);
+  assert.equal(saved.journal[date].note, 'My record');
+  assert.equal(saved.timeFormat, '24h');
+  const backup = JSON.parse(JSON.stringify(await repo.exportBackup('owner')));
+  const [copy] = await repo.importBackup('another owner', backup);
+  const imported = await repo.load('another owner', copy);
+  assert.deepEqual(imported.doseLog, [entry]);
+  assert.equal(imported.timeFormat, '24h');
 });

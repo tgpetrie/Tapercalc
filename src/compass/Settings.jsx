@@ -1,3 +1,4 @@
+import { formatClockTime } from './journalDisplay.js';
 import React, { useEffect, useState } from 'react';
 import { canPromptInstall, promptInstall, isStandalone, isIOS, downloadReminder } from './install.js';
 import { getShare, createShare, deleteShare, saveCloudState } from './auth.js';
@@ -187,13 +188,23 @@ export default function Settings({ state, actions, identity, profileId, profiles
       {medicineSaved && <p role="status">Medicine list updated.</p>}
 
       <div className="settings__row">
+        <span className="settings__label" id="time-format-label">Time format</span>
+        <div className="settings__actions" role="group" aria-labelledby="time-format-label">
+          <button type="button" className="chip" aria-pressed={state.timeFormat !== '24h'}
+            onClick={() => actions.setTimeFormat('12h')}>12-hour (2:30 PM)</button>
+          <button type="button" className="chip" aria-pressed={state.timeFormat === '24h'}
+            onClick={() => actions.setTimeFormat('24h')}>24-hour (14:30)</button>
+        </div>
+      </div>
+
+      <div className="settings__row">
         <span className="settings__label">Evening invitation</span>
         <select
           value={state.reminderHour}
           onChange={(e) => actions.setReminderHour(parseInt(e.target.value, 10))}
         >
           {[18, 19, 20, 21, 22].map(h => (
-            <option key={h} value={h}>{h > 12 ? h - 12 : h}:00 pm</option>
+            <option key={h} value={h}>{formatClockTime(`${h}:00`, state.timeFormat)}</option>
           ))}
           <option value={-1}>never — I'll come on my own</option>
         </select>

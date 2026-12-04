@@ -23,7 +23,6 @@ export const DISCUSSION_DRAFT = 'PATIENT/CAREGIVER DISCUSSION DRAFT — NOT A PR
 // The few numbers that define how Compass feels in the hand.
 // Tune these before anything else.
 export const DIALS = {
-  DAYMARK_HOLD_MS: 900,          // how long the press-and-hold takes to seal the day
   WEATHER_WORDS: ['clear', 'unsettled', 'foggy', 'stormy'],
   STORMY_RUN_LENGTH: 3,          // consecutive stormy days before the one quiet sentence
   GAP_SENTENCE_AFTER_DAYS: 4,    // unmarked days before "Welcome back."
