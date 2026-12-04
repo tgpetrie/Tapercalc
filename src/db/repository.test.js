@@ -188,10 +188,27 @@ test('context triggers, split-dose check-offs, between-dose rises, and step edit
     assert.deepEqual(saved.dailyLogs[date].dosesTaken, { morning: '08:15' });
     assert.deepEqual(saved.dailyLogs[date].interdose, [{ time: '14:40', after: 'morning' }]);
     assert.deepEqual(saved.stepEdits, state.stepEdits);
-    assert.equal(saved.revisionHistory.at(-1).eventType, 'step_edit');
+    assert.equal(saved.revisionHistory.at(-1).eventType, 'step_edit', JSON.stringify(saved.revisionHistory));
   };
   check(await repo.load('owner', 'plan'));
   const backup = JSON.parse(JSON.stringify(await repo.exportBackup('owner')));
   const [copy] = await repo.importBackup('another owner', backup);
   check(await repo.load('another owner', copy));
+});
+
+test('revision entries written in the same millisecond keep their order through save, backup and import', async t => {
+  const db = createCompassDb('compass-revision-order-test');
+  t.after(() => db.delete());
+  const repo = createRepository(db);
+  const timestamp = '2026-01-01T12:00:00.000Z';
+  const kinds = ['route_edit', 'step_edit', 'rest_point', 'route_restoration', 'step_edit', 'route_edit', 'step_edit',
+    'rest_point', 'route_edit', 'step_edit', 'route_restoration', 'step_edit'];
+  const state = { ...freshState({ medication: 'Clonazepam', dose: 1, startDate: '2026-01-01' }),
+    revisionHistory: kinds.map((eventType, index) => ({ eventType, timestamp, summary: `entry ${index}` })) };
+  await repo.save('owner', 'plan', state);
+  const order = saved => saved.revisionHistory.map(entry => entry.summary);
+  const expected = kinds.map((_, index) => `entry ${index}`);
+  assert.deepEqual(order(await repo.load('owner', 'plan')), expected);
+  const [copy] = await repo.importBackup('another owner', JSON.parse(JSON.stringify(await repo.exportBackup('owner'))));
+  assert.deepEqual(order(await repo.load('another owner', copy)), expected);
 });

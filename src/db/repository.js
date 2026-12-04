@@ -4,6 +4,8 @@ import { normalizeStrategy, projectRoute, strategyFromCalculator } from '../comp
 import { formulationIssue } from '../compass/measurement.js';
 import { checkInCatalogs, CONTEXT_TRIGGERS, DOSE_SLOT_LABELS, INTENSITIES } from '../compass/dailyCheckIn.js';
 
+const savedIndex = row => Number(String(row.id).split(':').at(-1)) || 0;
+
 export const SCHEMA_VERSION = 2;
 export const LOCAL_OWNER = 'guest';
 const id = () => globalThis.crypto.randomUUID();
@@ -155,7 +157,8 @@ export function createRepository(db = createCompassDb()) {
           dailyLogs: Object.fromEntries(logs.map(row => [row.date, unpackLog(row)])),
           concurrentMedications: plan.concurrentMedications ?? plan.snapshot.concurrentMedications,
           clinicNotes: notes.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-          revisionHistory: revisions.sort((a, b) => a.timestamp.localeCompare(b.timestamp)) });
+          // Entries saved in the same millisecond keep the order they were written in.
+          revisionHistory: revisions.sort((a, b) => a.timestamp.localeCompare(b.timestamp) || savedIndex(a) - savedIndex(b)) });
       });
     },
 
@@ -241,7 +244,10 @@ export function createRepository(db = createCompassDb()) {
         await db.plans.bulkAdd(backup.plans.map(plan => ({ ...plan, id: ids.get(plan.id), owner })));
         await Promise.all(related.map(name => db[name].bulkAdd(backup[name].map(row =>
           ({ ...row, planId: ids.get(row.planId), id: name === 'routes' ? `${ids.get(row.planId)}:${row.status}`
-            : CHECK_IN_TABLES.includes(name) ? row.id : id() })))));
+            : CHECK_IN_TABLES.includes(name) ? row.id
+              // Positional ids (plan:revision:3) move to the new plan so same-millisecond entries keep their order.
+              : typeof row.id === 'string' && row.id.startsWith(`${row.planId}:`) ? `${ids.get(row.planId)}${row.id.slice(row.planId.length)}`
+              : id() })))));
       });
       return [...ids.values()];
     },
