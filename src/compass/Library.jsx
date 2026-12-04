@@ -13,6 +13,8 @@ import { LIBRARY_GUIDES } from './libraryGuides.js';
 import PrintableTools, { PRINTABLE_TOOLS } from './PrintableTools.jsx';
 import { VIDEO_METADATA } from '../data/videoMetadata.js';
 import VideoCover from './VideoCover.jsx';
+import { SymptomExerciseCard, SymptomExerciseDialog } from './SymptomExercise.jsx';
+import { SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
 import LiquidReference from './LiquidReference.jsx';
 
 /**
@@ -226,6 +228,9 @@ function MorningExercise() {
 function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
   const resources = STARTER_RESOURCES.filter(r => section.categories.includes(r.category));
   const isTaperSupport = section.id === 'taper-support';
+  const symptoms = SYMPTOM_GUIDE_CARDS[section.id];
+  const [exercise, setExercise] = useState(null);
+  const activeExercise = exercise?.section === section.id ? exercise : null;
   const headingRef = useRef(null);
   useEffect(() => {
     if (isTaperSupport) headingRef.current?.focus();
@@ -242,11 +247,19 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       </aside>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       {section.id === 'behavioral-tools' && <MorningExercise />}
-      {section.id === 'nervous-system' && <div className="caution">
-        <strong>Start with what you notice.</strong> If your surroundings feel overwhelming, lower one source of stimulation and take a moment to see what changes.
-        <div><button type="button" className="door" onClick={() => onOpenSection('behavioral-tools')}>Try a coping exercise</button></div>
-      </div>}
-      <div className={section.id === 'nervous-system' || section.id === 'behavioral-tools' ? 'library-exercise-grid' : undefined}>
+      {symptoms && <section className="symptom-exercises" aria-label="Symptom exercises">
+        <h3>Choose a symptom</h3>
+        <div className="symptom-exercise-grid">
+          {symptoms.map(symptom => <SymptomExerciseCard key={symptom} symptom={symptom}
+            onOpen={(id, trigger) => setExercise({ id, trigger, section: section.id })} />)}
+        </div>
+      </section>}
+      {activeExercise && <SymptomExerciseDialog symptom={activeExercise.id} trigger={activeExercise.trigger}
+        onClose={() => setExercise(null)} onNavigate={destination => {
+          setExercise(null);
+          onOpenSection(destination);
+        }} />}
+      <div className={section.id === 'behavioral-tools' ? 'library-exercise-grid' : undefined}>
       {section.topics?.map(([title, copy, references]) => <section key={title}>
         <h3>{title}</h3><p>{copy}</p>
         {references && <ul>{references.map(([label, url]) =>
@@ -342,7 +355,7 @@ function PrescriberQuestions({ onBack, onAdd, onOpenNotes, notes = [] }) {
   </div>;
 }
 
-function VideoCard({ video }) {
+function VideoCard({ video, chapterOffset = 0 }) {
   const [startAt, setStartAt] = useState(null);
   const id = new URL(video.url).searchParams.get('v');
   const metadata = VIDEO_METADATA[video.id];
@@ -354,7 +367,7 @@ function VideoCard({ video }) {
         allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
       <strong>{video.title}</strong>
       <span>{video.source}</span>
-    </> : <VideoCover video={video} topic={topic} duration={metadata?.duration} onPlay={id ? () => setStartAt(0) : undefined} />}
+    </> : <VideoCover video={video} topic={topic} duration={metadata?.duration} onPlay={id ? () => setStartAt(chapterOffset) : undefined} />}
     <span>{video.context}</span>
     {(video.takeaway || metadata?.takeaway) && <p>{video.takeaway || metadata.takeaway}</p>}
     {metadata?.chapters && <details>
@@ -367,6 +380,16 @@ function VideoCard({ video }) {
     </details>}
     <a className="video-card__destination" href={video.url} target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>
   </article>;
+}
+
+function FocusedVideo({ video, chapter, onBack, onBrowse }) {
+  return <section className="reading exercise-video">
+    <button className="back-link" type="button" onClick={onBack}>← Back to Library</button>
+    <h2>{video.title}</h2>
+    {chapter && <p>Selected chapter · {chapter[1]}</p>}
+    <VideoCard video={video} chapterOffset={chapter?.[0]} />
+    <button className="margin-link" type="button" onClick={onBrowse}>Browse the Video Library</button>
+  </section>;
 }
 
 function CuratedVideoRail({ videos }) {
@@ -429,6 +452,9 @@ const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
 
 export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents }) {
   const section = SECTIONS.find(s => s.id === openSection);
+  const [, videoId, chapterOffset] = openSection?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
+  const focusedVideo = videoId && CURATED_VIDEOS.find(video => video.id === videoId);
+  const focusedChapter = focusedVideo && VIDEO_METADATA[videoId]?.chapters?.find(([offset]) => offset === Number(chapterOffset));
   const [notesOpen, setNotesOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('all');
@@ -472,6 +498,9 @@ export default function Library({ state, actions, openSection, onOpenSection, on
         <AllResources onBack={returnToLibrary} onOpenGuide={onOpenSection} />
       ) : openSection === 'people' ? (
         <PeopleDirectory onBack={returnToLibrary} />
+      ) : focusedVideo ? (
+        <FocusedVideo key={openSection} video={focusedVideo} chapter={focusedChapter} onBack={returnToLibrary}
+          onBrowse={() => onOpenSection('videos')} />
       ) : openSection === 'videos' || openSection === 'liquid-videos' ? (
         <VideoLibrary key={openSection} initialTopic={openSection === 'liquid-videos' ? 'liquid' : 'all'}
           onBack={returnToLibrary} onOpen={onOpenSection} />

@@ -8,7 +8,7 @@ export default defineConfig({
           if (id.includes('/node_modules/dexie/') || id.includes('/node_modules/@supabase/')) {
             return 'storage';
           }
-          if (id.endsWith('/src/data/resources.js')) {
+          if (id.endsWith('/src/data/resources.js') || id.endsWith('/src/compass/symptomExercises.js')) {
             return 'resources';
           }
         },

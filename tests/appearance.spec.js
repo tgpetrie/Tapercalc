@@ -277,3 +277,90 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
     }
   }
 });
+
+async function openNervousSystem(page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: 'Dysregulation & Waves' }).click();
+  await expect(page.getByRole('heading', { name: 'When Your Nervous System Feels Dysregulated' })).toBeVisible();
+}
+
+test('symptom cards open unique exercises and a selected curated chapter', async ({ page }) => {
+  await openNervousSystem(page);
+  await expect(page.getByRole('button', { name: /try a coping/i })).toHaveCount(0);
+  const explanations = new Set();
+  async function checkCards(count) {
+    const cards = page.locator('.symptom-exercise-card');
+    await expect(cards).toHaveCount(count);
+    for (const card of await cards.all()) {
+      const title = await card.getByRole('heading').textContent();
+      const trigger = card.getByRole('button', { name: 'Exercise →', exact: true });
+      await trigger.click();
+      const dialog = page.getByRole('dialog', { name: title, exact: true });
+      await expect(dialog.getByRole('heading', { name: 'What’s happening' })).toBeVisible();
+      await expect(dialog.locator('ol')).toHaveCount(2);
+      await expect(dialog.locator('ol li')).toHaveCount(6);
+      await expect(dialog.getByRole('link').first()).toHaveAttribute('href', /^https:\/\//);
+      explanations.add(await dialog.locator('p').first().textContent());
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    }
+  }
+  await checkCards(9);
+  await page.getByRole('button', { name: 'Read about vision and sensory changes' }).click();
+  await checkCards(3);
+  expect(explanations.size).toBe(12);
+
+  await page.getByRole('region', { name: 'Tingling & pins and needles' }).getByRole('button', { name: 'Exercise →' }).click();
+  await page.getByRole('button', { name: 'What to Expect Along the Way', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'What to Expect Along the Way' })).toBeVisible();
+  await page.getByRole('button', { name: 'Read about vision and sensory changes' }).click();
+  await page.getByRole('region', { name: 'Tingling & pins and needles' }).getByRole('button', { name: 'Exercise →' }).click();
+  await page.getByRole('button', { name: /Video chapter · Monitoring for withdrawal/ }).click();
+  await expect(page.getByText('Selected chapter · Monitoring for withdrawal')).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({ body: '' }));
+  await page.getByRole('button', { name: /^Play Managing Symptoms/ }).click();
+  await expect(page.locator('iframe')).toHaveAttribute('src', /hD8y6QeWDJI.*start=373/);
+});
+
+test('symptom cards and dialogs fit phone and desktop in all three themes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openNervousSystem(page);
+  const panic = page.getByRole('region', { name: 'Panic & air hunger' });
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const [theme, next] of [['dark', 'light'], ['light', 'nightstand'], ['nightstand', 'dark']]) {
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const cards = await page.locator('.symptom-exercise-card').evaluateAll(items => items.map(item => {
+        const card = item.getBoundingClientRect();
+        const button = item.querySelector('button').getBoundingClientRect();
+        return { top: card.top, bottom: button.bottom, inset: card.bottom - button.bottom };
+      }));
+      expect(Math.max(...cards.map(card => card.inset)) - Math.min(...cards.map(card => card.inset))).toBeLessThan(1);
+      for (const row of new Set(cards.map(card => card.top))) {
+        const bottoms = cards.filter(card => card.top === row).map(card => card.bottom);
+        expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThan(1);
+      }
+      const trigger = panic.getByRole('button', { name: 'Exercise →' });
+      await expect(trigger).toHaveCSS('border-radius', '3px');
+      await trigger.click();
+      const modal = page.getByRole('dialog', { name: 'Panic & air hunger' });
+      const { x, width: dialogWidth } = await modal.boundingBox();
+      expect(x).toBeGreaterThan(0);
+      expect(x + dialogWidth).toBeLessThan(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await checkContrast(page, `Symptom exercises at ${width}px in ${theme}`);
+      await modal.getByRole('heading', { name: 'Other resources' }).scrollIntoViewIfNeeded();
+      const close = modal.getByRole('button', { name: 'Close', exact: true });
+      const closeBounds = await close.boundingBox();
+      const modalBounds = await modal.boundingBox();
+      expect(closeBounds.y).toBeGreaterThanOrEqual(modalBounds.y);
+      expect(closeBounds.y + closeBounds.height).toBeLessThan(modalBounds.y + 92);
+      await close.click();
+      await expect(modal).toHaveCount(0);
+      await preference(page, `Switch to ${next} mode`).click();
+    }
+  }
+});

@@ -100,7 +100,7 @@ test('explorer switches tiers and saves a clinic note that survives offline relo
   const backup = await downloaded;
   const file = await backup.path();
   await page.locator('input[type=file]').setInputFiles(file);
-  await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Current profile', exact: true }).locator('option')).toHaveCount(2);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));

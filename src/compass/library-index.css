@@ -156,6 +156,69 @@
 .library-exercise-grid > section { padding: 14px 16px; border: 1px solid var(--hairline); border-radius: var(--radius-surface); background: var(--bg-surface); }
 .library-exercise-grid h3 { margin: 0 0 8px; }
 .library-exercise-grid p:last-child { margin: 0; }
+.symptom-exercises { margin-block: 24px 32px; }
+.symptom-exercise-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+}
+.symptom-exercise-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: clamp(14px, 2vw, 20px);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-surface);
+  background: var(--bg-surface);
+  box-shadow: var(--raised-depth);
+}
+.symptom-exercise-card h4 { margin: 0 0 6px; font: 700 1.075rem/1.25 var(--font-sans); color: var(--ink); }
+.compass .symptom-exercise-card p { margin: 0; font-size: 0.9375rem; }
+.symptom-exercise-card .symptom-exercise-card__action {
+  --border-hairline: var(--action-border);
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+}
+.symptom-exercise-card .symptom-exercise-card__action:hover {
+  border-color: var(--accent-brass-ink);
+  background: var(--accent-brass-wash);
+}
+.symptom-exercise-dialog {
+  --dialog-padding: clamp(1rem, 4vw, 2rem);
+  overscroll-behavior: contain;
+}
+.symptom-exercise-dialog__header {
+  position: sticky;
+  top: calc(-1 * var(--dialog-padding));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block-start: var(--dialog-padding);
+  padding-block-end: 10px;
+  margin-block-start: calc(-1 * var(--dialog-padding));
+  border-block-end: 1px solid var(--border-hairline);
+  background: var(--paper-raised);
+}
+.compass .symptom-exercise-dialog .symptom-exercise-dialog__header h2 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.75rem); }
+.symptom-exercise-dialog__header button { flex: 0 0 auto; }
+.symptom-exercise-dialog :is(h3, h4) { margin: 0 0 8px; }
+.symptom-exercise-dialog h3 { margin-block-start: 20px; font-size: 1.1rem; }
+.compass .symptom-exercise-dialog p { margin: 0; }
+.symptom-exercise-steps {
+  padding: 12px 14px;
+  margin-block-end: 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-surface);
+}
+.symptom-exercise-steps ol, .symptom-exercise-links { margin: 0; padding-inline-start: 1.25em; }
+.symptom-exercise-steps li + li { margin-top: 4px; }
+.symptom-exercise-links li + li { margin-top: 7px; }
+.symptom-exercise-links button { text-align: left; }
+.exercise-video .video-card { width: min(100%, 29rem); border-radius: var(--radius-surface); margin-block-end: 16px; }
 .video-card__preview { display: block; width: 100%; aspect-ratio: 16 / 10; border: 0; background: var(--bg-recessed); }
 .video-card .video-cover {
   --cover-ink: #f1e9da;
