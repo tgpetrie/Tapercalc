@@ -34,7 +34,7 @@ test('medicines and saved questions reach the clinician header and all three she
 
   await page.getByRole('button', { name: 'Library', exact: true }).click();
   await openLibraryCard(page, /Print Studio/);
-  await page.getByRole('button', { name: 'Preview & Customize Appointment Prep Sheet' }).click();
+  await page.getByRole('button', { name: 'Preview & Customize Prescriber Worksheet' }).click();
   await page.getByRole('button', { name: 'Questions to Ask Your Prescriber or Pharmacist' }).click();
   const questions = page.locator('.question-list button');
   await expect(questions).toHaveCount(6);
@@ -52,10 +52,10 @@ test('medicines and saved questions reach the clinician header and all three she
   await page.getByRole('button', { name: '← Back to Library' }).click();
   await openLibraryCard(page, /Print Studio/);
   for (const [label, requiredText, filename] of [
-    ['Wallet Pocket Card', 'Example medicine', 'pocket.pdf'],
-    ['Journal Sheet', 'Actual dose (mg or mL)', 'journal.pdf'],
+    ['Doctor Visit Pocket Card', 'Example medicine', 'pocket.pdf'],
+    ['30-Day Journal Sheet', 'Actual dose (mg or mL)', 'journal.pdf'],
     ['Micro-Taper Log', 'Drawn volume (mL)', 'micro-taper.pdf'],
-    ['Appointment Prep Sheet', 'Questions for the visit', 'appointment.pdf'],
+    ['Prescriber Worksheet', 'Questions for the visit', 'appointment.pdf'],
   ]) {
     await page.getByRole('button', { name: `Preview & Customize ${label}`, exact: true }).click();
     await expect(page.getByText(requiredText, { exact: false })).toBeVisible();

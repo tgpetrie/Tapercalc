@@ -58,7 +58,7 @@ test('clinical guide actions stay inside COMPASS before any official-source exit
   await page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true })
     .getByRole('button', { name: /ASAM benzodiazepine guideline/ }).click();
   await page.getByRole('button', { name: 'Open Prescriber Worksheet' }).click();
-  await expect(page.getByRole('heading', { name: 'Prescriber / Pharmacist Appointment Prep' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prescriber Discussion & Taper Plan Worksheet' })).toBeVisible();
   await page.getByRole('button', { name: '← Back to Library' }).first().click();
   await page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true })
     .getByRole('button', { name: /ASAM benzodiazepine guideline/ }).click();

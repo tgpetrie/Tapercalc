@@ -96,7 +96,7 @@ test('explorer switches tiers and saves a clinic note that survives offline relo
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const downloaded = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export Backup (.json)', exact: true }).click();
+  await page.getByRole('button', { name: 'Export Local Backup (.json)', exact: true }).click();
   const backup = await downloaded;
   const file = await backup.path();
   await page.locator('input[type=file]').setInputFiles(file);

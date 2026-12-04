@@ -7,7 +7,7 @@ export function BackupImport({ owner, onImported }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   return <>
-    <button className="door" type="button" disabled={busy} onClick={() => input.current.click()}>Import Backup (.json)</button>
+    <button className="door" type="button" disabled={busy} onClick={() => input.current.click()}>Restore Backup</button>
     <input ref={input} type="file" accept=".json,application/json" hidden onChange={async event => {
       const file = event.target.files[0];
       event.target.value = '';
@@ -39,7 +39,7 @@ export function BackupExport({ owner }) {
         downloadRecord(JSON.stringify(backup, null, 2), 'application/json', `compass-backup-${todayISO()}.json`);
         setStatus('');
       } catch { setStatus('Compass could not prepare this backup.'); }
-    }}>Export Backup (.json)</button>
+    }}>Export Local Backup (.json)</button>
     {status && <span role="alert">{status}</span>}
   </>;
 }

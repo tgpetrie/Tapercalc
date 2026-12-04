@@ -167,11 +167,18 @@ export default function Settings({ state, actions, identity, profileId, profiles
         </label>
         <div className="settings__actions">
           <button className="door" onClick={onNewProfile}>Add profile</button>
+        </div>
+      </div>}
+
+      {identity.kind !== 'sample' && <section className="settings__block settings-backup" aria-labelledby="settings-backup-title">
+        <h2 className="settings__label" id="settings-backup-title">Local backup</h2>
+        <p className="settings-backup__trust">Your logs stay on this device—export a backup anytime.</p>
+        <div className="settings__actions">
           <BackupExport owner={owner} />
           <BackupImport owner={owner} onImported={onSwitchProfile} />
         </div>
-        <p className="settings__value">The backup contains every profile in this workspace. Imported profiles are added as copies.</p>
-      </div>}
+        <p className="settings__value">The backup is one .json file with every profile in this workspace. Restoring adds its profiles as copies and never overwrites what is here.</p>
+      </section>}
 
       {identity.kind !== 'sample' && <div className="settings__row">
         <span className="settings__label settings__danger">

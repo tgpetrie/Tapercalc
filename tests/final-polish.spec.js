@@ -134,7 +134,7 @@ test('public Home opens all four exploration doors without setting up a record',
     await explore.getByRole('button', { name: new RegExp(door) }).click();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     if (door === 'Doctor Visit & Printables') {
-      await expect(page.getByRole('button', { name: 'Preview & Customize Appointment Prep Sheet' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Preview & Customize Prescriber Worksheet' })).toBeVisible();
     }
     await page.getByRole('button', { name: 'Compass home' }).click();
   }

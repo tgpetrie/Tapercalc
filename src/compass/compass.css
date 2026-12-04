@@ -2183,3 +2183,28 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 .elevation__symptom-readout { color: var(--callout-text); }
 .elevation__symptom-toggle { margin-inline-start: 8px; font-size: 11px; padding: 2px 8px; }
 .elevation__legend { color: var(--text-secondary); }
+
+.pattern-sheet--month th:nth-child(1) { width: 7%; }
+.pattern-sheet--month th:nth-child(2) { width: 13%; }
+.pattern-sheet--month th:nth-child(3) { width: 16%; }
+.pattern-sheet--month td { height: 1.9rem; }
+.printable-tool__source { font-size: 0.85rem; color: var(--text-secondary); }
+
+/* Print protection: every theme prints black ink on white paper. */
+@media print {
+  :root, html[data-theme] {
+    color-scheme: light;
+    --bg-canvas: #FFFFFF; --bg-surface: #FFFFFF; --bg-recessed: #FFFFFF; --bg-surface-hover: #FFFFFF;
+    --text-primary: #000000; --text-secondary: #000000; --border-hairline: #000000; --action-border: #000000;
+    --accent-brass: #000000; --accent-brass-ink: #000000; --accent-sage: #000000; --accent-sage-ink: #000000;
+    --callout-text: #000000; --callout-bg: transparent; --danger-text: #000000;
+    --raised-depth: none; --recessed-depth: none;
+  }
+  html, body, .compass, .compass .page { background: #FFFFFF !important; color: #000000 !important; }
+  .compass *, .compass *::before, .compass *::after {
+    color: #000000 !important; background-color: transparent !important; box-shadow: none !important; text-shadow: none !important;
+  }
+  .pattern-sheet--month td { height: 0.27in !important; }
+  .variant-switcher, .appbar, .safety-footer { display: none !important; }
+}
+.settings-backup__trust { margin: 4px 0 10px; padding-left: 10px; border-left: 2px solid var(--accent-sage-ink); color: var(--text-primary); }

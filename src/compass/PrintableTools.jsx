@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { ConcurrentMedicationList } from './ConcurrentMedications.jsx';
-import { activeHold, currentDose, fmtDose, prettyDate } from './model.js';
+import { activeHold, currentDose, fmtDose, prettyDate, todayISO } from './model.js';
+import { visitReport } from './visitReport.js';
 import { classify } from './drugClasses.js';
 
 export const PRINTABLE_TOOLS = [
-  { id: 'print-appointment', label: 'Appointment Prep Sheet', title: 'Prescriber / Pharmacist Appointment Prep', format: 'US Letter · 1 page' },
-  { id: 'print-pocket', label: 'Wallet Pocket Card', title: 'My Full Medicine & Interaction Check', format: 'US Letter · Cut & fold' },
-  { id: 'print-journal', label: 'Journal Sheet', title: 'Daily Dose & Symptom Log', format: 'US Letter · 7 rows' },
+  { id: 'print-appointment', label: 'Prescriber Worksheet', title: 'Prescriber Discussion & Taper Plan Worksheet', format: 'US Letter · fills from your log' },
+  { id: 'print-pocket', label: 'Doctor Visit Pocket Card', title: 'My Full Medicine & Interaction Check', format: 'US Letter · Cut & fold' },
+  { id: 'print-journal', label: '30-Day Journal Sheet', title: '30-Day Taper Journal', format: 'US Letter · 30 rows' },
   { id: 'print-micro', label: 'Micro-Taper Log', title: 'Daily Micro-Taper Measurement Log', format: 'US Letter · 7 rows' },
 ];
 
-const JOURNAL_COLUMNS = ['Date and time', 'Actual dose (mg or mL)', 'Sleep, symptoms, and timing', 'What helped or what to ask'];
+const JOURNAL_COLUMNS = ['Day', 'Date', 'Actual dose (mg or mL)', 'Sleep, symptoms, and context', 'What helped or what to ask'];
 const MICRO_COLUMNS = ['Date and dose slot', 'Target dose (mg)', 'Drawn volume (mL)', 'Actual dose (mg)', 'Checked □'];
 
 function PocketCard({ state, heading, medicine }) {
@@ -33,31 +34,54 @@ function PocketCard({ state, heading, medicine }) {
 
 function DoseLogSheet({ micro, medicine, value }) {
   const columns = micro ? MICRO_COLUMNS : JOURNAL_COLUMNS;
+  const rows = micro ? 7 : 30;
   return <>
-    <p>Medication {medicine || '____________________'} &nbsp; Week of ____________________</p>
+    <p>Medication {medicine || '____________________'} &nbsp; {micro ? 'Week' : 'Month'} of ____________________</p>
     {micro ? <p>Pharmacy-confirmed concentration {value || '______'} mg/mL &nbsp; Syringe graduation ______ mL</p>
       : <p>Last dose change ____________________ &nbsp; Rest Point dates ____________________</p>}
-    <table className="summary__table pattern-sheet" aria-label={micro ? 'Micro-taper measurement log' : 'Daily dose and symptom log'}>
+    <table className={`summary__table pattern-sheet${micro ? '' : ' pattern-sheet--month'}`} aria-label={micro ? 'Micro-taper measurement log' : 'Daily dose and symptom log'}>
       <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{Array.from({ length: 7 }, (_, row) => <tr key={row}>{columns.map(label => <td key={label} />)}</tr>)}</tbody>
+      <tbody>{Array.from({ length: rows }, (_, row) => <tr key={row}>{columns.map(label =>
+        <td key={label} className="num">{label === 'Day' ? row + 1 : ''}</td>)}</tr>)}</tbody>
     </table>
     <p>Follow-up questions __________________________________________________</p>
   </>;
 }
 
-function AppointmentSheet({ medicine, dose, pace, symptoms }) {
+const BLANK = '___________________________________________';
+
+function ReportLine({ label, value, fallback = BLANK }) {
+  return <p><strong>{label}</strong> {Array.isArray(value) ? value.join(' · ') : value || fallback}</p>;
+}
+
+function AppointmentSheet({ medicine, dose, pace, symptoms, report }) {
   return <>
-    <p><strong>Medication</strong> {medicine || '____________________'} &nbsp; <strong>Current daily dose</strong> {dose || '____________'}</p>
-    <p><strong>Current taper pace</strong> {pace || '____________________'} &nbsp; <strong>Last change date</strong> ____________</p>
-    <p><strong>Symptoms to discuss</strong> {symptoms || '___________________________________________________'}</p>
+    {report ? <p className="printable-tool__source">Filled in from the record on this device through {prettyDate(todayISO())}. Edit any line above before printing.</p>
+      : <p className="printable-tool__source">No record on this device yet. Fill in the lines by hand, or start a record to fill them automatically.</p>}
+    <h3>Medication &amp; plan</h3>
+    <ReportLine label="Medication" value={medicine} fallback="____________________" />
+    <ReportLine label="Current daily dose" value={dose || report?.dose} fallback="____________" />
+    <ReportLine label="Current taper pace" value={pace || report?.pace} fallback="____________________" />
+    <ReportLine label="Last dose change" value={report?.lastChange} fallback="____________" />
+    <h3>What the record shows</h3>
+    <ReportLine label="Logged doses, last 30 days" value={report?.doses30} />
+    <ReportLine label="Logged doses, last 90 days" value={report?.doses90} />
+    <ReportLine label="Rest Points, last 90 days" value={report?.restPoints} />
+    <ReportLine label="Top symptoms, last 30 days" value={symptoms || report?.topSymptoms} />
+    <ReportLine label="Sleep & context, last 30 days" value={report?.triggers} />
+    {report?.sleepNotes && <ReportLine label="Poor-sleep notes" value={report.sleepNotes} />}
+    <ReportLine label="Between-dose rises" value={report?.interdose} />
+    <ReportLine label="Check-ins" value={report?.days} />
     <h3>Questions for the visit</h3>
     <ul>
+      <li>Looking at this record, should we hold, slow down, or continue at this pace?</li>
       <li>How should we review worsening symptoms, and when should we follow up?</li>
       <li>Can a commercial liquid meet my needs, or should we discuss a compounded product?</li>
       <li>What concentration, syringe size, and graduations should I use? Can we verify the smallest planned amount together?</li>
       <li>Which medicines or supplements should the pharmacist check for interactions?</li>
     </ul>
     <p><strong>Decisions and next steps</strong> ___________________________________________________</p>
+    <p>___________________________________________________________________________</p>
   </>;
 }
 
@@ -116,7 +140,8 @@ export default function PrintableTools({ selected, state, onBack, onOpen, onQues
     </div>
     {selected === 'print-pocket' ? <PocketCard state={state} heading={heading} medicine={medicine} />
       : <>{heading}{selected === 'print-appointment'
-        ? <AppointmentSheet medicine={medicine} dose={dose} pace={draft.pace} symptoms={draft.symptoms} />
+        ? <AppointmentSheet medicine={medicine} dose={draft.dose} pace={draft.pace} symptoms={draft.symptoms}
+            report={visitReport(state, todayISO())} />
         : <DoseLogSheet micro={selected === 'print-micro'} medicine={medicine} value={draft.concentration} />}</>}
   </article>;
 }
