@@ -973,6 +973,20 @@ body {
   border-bottom: 1px solid var(--pencil);
 }
 
+.reading .resource__native-link {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--pencil);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.reading .resource__native-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
 .reading .resource a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
 .reading .resource__source {

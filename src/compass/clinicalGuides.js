@@ -1,0 +1,121 @@
+export const CLINICAL_GUIDES = [
+  {
+    id: 'guide-nice-ng215',
+    shortTitle: 'NICE NG215',
+    kicker: 'CLINICAL GUIDELINE // NICE',
+    title: 'Medicines, dependence & withdrawal',
+    summary: 'A national guideline for making medication changes collaboratively. It centers flexible, symptom-led pacing instead of a fixed finish line.',
+    badges: ['5 medicine classes', 'Adults', 'Shared decisions'],
+    visual: 'nice',
+    takeaways: [
+      ['Five classes, one careful standard', 'The guidance covers benzodiazepines, Z-drugs, antidepressants, gabapentinoids, and opioids. Each medicine differs, but abrupt changes can create avoidable risk.'],
+      ['Let symptoms inform the pace', 'The next step can be delayed, made smaller, or reconsidered when symptoms are difficult. A plan is allowed to change as the person’s experience changes.'],
+      ['No universal timetable', 'Withdrawal length varies. The guideline does not set one deadline that everyone must meet, and it advises against stopping abruptly except in exceptional medical circumstances.'],
+      ['Decide together', 'Discuss goals, risks, previous withdrawal experiences, available formulations, and what support is realistic before agreeing on the next change.'],
+    ],
+    talkingPoints: [
+      'Can we agree in advance on what symptoms would mean holding or making the next reduction smaller?',
+      'I would like the plan to be adjustable rather than tied to a rigid completion date.',
+      'How will we review benefits, risks, and my experience before each next step?',
+    ],
+    source: {
+      name: 'Medicines associated with dependence or withdrawal symptoms: safe prescribing and withdrawal management for adults (NG215)',
+      organization: 'National Institute for Health and Care Excellence (NICE)',
+      year: '2022',
+      url: 'https://www.nice.org.uk/guidance/ng215',
+    },
+  },
+  {
+    id: 'guide-asam-benzodiazepine',
+    shortTitle: 'ASAM benzodiazepine guideline',
+    kicker: 'CLINICAL GUIDELINE // ASAM',
+    title: 'A safer conversation about benzodiazepine tapering',
+    summary: 'A joint U.S. clinical guideline for deciding when tapering may help and shaping a plan around risks, symptoms, and the person—not a preset calendar.',
+    badges: ['Benzodiazepines', 'Risk–benefit review', 'Clinical consensus'],
+    visual: 'asam',
+    takeaways: [
+      ['Review the balance first', 'Tapering decisions begin with an ongoing comparison of benefits and risks. The reason for considering a change should be made explicit and revisited.'],
+      ['Start conservatively, then adjust', 'The guideline suggests that initial reductions generally be about 5–10% every 2–4 weeks and ordinarily not exceed 25% every 2 weeks. These are boundaries for clinical judgment—not a required pace—and some people need slower steps.'],
+      ['Look at dose timing', 'Symptoms that emerge between doses may reflect short duration of action, dose timing, or other causes. Record when symptoms occur so the prescriber can assess the pattern.'],
+      ['Conversions are estimates', 'Equivalent-dose tables are approximate, not exact exchange rates. Age, metabolism, liver function, interactions, and individual response can change how a crossover feels.'],
+    ],
+    talkingPoints: [
+      'What benefits and risks are we trying to change, and how will we reassess them?',
+      'If symptoms become difficult, what is our plan for pausing or reducing the size of the next step?',
+      'If we discuss a crossover, how will we monitor an approximate conversion and adjust it clinically?',
+    ],
+    source: {
+      name: 'Joint Clinical Practice Guideline on Benzodiazepine Tapering: Considerations When Benzodiazepine Risks Outweigh Benefits',
+      organization: 'American Society of Addiction Medicine and partner societies',
+      year: '2025',
+      url: 'https://www.asam.org/quality-care/clinical-guidelines/benzodiazepine-tapering',
+    },
+  },
+  {
+    id: 'guide-maudsley-hyperbolic',
+    shortTitle: 'Maudsley hyperbolic tapering',
+    kicker: 'CLINICAL REFERENCE // MAUDSLEY',
+    title: 'Why smaller steps can matter more near the end',
+    summary: 'A plain-language introduction to hyperbolic tapering: dose and drug effect do not necessarily fall in a straight line, so equal milligram cuts may not feel equal.',
+    badges: ['Psychiatric medicines', 'Receptor occupancy', 'Proportionate reductions'],
+    visual: 'maudsley',
+    takeaways: [
+      ['Dose is not the same as effect', 'For many medicines, receptor effects change along a curve. A small dose can still account for a meaningful share of the remaining effect.'],
+      ['Equal milligrams can create unequal steps', 'Removing the same number of milligrams repeatedly may produce a larger relative change when the dose is low than when it is high.'],
+      ['Proportionate cuts shrink with the dose', 'Taking a percentage of the current dose naturally creates smaller milligram changes over time. This is the basic geometry behind a hyperbolic approach.'],
+      ['The curve informs; it does not prescribe', 'Receptor models are one input, not a personal dosing order. Formulation, measurement limits, symptoms, and clinical risks still need individual review.'],
+    ],
+    talkingPoints: [
+      'Could we compare an equal-milligram plan with reductions based on a percentage of the current dose?',
+      'What formulation would make smaller, measurable changes possible if they become necessary?',
+      'How will we distinguish a modeled curve from the pace that is actually tolerable for me?',
+    ],
+    source: {
+      name: 'The Maudsley Deprescribing Guidelines: Antidepressants, Benzodiazepines, Gabapentinoids and Z-drugs',
+      organization: 'Mark Horowitz and David Taylor · Wiley',
+      year: '2024',
+      url: 'https://www.wiley.com/en-us/The%2BMaudsley%2BDeprescribing%2BGuidelines-p-9781119822981',
+    },
+  },
+  {
+    id: 'guide-ashton-manual',
+    shortTitle: 'The Ashton Manual',
+    kicker: 'FOUNDATIONAL REFERENCE // ASHTON',
+    title: 'Gradual withdrawal & non-linear recovery',
+    summary: 'A foundational patient reference drawn from Prof. Heather Ashton’s withdrawal clinic. Its enduring message is gradual change, humane support, and patience with a recovery that can fluctuate.',
+    badges: ['Benzodiazepines', 'Historical reference', 'Patient education'],
+    visual: 'ashton',
+    takeaways: [
+      ['Gradual change was central', 'The manual described individualized, gradual tapering and, in some cases, a clinician-managed transition to longer-acting diazepam. Its schedules are examples—not universal instructions.'],
+      ['Symptoms can wax and wane', 'A difficult stretch can be followed by a clearer one, then another flare. People often call these “waves” and “windows”; the pattern is not a straight test of progress.'],
+      ['Substitution needs clinical judgment', 'Diazepam is not appropriate for everyone, and equivalence estimates vary. Any crossover needs prescriber oversight and attention to age, liver health, other medicines, and response.'],
+      ['Healing is not a straight line', 'Ashton emphasized that the nervous system can keep adapting and that many withdrawal symptoms improve with time. Sleep, stress, illness, and support can shape the path; a flare does not erase earlier improvement or set a universal timeline.'],
+    ],
+    talkingPoints: [
+      'Which parts of the Ashton approach are relevant to my situation, and which are outdated or not appropriate for me?',
+      'If symptoms fluctuate, what changes require medical review and what should I record between visits?',
+      'Can we use example schedules only as discussion tools and build the actual plan around my response?',
+    ],
+    source: {
+      name: 'Benzodiazepines: How They Work and How to Withdraw (The Ashton Manual)',
+      organization: 'Prof. C. Heather Ashton · Newcastle University archive / Benzodiazepine Information Coalition',
+      year: '2002',
+      url: 'https://www.benzoinfo.com/ashtonmanual/',
+    },
+  },
+];
+
+export const CLINICAL_GUIDE_BY_ID = Object.fromEntries(CLINICAL_GUIDES.map(guide => [guide.id, guide]));
+
+export const NATIVE_RESOURCE_GUIDES = {
+  'nice-ng215-pdf': 'guide-nice-ng215',
+  'asam-infographic': 'guide-asam-benzodiazepine',
+  'asam-clinician-summary': 'guide-asam-benzodiazepine',
+  'asam-patient-pdf': 'guide-asam-benzodiazepine',
+  'asam-guideline-pdf': 'guide-asam-benzodiazepine',
+  'asam-benzodiazepine-tapering': 'guide-asam-benzodiazepine',
+  'crossover-asam': 'guide-asam-benzodiazepine',
+  'ashton-manual': 'guide-ashton-manual',
+  'ashton-historical': 'guide-ashton-manual',
+  'maudsley-guidelines': 'guide-maudsley-hyperbolic',
+};

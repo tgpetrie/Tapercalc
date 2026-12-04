@@ -16,6 +16,8 @@ import VideoCover from './VideoCover.jsx';
 import { SymptomExerciseCard, SymptomExerciseDialog } from './SymptomExercise.jsx';
 import { SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
 import LiquidReference from './LiquidReference.jsx';
+import ClinicalGuide from './ClinicalGuide.jsx';
+import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID, NATIVE_RESOURCE_GUIDES } from './clinicalGuides.js';
 
 /**
  * Library — the field guide in your pack, and now the journal beside it.
@@ -155,13 +157,15 @@ function Journal({ state, onBack }) {
   );
 }
 
-function Resource({ resource }) {
+function Resource({ resource, onOpenGuide }) {
   const reviewed = new Intl.DateTimeFormat('en-US', {
     year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
   }).format(new Date(resource.lastReviewed));
   return (
     <div className="resource">
-      {resource.url
+      {NATIVE_RESOURCE_GUIDES[resource.id] && onOpenGuide
+        ? <button className="resource__native-link" type="button" onClick={() => onOpenGuide(NATIVE_RESOURCE_GUIDES[resource.id])}>{resource.title}</button>
+        : resource.url
         ? <a href={resource.url} target="_blank" rel="noreferrer">{resource.title}</a>
         : <strong>{resource.title}</strong>}
       <div className="resource__source">
@@ -202,7 +206,11 @@ function AllResources({ onBack, onOpenGuide }) {
       </div>
       {!list.length && !guides.length && <p className="resource__desc">Nothing matches that. Try fewer words.</p>}
       {guides.map(guide => <FieldGuideCard key={guide.id} guide={guide} onOpen={onOpenGuide} />)}
-      {list.map(r => <Resource key={r.id} resource={r} />)}
+      {list.length > 0 && <section className="additional-external-resources" aria-labelledby="additional-external-title">
+        <h3 id="additional-external-title">Additional External Resources</h3>
+        <p>Research, handouts, directories, and support links selected to extend the native COMPASS guides.</p>
+        {list.map(r => <Resource key={r.id} resource={r} onOpenGuide={onOpenGuide} />)}
+      </section>}
     </div>
   );
 }
@@ -310,7 +318,7 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
         <button className="door" onClick={() => onOpenSection('questions')}>Questions to Ask Your Prescriber or Pharmacist</button>
         {hasRecord && <button className="door" onClick={() => onOpenSection('summary')}>make a one-page summary</button>}
       </div>}
-      {resources.map(r => <Resource key={r.id} resource={r} />)}
+      {resources.map(r => <Resource key={r.id} resource={r} onOpenGuide={onOpenSection} />)}
     </div>
   );
 }
@@ -437,6 +445,17 @@ const GUIDE_ENTRIES = Object.entries(GUIDE_TOPICS).flatMap(([topic, ids]) => ids
   };
 }));
 
+const CLINICAL_GUIDE_ENTRIES = CLINICAL_GUIDES.map(guide => ({
+  id: guide.id,
+  title: guide.shortTitle,
+  hint: guide.summary,
+  preview: guide.takeaways[0][1],
+  search: [guide.kicker, guide.title, guide.summary, ...guide.badges, ...guide.takeaways.flat()].join(' '),
+  topic: 'meds',
+  icon: 'book',
+  direct: true,
+}));
+
 const toolEntry = (id, title, hint, icon = 'sheet') => ({ id, title, hint, icon, topic: 'tools', action: 'Open tool' });
 const SUPPORT_ENTRIES = [
   { id: 'videos', title: 'Video Library', hint: 'Clinical talks, skills demonstrations, and personal accounts', topic: 'support', icon: 'video', direct: true },
@@ -452,6 +471,7 @@ const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
 
 export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents }) {
   const section = SECTIONS.find(s => s.id === openSection);
+  const clinicalGuide = CLINICAL_GUIDE_BY_ID[openSection];
   const [, videoId, chapterOffset] = openSection?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
   const focusedVideo = videoId && CURATED_VIDEOS.find(video => video.id === videoId);
   const focusedChapter = focusedVideo && VIDEO_METADATA[videoId]?.chapters?.find(([offset]) => offset === Number(chapterOffset));
@@ -460,8 +480,9 @@ export default function Library({ state, actions, openSection, onOpenSection, on
   const [topic, setTopic] = useState('all');
   const pageRef = useRef(null);
   const entries = [
+    ...CLINICAL_GUIDE_ENTRIES,
     ...GUIDE_ENTRIES,
-    ...(showEquivalents ? [toolEntry('equivalents', 'ASAM dose-equivalents reference', 'Compare VA/DoD and Ashton estimates for benzodiazepines', 'balance')] : []),
+    toolEntry('equivalents', 'ASAM dose-equivalents reference', 'Compare VA/DoD and Ashton estimates for benzodiazepines', 'balance'),
     { ...toolEntry('printables', 'Printable tools', 'Appointment prep, pocket card, journal, and measurement log'),
       search: 'questions to ask your prescriber or pharmacist wallet pocket card daily dose symptom journal sheet micro-taper syringe measurement log' },
     toolEntry('liquid-supplies', 'Liquid Formulations, Compounding & Oral Syringes', 'Compare commercial liquids and prepare questions for your pharmacist'),
@@ -487,11 +508,13 @@ export default function Library({ state, actions, openSection, onOpenSection, on
   }
   return (
     <main className="page library" ref={pageRef}>
-      {openSection === 'journal' && state ? (
+      {clinicalGuide ? (
+        <ClinicalGuide guide={clinicalGuide} onBack={returnToLibrary} onOpen={onOpenSection} />
+      ) : openSection === 'journal' && state ? (
         <Journal state={state} onBack={returnToLibrary} />
       ) : openSection === 'summary' && state ? (
         <Summary state={state} onBack={returnToLibrary} />
-      ) : openSection === 'equivalents' && showEquivalents ? (
+      ) : openSection === 'equivalents' ? (
         <EquivalenceReference onBack={returnToLibrary} onAdd={actions?.addClinicNote}
           onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'all' ? (

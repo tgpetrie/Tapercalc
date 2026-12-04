@@ -147,6 +147,9 @@ export const STARTER_RESOURCES = [
     'The joint clinical practice guideline for prescribers and care teams.', 'Official Guideline'),
   resource('nice-ng215-pdf', 'NICE NG215 (PDF)', 'NICE', CLINICAL_RESOURCES.nice,
     'Guidance on safe prescribing and managing withdrawal in adults.', 'Official Guideline'),
+  resource('maudsley-guidelines', 'The Maudsley Deprescribing Guidelines', 'Mark Horowitz and David Taylor · Wiley',
+    'https://www.wiley.com/en-us/The%2BMaudsley%2BDeprescribing%2BGuidelines-p-9781119822981',
+    'Clinical reference on deprescribing antidepressants, benzodiazepines, gabapentinoids, and Z-drugs, including hyperbolic tapering principles.', 'Clinical Reference'),
   {
     id: '988-lifeline',
     title: '988 Suicide & Crisis Lifeline',

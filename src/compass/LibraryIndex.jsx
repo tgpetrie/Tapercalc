@@ -10,7 +10,8 @@ export const LIBRARY_TOPICS = {
 
 const LIBRARY_SECTIONS = [
   { id: 'process', title: 'Understanding the Process', lead: 'descent',
-    priority: ['equivalents', 'liquid-supplies', 'how-compass-calculates', 'crossover-restoration', 'dependence-and-addiction', 'interactions'] },
+    priority: ['guide-nice-ng215', 'guide-asam-benzodiazepine', 'guide-maudsley-hyperbolic', 'guide-ashton-manual',
+      'equivalents', 'liquid-supplies', 'how-compass-calculates', 'crossover-restoration', 'dependence-and-addiction', 'interactions'] },
   { id: 'body', title: 'Body & Nervous System', lead: 'nervous-system',
     priority: ['what-to-expect', 'waves', 'persistent-symptoms', 'vision-and-sensory-symptoms'] },
   { id: 'support', title: 'Support, Tools & Printables', lead: 'behavioral-tools',
