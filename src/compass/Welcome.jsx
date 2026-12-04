@@ -22,7 +22,15 @@ const COPY = {
 };
 
 function CompassDial() {
+  const sheen = useId();
   return <svg className="landing__dial" viewBox="0 0 320 260" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id={sheen} x1="0%" y1="100%" x2="100%" y2="0%">
+        <stop offset="35%" stopColor="currentColor" stopOpacity="0" />
+        <stop offset="58%" stopColor="currentColor" />
+        <stop offset="76%" stopColor="currentColor" stopOpacity="0" />
+      </linearGradient>
+    </defs>
     <g className="landing__dial-guides" strokeWidth="1">
       <path d="M24 130h272M160 16v228M67 37l186 186M67 223 253 37" />
       <circle cx="160" cy="130" r="112" />
@@ -34,7 +42,9 @@ function CompassDial() {
       <path d="M160 31v12m0 174v12M61 130h12m174 0h12" />
       <circle cx="160" cy="130" r="10" />
     </g>
-    <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round" transform="rotate(27 160 130)">
+    <circle className="landing__dial-sheen" cx="160" cy="130" r="97" stroke={`url(#${sheen})`} strokeWidth="1.75" />
+    <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round">
+      <path className="landing__dial-needle-face" d="M160 53l16 77h-16z" />
       <path d="m160 53 16 77-16 77-16-77z" />
       <path d="M144 130h32m-16-77v154" />
       <circle cx="160" cy="130" r="3" />
@@ -60,12 +70,13 @@ export default function Welcome({ resume, onResume, onGuest, onSample, onCalcula
             </button>
             <button className="door" type="button" onClick={onCalculator}>Open taper calculator</button>
           </div>
+          <p className="welcome__fine--plain">Your workspace is stored privately on this device. Use a Compass backup to move it between devices.</p>
         </div>
         <div className="landing__hero-art"><CompassDial /></div>
       </section>
 
       <section aria-labelledby="explore-home">
-        <h2 id="explore-home">Explore Without Starting a Plan</h2>
+        <h2 id="explore-home" className="section-heading">Explore Resources to Help Along the Way</h2>
         <DoorGrid items={EXPLORE_DOORS} onOpen={onExplore} label="exploration doors" />
       </section>
 
@@ -74,7 +85,6 @@ export default function Welcome({ resume, onResume, onGuest, onSample, onCalcula
           <button className="margin-link" type="button" onClick={onCreateAccount}>Create an account</button>
         </div>}
         {notice && <p className="welcome__error" role="alert">{notice}</p>}
-        <p className="welcome__fine--plain">Your workspace is stored privately on this device. Use a Compass backup to move it between devices.</p>
       </div>
 
       <footer className="welcome__fine">

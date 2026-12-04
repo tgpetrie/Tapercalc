@@ -8,6 +8,9 @@ export default defineConfig({
           if (id.includes('/node_modules/dexie/') || id.includes('/node_modules/@supabase/')) {
             return 'storage';
           }
+          if (id.endsWith('/src/data/resources.js')) {
+            return 'resources';
+          }
         },
       },
     },

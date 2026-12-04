@@ -79,7 +79,7 @@ export function RestPointForm({ onSave, onCancel, openAllowed = true }) {
       <textarea value={note} onChange={event => setNote(event.target.value)} rows={3} />
     </label>
     <div className="maptable__actions">
-      <button className="door door--primary" type="submit">Log Rest Point</button>
+      <button className="door" type="submit">Log Rest Point</button>
       <button className="door" type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>;

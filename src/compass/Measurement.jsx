@@ -1,50 +1,53 @@
 import React from 'react';
 import { FORMULATION_REVIEW, SLOTS, SYRINGE_GRADUATIONS, SYRINGE_SIZES, incrementMg, isLiquid, measureDose, tidy } from './measurement.js';
 
-export function FormulationFields({ value = {}, onChange }) {
+const TYPES = [['', 'Unspecified'], ['tablet', 'Tablet'], ['liquid', 'Oral liquid'], ['compounded', 'Compounded oral liquid']];
+
+function MeasurementChoice({ cards, label, value, options, onChange, required }) {
+  if (!cards) return <label className="welcome__field">{label}
+    <select value={value} required={required} onChange={event => onChange(event.target.value)}>
+      {options.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+    </select>
+  </label>;
+  return <fieldset className="measurement-choice">
+    <legend>{label}</legend>
+    <div className="draft-pills">
+      {options.filter(([id]) => !required || id !== '').map(([id, title]) => <label key={id} className="chip">
+        <input type="radio" name={label} required={required} checked={String(id) === String(value)}
+          onChange={() => onChange(id)} />{title}
+      </label>)}
+    </div>
+  </fieldset>;
+}
+
+export function FormulationFields({ value = {}, onChange, cards = false }) {
   const change = (key, next) => onChange({ ...value, verified: false, [key]: next });
   const number = (key, label) => <label className="welcome__field">{label}
     <input type="number" min="0.000001" step="any" value={value[key] || ''}
       onChange={event => change(key, Number(event.target.value))} required />
   </label>;
   return <div className="clinical-fields">
-    <label className="welcome__field">Formulation
-      <select value={value.type || ''} onChange={event => onChange({ type: event.target.value, syringeSize: 1, graduation: 0.01 })}>
-        <option value="">Unspecified</option>
-        <option value="tablet">Tablet</option>
-        <option value="liquid">Oral liquid</option>
-        <option value="compounded">Compounded oral liquid</option>
-      </select>
-    </label>
+    <MeasurementChoice cards={cards} label="Formulation" value={value.type || ''} options={TYPES}
+      onChange={type => onChange({ type, syringeSize: 1, graduation: 0.01 })} />
     {value.type === 'tablet' && <>
       {number('strength', 'Tablet strength (mg)')}
-      <label className="welcome__field">Scoring
-        <select required value={value.scoring || ''} onChange={event => change('scoring', Number(event.target.value))}>
-          <option value="">Select scoring</option>
-          <option value={1}>Whole only</option>
-          <option value={0.5}>Scored halves (0.5)</option>
-        </select>
-      </label>
+      <MeasurementChoice cards={cards} label="Scoring" required value={value.scoring || ''}
+        options={[[ '', 'Select scoring'], [1, 'Whole only'], [0.5, 'Scored halves (0.5)']]}
+        onChange={choice => change('scoring', Number(choice))} />
     </>}
     {isLiquid(value) && <>
       {number('concentration', 'Concentration (mg/mL)')}
-      <label className="welcome__field">Oral syringe size
-        <select value={value.syringeSize} onChange={event => change('syringeSize', Number(event.target.value))}>
-          {SYRINGE_SIZES.map(size => <option key={size} value={size}>{size} mL</option>)}
-        </select>
-      </label>
-      <label className="welcome__field">Syringe graduation
-        <select value={value.graduation} onChange={event => change('graduation', Number(event.target.value))}>
-          {SYRINGE_GRADUATIONS.map(size => <option key={size} value={size}>{size} mL</option>)}
-        </select>
-      </label>
+      <MeasurementChoice cards={cards} label="Oral syringe size" value={value.syringeSize}
+        options={SYRINGE_SIZES.map(size => [size, `${size} mL`])} onChange={choice => change('syringeSize', Number(choice))} />
+      <MeasurementChoice cards={cards} label="Syringe graduation" value={value.graduation}
+        options={SYRINGE_GRADUATIONS.map(size => [size, `${size} mL`])} onChange={choice => change('graduation', Number(choice))} />
       <label><input type="checkbox" checked={Boolean(value.verified)}
         onChange={event => change('verified', event.target.checked)} /> Measurements verified with my pharmacist or prescriber</label>
     </>}
   </div>;
 }
 
-export function SlotFields({ strategy, onChange }) {
+export function SlotFields({ strategy, onChange, cards = false }) {
   return <fieldset className="clinical-fields">
     <legend>Dose slots</legend>
     <label><input type="checkbox" checked={Boolean(strategy.slots)}
@@ -54,11 +57,8 @@ export function SlotFields({ strategy, onChange }) {
         <input type="number" min="0" step="any" value={strategy.slots[slot] ?? ''}
           onChange={event => onChange({ slots: { ...strategy.slots, [slot]: Number(event.target.value) } })} />
       </label>)}
-      <label className="welcome__field">Reduce this slot
-        <select value={strategy.targetSlot} onChange={event => onChange({ targetSlot: event.target.value })}>
-          {SLOTS.map(slot => <option key={slot}>{slot}</option>)}
-        </select>
-      </label>
+      <MeasurementChoice cards={cards} label="Reduce this slot" value={strategy.targetSlot}
+        options={SLOTS.map(slot => [slot, slot])} onChange={targetSlot => onChange({ targetSlot })} />
       <p className="num">Daily total {tidy(Object.values(strategy.slots).reduce((a, b) => a + b, 0))} mg</p>
     </>}
   </fieldset>;
@@ -155,8 +155,9 @@ export function DailyMeasurement({ strategy, baseline, dose, previousDose = dose
   const amounts = result.slots ? Object.values(result.slots) : [dose];
   const offScore = tablet && amounts.some(amount =>
     Math.abs(amount - Math.round(amount / incrementMg(form)) * incrementMg(form)) > 1e-9);
-  const syringe = (ml, label) => ml > 0 && ml <= form.syringeSize &&
-    <Syringe ml={ml} size={form.syringeSize} graduation={form.graduation} label={label} />;
+  const syringe = (ml, label) => ml <= form.syringeSize
+    ? <Syringe ml={ml} size={form.syringeSize} graduation={form.graduation} label={label} />
+    : <p className="draft-preview__note">This volume exceeds the selected syringe size. Ask your pharmacist how to measure it.</p>;
   return <div className="measurement num">
     <div className="measurement__volume">{result.ml != null ? `${result.ml} mL` : `${dose} mg`}</div>
     {result.rounded != null && <div>{result.rounded} mg measurable · {dose} mg nominal</div>}

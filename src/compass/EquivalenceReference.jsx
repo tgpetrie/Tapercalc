@@ -61,7 +61,7 @@ export default function EquivalenceReference({ onBack, onAdd, onOpenNotes }) {
   }
 
   return <div className="reading">
-    <button className="back-link" onClick={onBack}>← the shelf</button>
+    <button className="back-link" onClick={onBack}>← Back to Library</button>
     <h2>ASAM dose-equivalents reference</h2>
     <p><strong>A Map, Not a Calculator.</strong> Equivalent doses are approximate and vary by age, metabolism, and co-medications. When a crossover is appropriate, a prescriber may transition the dose over 1–2 weeks. Never switch on your own.</p>
     <p><a href={ASAM_EQUIVALENTS_URL} target="_blank" rel="noreferrer">Official ASAM dose-equivalents table</a></p>

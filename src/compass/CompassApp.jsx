@@ -266,6 +266,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
           onReviewDraft={draft => { setReviewDraft(draft); setPlanView('route'); }}
           onOpenRoute={() => { setReviewDraft(null); setPlanView('route'); }}
           onOpenEquivalents={() => openLibrarySection('equivalents')}
+          onOpenLiquids={() => openLibrarySection('liquid-supplies')}
           onOpenSupport={() => openLibrarySection('taper-support')} />
       </div>
       <SafetyFooter />
@@ -293,6 +294,7 @@ function PublicTools({ initialView, onClose, onSignIn, theme, onTheme, children 
       <div hidden={showLibrary}>
         <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}
           onOpenSupport={() => openLibrary('taper-support')}
+          onOpenLiquids={() => openLibrary('liquid-supplies')}
           onOpenEquivalents={() => openLibrary('equivalents')} />
       </div>
       {showLibrary && (

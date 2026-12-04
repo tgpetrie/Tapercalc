@@ -28,7 +28,7 @@ function TagForm({ kind, catalog, entry, onSave, onCancel }) {
     </fieldset>}
     {duplicate && <p className="check-in-muted" role="status">A tag with that name already exists. Archived tags can be restored.</p>}
     <div className="settings__actions">
-      <button className="door door--primary" type="submit" disabled={!name || duplicate}>{entry ? 'Save name' : 'Add & log'}</button>
+      <button className="door" type="submit" disabled={!name || duplicate}>{entry ? 'Save name' : 'Add & log'}</button>
       <button className="margin-link" type="button" onClick={onCancel}>Cancel</button>
     </div>
   </form>;

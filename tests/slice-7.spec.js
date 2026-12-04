@@ -10,7 +10,7 @@ test('the public calculator links directly to both ASAM comparison models and th
   const result = page.locator('.equivalence-comparison');
   await expect(result).toContainText('VA/DoD 202110 mg');
   await expect(result).toContainText('Ashton 200220 mg');
-  await page.getByRole('button', { name: '← the shelf' }).click();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
   await openLibraryCard(page, /People & Support Groups/);
   await expect(page.getByRole('link', { name: /Inner Compass Initiative/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /therapy provider|CBT-I provider by telemedicine/ })).toBeVisible();
@@ -33,7 +33,9 @@ test('medicines and saved questions reach the clinician header and all three she
   await page.getByRole('button', { name: '← back' }).click();
 
   await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await openLibraryCard(page, /Questions to Ask Your Prescriber or Pharmacist/);
+  await openLibraryCard(page, /Printable tools/);
+  await page.getByRole('button', { name: 'Preview & Customize Appointment Prep Sheet' }).click();
+  await page.getByRole('button', { name: 'Questions to Ask Your Prescriber or Pharmacist' }).click();
   const questions = page.locator('.question-list button');
   await expect(questions).toHaveCount(6);
   for (const question of await questions.all()) await question.click();
@@ -41,23 +43,24 @@ test('medicines and saved questions reach the clinician header and all three she
   await page.getByRole('button', { name: 'Open Clinic Review Notes' }).click();
   await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(6);
   await page.getByRole('button', { name: 'Close notes' }).click();
-  await page.getByRole('button', { name: '← the shelf' }).click();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
   await openLibraryCard(page, /Clinician Printout/);
   await expect(page.getByRole('region', { name: 'Concurrent Medications' })).toContainText('Example medicine');
   await expect(page.locator('.clinic-questions-print li')).toHaveCount(6);
   await page.pdf({ path: testInfo.outputPath('slice-7-clinician.pdf'), format: 'Letter' });
 
-  await page.getByRole('button', { name: '← the shelf' }).click();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
   await openLibraryCard(page, /Printable tools/);
   for (const [label, requiredText, filename] of [
-    ['Pocket Card', 'Example medicine', 'pocket.pdf'],
-    ['Journal Sheet', 'Date & Days Since Last Cut', 'journal.pdf'],
-    ['Guide Sheet', 'VA National Center for PTSD · CBT-i Coach', 'cbt.pdf'],
+    ['Wallet Pocket Card', 'Example medicine', 'pocket.pdf'],
+    ['Journal Sheet', 'Actual dose (mg or mL)', 'journal.pdf'],
+    ['Micro-Taper Log', 'Drawn volume (mL)', 'micro-taper.pdf'],
+    ['Appointment Prep Sheet', 'Questions for the visit', 'appointment.pdf'],
   ]) {
-    await page.getByRole('button', { name: new RegExp(label) }).click();
+    await page.getByRole('button', { name: `Preview & Customize ${label}`, exact: true }).click();
     await expect(page.getByText(requiredText, { exact: false })).toBeVisible();
     await page.evaluate(() => { window.print = () => document.body.setAttribute('data-print-requested', 'yes'); });
-    await page.getByRole('button', { name: 'Print This Sheet' }).click();
+    await page.getByRole('button', { name: 'Print / Save PDF', exact: true }).click();
     await expect(page.locator('body')).toHaveAttribute('data-print-requested', 'yes');
     await page.evaluate(() => document.body.removeAttribute('data-print-requested'));
     await page.pdf({ path: testInfo.outputPath(filename), format: 'Letter' });

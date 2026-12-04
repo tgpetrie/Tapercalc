@@ -1,25 +1,26 @@
-import React from 'react';
-import { CLINICAL_RESOURCES } from '../data/resources.js';
+import React, { useEffect, useState } from 'react';
 import { ConcurrentMedicationList } from './ConcurrentMedications.jsx';
 import { activeHold, currentDose, fmtDose, prettyDate } from './model.js';
 import { classify } from './drugClasses.js';
 
 export const PRINTABLE_TOOLS = [
-  { id: 'print-pocket', label: 'Pocket Card', title: 'My Full Medicine & Interaction Check' },
-  { id: 'print-journal', label: 'Journal Sheet', title: 'Wave or Relapse? Pattern Log' },
-  { id: 'print-cbt', label: 'Guide Sheet', title: 'Pairing CBT or CBT-I With Your Taper' },
+  { id: 'print-appointment', label: 'Appointment Prep Sheet', title: 'Prescriber / Pharmacist Appointment Prep', format: 'US Letter · 1 page' },
+  { id: 'print-pocket', label: 'Wallet Pocket Card', title: 'My Full Medicine & Interaction Check', format: 'US Letter · Cut & fold' },
+  { id: 'print-journal', label: 'Journal Sheet', title: 'Daily Dose & Symptom Log', format: 'US Letter · 7 rows' },
+  { id: 'print-micro', label: 'Micro-Taper Log', title: 'Daily Micro-Taper Measurement Log', format: 'US Letter · 7 rows' },
 ];
 
-const COLUMNS = ['Date & Days Since Last Cut', 'What Showed Up (Physical, Sensory, Sleep, Mood)', 'Familiar or New?', 'What Helped / Rest Point Decision'];
+const JOURNAL_COLUMNS = ['Date and time', 'Actual dose (mg or mL)', 'Sleep, symptoms, and timing', 'What helped or what to ask'];
+const MICRO_COLUMNS = ['Date and dose slot', 'Target dose (mg)', 'Drawn volume (mL)', 'Actual dose (mg)', 'Checked □'];
 
-function PocketCard({ state, heading }) {
+function PocketCard({ state, heading, medicine }) {
   const hold = state && activeHold(state);
   const benzodiazepine = state && (state.drugClass || classify(state.medication)) === 'benzodiazepine';
   const dose = !state || state.baselineRecorded === false ? 'Not recorded' : state.doseSchedule.includes('as needed')
     ? 'As-needed dosing' : fmtDose(hold?.dose ?? currentDose(state));
   return <div className="pocket-card num">
     {heading}
-    <p><strong>Primary medication</strong> {state?.medication || '________________'}</p>
+    <p><strong>Primary medication</strong> {medicine || '________________'}</p>
     <p><strong>Recorded daily dose</strong> {state ? dose : '________ mg'}</p>
     <p><strong>Active Rest Point</strong> {hold ? hold.isOpenEnded ? 'Open-ended' : `Scheduled until ${prettyDate(hold.endsOn)}` : state ? 'None active' : '________'}</p>
     <strong>Concurrent Medications</strong>
@@ -30,46 +31,92 @@ function PocketCard({ state, heading }) {
   </div>;
 }
 
-function PatternLog() {
+function DoseLogSheet({ micro, medicine, value }) {
+  const columns = micro ? MICRO_COLUMNS : JOURNAL_COLUMNS;
   return <>
-    <p>Record when symptoms appeared, what felt familiar, and what helped. Bring the sheet to your care team to discuss patterns and whether to hold.</p>
-    <table className="summary__table pattern-sheet num" aria-label="Symptom pattern log">
-      <thead><tr>{COLUMNS.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{Array.from({ length: 7 }, (_, row) => <tr key={row}>{COLUMNS.map(label => <td key={label} />)}</tr>)}</tbody>
+    <p>Medication {medicine || '____________________'} &nbsp; Week of ____________________</p>
+    {micro ? <p>Pharmacy-confirmed concentration {value || '______'} mg/mL &nbsp; Syringe graduation ______ mL</p>
+      : <p>Last dose change ____________________ &nbsp; Rest Point dates ____________________</p>}
+    <table className="summary__table pattern-sheet" aria-label={micro ? 'Micro-taper measurement log' : 'Daily dose and symptom log'}>
+      <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{Array.from({ length: 7 }, (_, row) => <tr key={row}>{columns.map(label => <td key={label} />)}</tr>)}</tbody>
     </table>
+    <p>Follow-up questions __________________________________________________</p>
   </>;
 }
 
-function BehavioralGuide() {
+function AppointmentSheet({ medicine, dose, pace, symptoms }) {
   return <>
-    <h3>What to ask a therapist</h3>
-    <blockquote>Do you offer CBT-I for insomnia or CBT for anxiety, and are you comfortable working with someone gradually tapering a benzodiazepine?</blockquote>
-    <p>Ask how you and your therapist will adapt the work during a difficult stretch and whether they can coordinate with your prescriber.</p>
-    <h3>Keep a separate sleep record</h3>
-    <p>Record bedtime, wake time, estimated time to fall asleep, awakenings, and how you felt in the morning. Keep daily mg or mL calculations in your taper record. At an appointment you can look at the two records side by side.</p>
-    <p>The VA’s free CBT-i Coach app for iOS and Android is designed to use with a provider. The VA also offers Insomnia Coach for self-guided use.</p>
-    <p><a href={CLINICAL_RESOURCES.cbtCoach} target="_blank" rel="noreferrer">VA National Center for PTSD · CBT-i Coach</a></p>
+    <p><strong>Medication</strong> {medicine || '____________________'} &nbsp; <strong>Current daily dose</strong> {dose || '____________'}</p>
+    <p><strong>Current taper pace</strong> {pace || '____________________'} &nbsp; <strong>Last change date</strong> ____________</p>
+    <p><strong>Symptoms to discuss</strong> {symptoms || '___________________________________________________'}</p>
+    <h3>Questions for the visit</h3>
+    <ul>
+      <li>How should we review worsening symptoms, and when should we follow up?</li>
+      <li>Can a commercial liquid meet my needs, or should we discuss a compounded product?</li>
+      <li>What concentration, syringe size, and graduations should I use? Can we verify the smallest planned amount together?</li>
+      <li>Which medicines or supplements should the pharmacist check for interactions?</li>
+    </ul>
+    <p><strong>Decisions and next steps</strong> ___________________________________________________</p>
   </>;
 }
 
 export default function PrintableTools({ selected, state, onBack, onOpen, onQuestions }) {
+  const [drafts, setDrafts] = useState({});
+  const [printNext, setPrintNext] = useState(null);
   const tool = PRINTABLE_TOOLS.find(item => item.id === selected);
+  const draft = drafts[selected] || {};
+  const medicine = draft.medicine ?? state?.medication ?? '';
+  const dose = draft.dose ?? (state && state.baselineRecorded !== false && !state.doseSchedule.includes('as needed') ? fmtDose(currentDose(state)) : '');
+  useEffect(() => {
+    if (!printNext || printNext !== selected) return;
+    const frame = requestAnimationFrame(() => {
+      setPrintNext(null);
+      window.print();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [printNext, selected]);
+  function field(name, label, value = draft[name] ?? '') {
+    return <label className="welcome__field">{label}<input value={value} maxLength={90}
+      onChange={event => setDrafts(previous => ({
+        ...previous, [selected]: { ...previous[selected], [name]: event.target.value },
+      }))} /></label>;
+  }
   if (!tool) return <div className="reading">
-    <button className="back-link" onClick={onBack}>← the shelf</button>
+    <button className="back-link" onClick={onBack}>← Back to Library</button>
     <h2>Printable tools</h2>
-    <button type="button" className="door" onClick={onQuestions}>Questions to Ask Your Prescriber or Pharmacist</button>
-    <ul className="shelf">{PRINTABLE_TOOLS.map(item => <li key={item.id}><button type="button" onClick={() => onOpen(item.id)}>
-      {item.label}<span className="shelf__hint">{item.title}</span>
-    </button></li>)}</ul>
+    <div className="print-studio-grid">{PRINTABLE_TOOLS.map(item => <article className="print-studio-card" key={item.id}>
+      <div className="print-studio-thumbnail" aria-hidden="true"><span /><span /><span /><span /></div>
+      <span className="num print-studio-format">{item.format}</span>
+      <h3>{item.label}</h3><p>{item.title}</p>
+      <div className="settings__actions">
+        <button className="door" type="button" aria-label={`Preview & Customize ${item.label}`} onClick={() => onOpen(item.id)}>Preview &amp; Customize</button>
+        <button className="margin-link" type="button" aria-label={`Print / Save PDF ${item.label}`} onClick={() => {
+          setPrintNext(item.id);
+          onOpen(item.id);
+        }}>Print / Save PDF</button>
+      </div>
+    </article>)}</div>
   </div>;
 
   const heading = <header className="printable-tool__header"><p>COMPASS {tool.label}</p><h2>{tool.title}</h2></header>;
   return <article className={`reading printable-tool ${selected === 'print-pocket' ? 'printable-tool--pocket' : ''}`}>
     <div className="printable-tool__controls settings__actions">
+      <button className="back-link" onClick={onBack}>← Back to Library</button>
       <button className="back-link" onClick={() => onOpen('printables')}>← printable tools</button>
-      <button className="door door--primary" type="button" onClick={() => window.print()}>Print This Sheet</button>
+      <button className="door door--primary" type="button" onClick={() => window.print()}>Print / Save PDF</button>
     </div>
-    {selected === 'print-pocket' ? <PocketCard state={state} heading={heading} />
-      : <>{heading}{selected === 'print-journal' ? <PatternLog /> : <BehavioralGuide />}</>}
+    <div className="printable-tool__controls print-customization">
+      {field('medicine', 'Medication on this sheet', medicine)}
+      {selected === 'print-appointment' && <>
+        {field('dose', 'Current daily dose', dose)}{field('pace', 'Taper pace')}{field('symptoms', 'Top symptoms')}
+        <button type="button" className="door" onClick={onQuestions}>Questions to Ask Your Prescriber or Pharmacist</button>
+      </>}
+      {selected === 'print-micro' && field('concentration', 'Pharmacy-confirmed concentration (mg/mL)')}
+    </div>
+    {selected === 'print-pocket' ? <PocketCard state={state} heading={heading} medicine={medicine} />
+      : <>{heading}{selected === 'print-appointment'
+        ? <AppointmentSheet medicine={medicine} dose={dose} pace={draft.pace} symptoms={draft.symptoms} />
+        : <DoseLogSheet micro={selected === 'print-micro'} medicine={medicine} value={draft.concentration} />}</>}
   </article>;
 }

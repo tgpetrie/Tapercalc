@@ -3,14 +3,14 @@ import { openLibraryCard } from './library-helpers.js';
 import { CORE_SYMPTOMS, SENSORY_STARTERS } from '../src/compass/dailyCheckIn.js';
 import { freshState } from '../src/compass/model.js';
 
-test('the mobile landing prioritizes local entry and the Library offers a compact topic index and all seven video links', async ({ page }) => {
+test('the mobile landing prioritizes local entry and the Library offers direct access to the curated videos', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Start a taper record' })).toHaveClass(/door--primary/);
   await expect(page.getByText(/stored privately on this device/)).toBeVisible();
   await page.getByRole('button', { name: 'Open taper calculator' }).click();
   await page.getByRole('button', { name: 'Taper support' }).click();
-  await page.getByRole('button', { name: '← the shelf' }).click();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
 
   await expect(page.getByRole('region', { name: 'Quick Doors' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Wave or Something Else?' })).toBeVisible();
@@ -20,11 +20,11 @@ test('the mobile landing prioritizes local entry and the Library offers a compac
   await openLibraryCard(page, /Vision, Agoraphobia & Surprising Sensory Symptoms/);
   await expect(page.getByRole('heading', { name: 'When vision changes are urgent' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'National Eye Institute on retinal detachment' })).toBeVisible();
-  await page.getByRole('button', { name: '← the shelf' }).click();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
   await page.getByRole('button', { name: 'Videos & Support', exact: true }).click();
-  await openLibraryCard(page, /^Video Library /);
+  await page.getByRole('button', { name: /^Video Library Clinical talks/ }).click();
   const videos = page.getByRole('link', { name: /Open on YouTube/ });
-  await expect(videos).toHaveCount(7);
+  await expect(videos).toHaveCount(19);
   for (const link of await videos.all()) {
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -32,12 +32,50 @@ test('the mobile landing prioritizes local entry and the Library offers a compac
   await expect(page.locator('iframe')).toHaveCount(0);
   for (const [topic, count] of [
     ['Tapering Guidelines', 1], ['Post-Taper & Waves', 4], ['Symptoms & Nervous System', 3],
-    ['Family & Relationships', 1], ['All', 7],
+    ['Family & Relationships', 1], ['Tapering Fundamentals', 3], ['All', 19],
   ]) {
     await page.getByRole('button', { name: topic, exact: true }).click();
     await expect(videos).toHaveCount(count);
   }
+  await expect(page.locator('.video-card__duration')).toHaveCount(18);
+  await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({ body: '' }));
+  const questionVideo = page.locator('.video-card').filter({ hasText: 'Common Patient Questions About Benzodiazepine Tapering' });
+  await expect(questionVideo.locator('.video-card__duration')).toHaveText('10:30');
+  await questionVideo.getByText('Jump to a chapter').click();
+  await questionVideo.getByRole('button', { name: /What happens during a taper/ }).click();
+  await expect(questionVideo.locator('iframe')).toHaveAttribute('src', /neGNt1vMWB8.*start=208/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+});
+
+test('coping exercises and persistent symptoms are in separate Library categories', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: 'Support, Coping & Behavioral Tools', exact: true }).click();
+  await openLibraryCard(page, /Support, Coping & Behavioral Tools getting out of bed/);
+  const exercise = page.getByRole('region', { name: 'Choose a first step' });
+  await exercise.getByRole('button', { name: 'Freshen up' }).click();
+  await expect(exercise.getByRole('status')).toContainText('washcloth at the bedside');
+  await page.getByRole('button', { name: '← Back to Library' }).click();
+  await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Clinical Nuance', exact: true }).click();
+  await openLibraryCard(page, /When Symptoms Persist After Tapering/);
+  await expect(page.getByRole('heading', { name: 'When Symptoms Persist After Tapering' })).toBeVisible();
+});
+
+test('liquid reference is reachable from the calculator and filters labeled concentrations', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#calculator');
+  await page.getByRole('button', { name: 'Liquid formulations & oral syringes' }).click();
+  await expect(page.getByRole('heading', { name: 'Liquid Formulations, Compounding & Oral Syringes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Antidepressants', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Find a medication' }).fill('sertraline');
+  const row = page.getByRole('row').filter({ hasText: 'Sertraline' });
+  await expect(row).toContainText('20 mg/mL');
+  await expect(row).toContainText('Dilute each dose');
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Watch oral-syringe measurement' }).click();
+  await expect(page.getByRole('button', { name: 'Liquid & Syringe Measurement' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Video Library', exact: true })).toBeVisible();
 });
 
 test('the public calculator and Library hide diazepam-equivalence prompts for each non-benzo class', async ({ page }) => {
@@ -49,7 +87,7 @@ test('the public calculator and Library hide diazepam-equivalence prompts for ea
     await classPicker.selectOption(classId);
     await expect(explorer).toHaveCount(0);
     await page.getByRole('button', { name: 'Taper support' }).click();
-    await page.getByRole('button', { name: '← the shelf' }).click();
+    await page.getByRole('button', { name: '← Back to Library' }).click();
     await expect(explorer).toHaveCount(0);
     await page.getByRole('button', { name: 'Calculator', exact: true }).click();
   }
@@ -76,7 +114,7 @@ test('a saved profile shows both sensory starter tags in Today', async ({ page }
 test('public Home opens all four exploration doors without setting up a record', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-  const explore = page.getByRole('region', { name: 'Explore Without Starting a Plan' });
+  const explore = page.getByRole('region', { name: 'Explore Resources to Help Along the Way' });
   await expect(explore.getByRole('button')).toHaveCount(4);
   for (const [door, title] of [
     ['Field Guide & Library', 'Library'],
@@ -87,7 +125,7 @@ test('public Home opens all four exploration doors without setting up a record',
     await explore.getByRole('button', { name: new RegExp(door) }).click();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     if (door === 'Doctor Visit & Printables') {
-      await expect(page.getByRole('button', { name: 'Questions to Ask Your Prescriber or Pharmacist' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Preview & Customize Appointment Prep Sheet' })).toBeVisible();
     }
     await page.getByRole('button', { name: 'Compass home' }).click();
   }
@@ -107,6 +145,6 @@ test('public Home opens all four exploration doors without setting up a record',
   await video.getByRole('button', { name: /What Are/ }).click();
   await expect(video.getByRole('link', { name: /Open on YouTube/ })).toHaveAttribute('href', /youtube\.com/);
   await search.fill('pocket');
-  await expect(page.getByRole('button', { name: /Pocket Card/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Printable tools/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 });

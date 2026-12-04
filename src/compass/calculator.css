@@ -193,7 +193,7 @@
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--hairline);
-  border-radius: 9999px;
+  border-radius: var(--radius-action);
   padding: 8px 16px;
   min-height: 2.65rem;
   font: inherit;
@@ -296,6 +296,27 @@
 .draft-endpoint { margin: 16px 0 8px; }
 .draft-field-label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--ink); }
 .draft-endpoint__value { margin-top: 12px; }
+
+.calculator-advanced > summary {
+  border: 1px solid var(--accent-brass-ink);
+  border-radius: var(--radius-surface);
+  background: var(--accent-brass-wash);
+  padding: 12px 14px;
+}
+.calculator-advanced > summary span {
+  display: block;
+  color: var(--ink-soft);
+  padding-inline-start: 16px;
+  font-size: 0.8125rem;
+}
+.measurement-choice { border: 0; padding: 0; margin: 0; }
+.measurement-choice legend { margin-bottom: 6px; font-weight: 600; }
+.measurement-choice .chip { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.measurement-choice .chip:has(:checked) { border-color: var(--accent-brass-ink); background: var(--accent-brass-wash); }
+.projection-calendar { margin-block: 16px 24px; }
+.projection-calendar .calendar-grid { margin-top: 8px; }
+.projection-calendar .calendar-cell { grid-template-rows: auto auto; }
+.projection-calendar .calendar-cell[aria-pressed='true'] { background: var(--accent-brass-wash); }
 .draft-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .draft-pills .chip { text-align: left; }
 .draft-sliders {

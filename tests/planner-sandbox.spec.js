@@ -9,6 +9,7 @@ test('the calculator starts at zero and updates the dose, syringe, and curve whi
   const target = page.getByRole('spinbutton', { name: 'Lower daily dose (mg)' });
   await expect(zero).toHaveAttribute('aria-pressed', 'true');
   await expect(target).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'What-if examples' })).toHaveCount(0);
   await page.getByRole('spinbutton', { name: 'Starting daily dose' }).fill('4');
   await page.getByText('Draft options', { exact: true }).click();
   await page.getByLabel('Start date', { exact: true }).fill('2026-12-03');
@@ -20,12 +21,13 @@ test('the calculator starts at zero and updates the dose, syringe, and curve whi
   const initialCurve = await curve.getAttribute('d');
 
   await page.getByText('Formulation and dose slots', { exact: true }).click();
-  await page.getByRole('combobox', { name: 'Formulation', exact: true }).selectOption('liquid');
+  await page.getByRole('radio', { name: 'Oral liquid', exact: true }).check();
   await page.getByRole('spinbutton', { name: 'Concentration (mg/mL)' }).fill('4');
   await expect(sandbox.getByRole('img', { name: /plunger at 0.95 mL/ })).toBeVisible();
 
   await sandbox.getByRole('button', { name: 'Steady', exact: true }).click();
   await expect(sandbox).toContainText('4.00 mg → 3.60 mg (−0.40 mg)');
+  await expect(sandbox.getByRole('status')).toContainText('10% of the current dose every 2 weeks');
   await expect(sandbox.getByRole('img', { name: /plunger at 0.9 mL/ })).toBeVisible();
   await expect(curve).not.toHaveAttribute('d', initialCurve);
   await page.getByRole('slider', { name: 'Step length' }).press('ArrowRight');
@@ -46,6 +48,14 @@ test('the calculator starts at zero and updates the dose, syringe, and curve whi
   await page.getByRole('button', { name: 'See projection' }).click();
   const table = page.getByRole('table', { name: 'Projected daily doses by date' });
   await expect(table.getByRole('row').nth(2)).toContainText('Dec 24, 2026');
+  const calendar = page.getByRole('region', { name: 'Projected chart and calendar' });
+  await expect(calendar).toContainText('Full projection');
+  await calendar.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(calendar).toContainText('364 days');
+  await calendar.getByRole('button', { name: /Dec 24, 2026.*dose change/ }).click();
+  await expect(calendar.getByRole('status')).toContainText('3.6 mg nominal');
+  await calendar.getByRole('button', { name: 'Zoom out' }).click();
+  await expect(calendar).toContainText('Full projection');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 });
 

@@ -42,7 +42,7 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   const library = page.getByRole('main');
   await expect(library.getByRole('heading', { name: 'Urgent Warning Signs', exact: true })).toBeVisible();
   await expect(library.getByRole('link', { name: 'text 988', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '← the shelf', exact: true }).click();
+  await page.getByRole('button', { name: '← Back to Library', exact: true }).click();
   await openLibraryCard(page, /Clinician Printout/);
   await expect(page.getByText('PATIENT/CAREGIVER DISCUSSION DRAFT', { exact: false })).toBeVisible();
   await expect(page.getByText('Logged urgent symptom triggers')).toBeVisible();
@@ -58,7 +58,7 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByText('Draft options', { exact: true }).click();
   await page.getByText('Formulation and dose slots', { exact: true }).click();
-  await page.getByRole('combobox', { name: 'Formulation', exact: true }).selectOption('liquid');
+  await page.getByRole('radio', { name: 'Oral liquid', exact: true }).check();
   await page.getByRole('spinbutton', { name: 'Concentration (mg/mL)', exact: true }).fill('10');
   await page.getByRole('checkbox', { name: 'Measurements verified with my pharmacist or prescriber' }).check();
   await page.getByRole('checkbox', { name: 'Target reductions to one dose slot' }).check();

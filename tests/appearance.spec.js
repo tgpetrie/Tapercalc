@@ -69,7 +69,7 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   const root = page.locator('html');
   const variants = page.getByRole('group', { name: 'Visual variation' });
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  const homeRail = page.getByRole('region', { name: 'Explore Without Starting a Plan' }).locator('.editorial-rail');
+  const homeRail = page.getByRole('region', { name: 'Explore Resources to Help Along the Way' }).locator('.editorial-rail');
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 });
     await expect(homeRail).toBeVisible();
@@ -122,6 +122,94 @@ test('the signed-in header and Settings share the device theme', async ({ page }
   await page.getByRole('group', { name: 'Appearance' }).getByRole('button', { name: 'Nightstand' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'nightstand');
   await expect(preference(page, 'Switch to dark mode')).toBeVisible();
+});
+
+test('light body ink and structural borders reach the requested contrast in every variation', async ({ page }) => {
+  await page.goto('/');
+  await preference(page, 'Switch to light mode').click();
+  const variants = page.getByRole('group', { name: 'Visual variation' });
+  for (const name of ['A: Nocturnal Brass', 'B: Swiss Monograph', 'C: Botanical Night']) {
+    await variants.getByRole('button', { name }).click();
+    const pairs = await page.evaluate(() => {
+      const styles = getComputedStyle(document.documentElement);
+      const luminance = name => {
+        const hex = styles.getPropertyValue(name).trim().slice(1);
+        return hex.match(/../g).map(channel => {
+          const value = Number.parseInt(channel, 16) / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        }).reduce((sum, channel, i) => sum + [0.2126, 0.7152, 0.0722][i] * channel, 0);
+      };
+      return ['--bg-canvas', '--bg-surface'].map(bg =>
+        ['--text-primary', '--text-secondary', '--border-hairline'].map(fg => (luminance(bg) + 0.05) / (luminance(fg) + 0.05)));
+    });
+    for (const [body, labels, border] of pairs) {
+      expect(body).toBeGreaterThanOrEqual(7);
+      expect(labels).toBeGreaterThanOrEqual(4.5);
+      expect(border).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});
+
+test('home and library distinguish headings, actions, and illustrated video covers at phone and desktop widths', async ({ page }) => {
+  await page.goto('/');
+  const home = page.getByRole('button', { name: 'Compass home' });
+  const heading = page.getByRole('heading', { name: 'Explore Resources to Help Along the Way' });
+  const hero = page.locator('.landing__hero-art');
+  const needle = hero.locator('.landing__dial-needle');
+  const sheen = hero.locator('.landing__dial-sheen');
+  const primary = page.getByRole('button', { name: 'Start a taper record' });
+  const secondary = page.getByRole('button', { name: 'Open taper calculator' });
+  const sectionTitles = ['Understanding the Process', 'Body & Nervous System', 'Support, Tools & Printables', 'Curated Video Library'];
+
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(hero).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(hero).toHaveCSS('border-top-width', '0px');
+    await expect(needle).toHaveCSS('animation-name', 'compass-needle-drift');
+    await expect(needle).toHaveCSS('animation-duration', '7.5s');
+    await expect(sheen).toHaveCSS('animation-name', 'compass-ring-sweep');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(needle).toHaveCSS('animation-name', 'none');
+    await expect(sheen).toHaveCSS('animation-name', 'none');
+    await expect(heading).toHaveCSS('border-bottom-width', '1px');
+    await expect(heading).toHaveCSS('border-top-width', '0px');
+    await expect(primary).toHaveCSS('border-radius', '3px');
+    await expect(primary).toHaveCSS('background-color', 'rgb(201, 162, 91)');
+    await expect(secondary).toHaveCSS('border-radius', '3px');
+    await expect(secondary).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.locator('main .door--primary')).toHaveCount(1);
+
+    await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+    let previousBottom = null;
+    for (const title of sectionTitles) {
+      const category = page.getByRole('region', { name: title, exact: true });
+      const categoryHeading = category.getByRole('heading', { name: title, exact: true });
+      await expect(categoryHeading).toHaveCSS('border-bottom-width', '1px');
+      const { y, height } = await category.boundingBox();
+      if (previousBottom !== null) expect(y - previousBottom).toBeGreaterThanOrEqual(48);
+      previousBottom = y + height;
+      if (title !== sectionTitles.at(-1)) {
+        await expect(category.locator('.library-entry--featured')).toHaveCount(1);
+        await expect(category.locator('.library-section__rows > article').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      }
+    }
+    const videos = page.getByRole('region', { name: 'Curated Video Library', exact: true });
+    const covers = videos.locator('.video-cover');
+    await expect(covers).toHaveCount(19);
+    await expect(covers.first()).toHaveCSS('aspect-ratio', '16 / 10');
+    await expect(videos.locator('img')).toHaveCount(0);
+    const motifs = await videos.locator('.video-cover__art path').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
+    expect(motifs.every(Boolean)).toBe(true);
+    expect(new Set(motifs).size).toBe(await covers.count());
+    await expect(videos.getByRole('button', { name: /Play Common Patient Questions/ })).toBeVisible();
+    const discovery = page.getByRole('group', { name: 'Filter Library by topic' }).getByRole('button', { name: 'All', exact: true });
+    await expect(discovery).toHaveCSS('font-size', '11px');
+    await expect(discovery).toHaveCSS('border-radius', '3px');
+    const viewport = await page.evaluate(() => ({ visible: document.documentElement.clientWidth, scrollable: document.documentElement.scrollWidth }));
+    expect(viewport.scrollable).toBe(viewport.visible);
+    await home.click();
+  }
 });
 
 test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ page }) => {

@@ -48,7 +48,7 @@ test('the public Library provides three evidence-linked benzodiazepine guides', 
   const classes = page.getByRole('combobox', { name: 'Medication class', exact: true });
   await expect(classes.locator('option')).toHaveCount(4);
   await page.getByRole('button', { name: 'Taper support' }).click();
-  await page.getByRole('button', { name: '← the shelf' }).click();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
   await page.getByRole('button', { name: 'Meds & Supplements', exact: true }).click();
   for (const [title, source, host] of [
     ['Vitamins & Supplements While Taking Benzodiazepines', 'NCCIH on kava', 'nccih.nih.gov'],
@@ -58,7 +58,7 @@ test('the public Library provides three evidence-linked benzodiazepine guides', 
     await openLibraryCard(page, new RegExp(title.replace('.', '\\.')));
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: source, exact: true })).toHaveAttribute('href', new RegExp(host));
-    await page.getByRole('button', { name: '← the shelf' }).click();
+    await page.getByRole('button', { name: '← Back to Library' }).click();
   }
 });
 
@@ -79,7 +79,7 @@ test('the psychedelics guide opens from its shelf and matches the requested Libr
   await expect(page.getByRole('heading', { name: 'Concurrent medications matter' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 
-  await page.getByRole('button', { name: '← the shelf' }).click();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
   const search = page.getByRole('searchbox', { name: 'Search the Library' });
   await search.fill('no-match-for-this-guide');
   await expect(guideCard).toHaveCount(0);

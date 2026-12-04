@@ -4,8 +4,24 @@ import './library-index.css';
 
 export const LIBRARY_TOPICS = {
   all: 'All', body: 'Body & Nervous System', meds: 'Meds & Supplements',
-  tools: 'Tools & Printables', support: 'Videos & Support',
+  tools: 'Tools & Printables', coping: 'Support, Coping & Behavioral Tools',
+  nuance: 'Clinical Nuance', support: 'Videos & Support',
 };
+
+const LIBRARY_SECTIONS = [
+  { id: 'process', title: 'Understanding the Process', lead: 'descent',
+    priority: ['equivalents', 'liquid-supplies', 'how-compass-calculates', 'crossover-restoration', 'dependence-and-addiction', 'interactions'] },
+  { id: 'body', title: 'Body & Nervous System', lead: 'nervous-system',
+    priority: ['what-to-expect', 'waves', 'persistent-symptoms', 'vision-and-sensory-symptoms'] },
+  { id: 'support', title: 'Support, Tools & Printables', lead: 'behavioral-tools',
+    priority: ['prescriber', 'printables', 'taper-support', 'support', 'people', 'caregivers'] },
+];
+
+function sectionFor(entry) {
+  const assigned = LIBRARY_SECTIONS.find(section => section.lead === entry.id || section.priority.includes(entry.id));
+  if (assigned) return assigned.id;
+  return entry.topic === 'meds' ? 'process' : 'support';
+}
 
 const WAVE_TABS = [
   { title: 'Delayed Wave (Days 3–10)', id: 'waves', button: 'Read about waves and windows', points: [
@@ -26,7 +42,7 @@ function WaveCard({ onOpen }) {
   const [selected, setSelected] = useState(0);
   const id = useId();
   return <section className="field-wave" aria-labelledby={`${id}-heading`}>
-    <h2 id={`${id}-heading`}>Wave or Something Else?</h2>
+    <h3 id={`${id}-heading`}>Wave or Something Else?</h3>
     <div className="field-wave__tabs" role="tablist" aria-labelledby={`${id}-heading`}>
       {WAVE_TABS.map((tab, index) => <button key={tab.id} className="chip" type="button" role="tab" id={`${id}-tab-${index}`}
         aria-controls={`${id}-panel-${index}`} aria-selected={selected === index} tabIndex={selected === index ? 0 : -1}
@@ -50,18 +66,19 @@ function WaveCard({ onOpen }) {
   </section>;
 }
 
-function EntryCard({ entry, open, onToggle, onOpen }) {
+function EntryCard({ entry, open, onToggle, onOpen, featured = false }) {
   const id = useId();
-  return <article className="library-entry">
+  return <article className={featured ? 'library-entry library-entry--featured' : 'library-entry'}>
     <h3>
-      <button className="library-entry__toggle" type="button" id={`${id}-button`} aria-expanded={open}
-        aria-controls={id} onClick={onToggle}>
-        <CompassIcon name={entry.icon} />
+      <button className="library-entry__toggle" type="button" id={`${id}-button`}
+        aria-expanded={entry.direct ? undefined : open} aria-controls={entry.direct ? undefined : id}
+        onClick={entry.direct ? () => onOpen(entry.id) : onToggle}>
+        <span className="library-entry__icon"><CompassIcon name={entry.icon} size={featured ? 40 : 20} /></span>
         <span><span className="library-entry__title">{entry.title}</span><span className="library-entry__teaser">{entry.hint}</span></span>
-        <CompassIcon name="down" size={16} />
+        <CompassIcon name={entry.direct ? 'arrow' : 'down'} size={16} />
       </button>
     </h3>
-    <div className="editorial-disclosure" data-open={open} id={id} inert={!open} aria-labelledby={`${id}-button`}>
+    {!entry.direct && <div className="editorial-disclosure" data-open={open} id={id} inert={!open} aria-labelledby={`${id}-button`}>
       <div className="editorial-disclosure__inner">
         <div className="library-entry__preview">
           {entry.preview && <p>{entry.preview}</p>}
@@ -70,8 +87,24 @@ function EntryCard({ entry, open, onToggle, onOpen }) {
             : <button className="door" type="button" onClick={() => onOpen(entry.id)}>{entry.action || 'Open guide'}</button>}
         </div>
       </div>
-    </div>
+    </div>}
   </article>;
+}
+
+function LibrarySection({ section, entries, renderEntry, children }) {
+  const titleId = useId();
+  const featured = entries.find(entry => entry.id === section.lead);
+  const rows = entries.filter(entry => entry !== featured);
+  const ordered = [
+    ...section.priority.map(id => rows.find(entry => entry.id === id)).filter(Boolean),
+    ...rows.filter(entry => !section.priority.includes(entry.id)),
+  ];
+  return <section className="library-section" aria-labelledby={titleId}>
+    <h2 className="section-heading" id={titleId}>{section.title}</h2>
+    {featured && renderEntry(featured, true)}
+    {children}
+    <div className="library-section__rows">{ordered.map(entry => renderEntry(entry))}</div>
+  </section>;
 }
 
 export default function LibraryIndex({ entries, videos, videoRail, showEquivalents, query, setQuery, topic, setTopic, onOpen }) {
@@ -82,6 +115,9 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
   const matching = [...entries, ...(!overview ? videos : [])].filter(entry =>
     (topic === 'all' || entry.topic === topic) &&
     words.every(word => `${entry.title} ${entry.hint} ${entry.search || ''}`.toLowerCase().includes(word)));
+  const renderEntry = (entry, featured = false) => <EntryCard key={entry.id} entry={entry}
+    featured={featured} open={expanded === entry.id} onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
+    onOpen={onOpen} />;
   const quickDoors = [
     { id: 'nervous-system', icon: 'wave', title: 'Dysregulation & Waves' },
     showEquivalents ? { id: 'equivalents', icon: 'balance', title: 'ASAM Dose Equivalents Explorer' }
@@ -102,21 +138,23 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
     </div>
     {overview && <>
       <section className="library-quick" aria-labelledby="library-quick-title">
-        <h2 id="library-quick-title">Quick Doors</h2>
+        <h2 id="library-quick-title" className="section-heading">Quick Doors</h2>
         <DoorGrid items={quickDoors} onOpen={onOpen} label="quick doors" />
       </section>
-      <WaveCard onOpen={onOpen} />
+      {LIBRARY_SECTIONS.map(section => <LibrarySection key={section.id} section={section}
+        entries={matching.filter(entry => sectionFor(entry) === section.id)} renderEntry={renderEntry}>
+        {section.id === 'body' && <WaveCard onOpen={onOpen} />}
+      </LibrarySection>)}
     </>}
-    <section className="library-entries" aria-labelledby="library-entries-title">
-      <h2 id="library-entries-title">{rawSearch ? 'Search results' : topic === 'all' ? 'Field Guides & Tools' : LIBRARY_TOPICS[topic]}</h2>
-      {!overview && <p className="library-result-count num" role="status">{matching.length} {matching.length === 1 ? 'result' : 'results'}</p>}
+    {!overview && <section className="library-entries" aria-labelledby="library-entries-title">
+      <h2 id="library-entries-title" className="section-heading">{rawSearch ? 'Search results' : LIBRARY_TOPICS[topic]}</h2>
+      <p className="library-result-count num" role="status">{matching.length} {matching.length === 1 ? 'result' : 'results'}</p>
       <div className="library-guides-grid">
-        {matching.map(entry => <EntryCard key={entry.id} entry={entry} open={expanded === entry.id}
-          onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)} onOpen={onOpen} />)}
+        {matching.map(entry => renderEntry(entry))}
       </div>
-    </section>
-    {overview && <section className="library-video-rail" aria-labelledby="library-video-rail-title">
-      <h2 id="library-video-rail-title">Curated Video Library</h2>
+    </section>}
+    {overview && <section className="library-section library-video-rail" aria-labelledby="library-video-rail-title">
+      <h2 id="library-video-rail-title" className="section-heading">Curated Video Library</h2>
       {videoRail}
       <button className="margin-link" type="button" onClick={() => onOpen('videos')}>Browse video topics</button>
     </section>}

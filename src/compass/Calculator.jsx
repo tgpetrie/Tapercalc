@@ -5,6 +5,7 @@ import { FINAL_STEP_REVIEW, HORIZON_LABEL, MEASURABLE_FLOOR_REQUIRED, paceCautio
 import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
 import PlannerPreview, { DraftEndpoint, PaceSlider, SaveDraftButton } from './PlannerPreview.jsx';
+import ProjectionCalendar from './ProjectionCalendar.jsx';
 import { draftProjection, validDraftEndpoint } from './planner.js';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution } from './Safety.jsx';
 import { CLASSES, SCOPE_RECORD_ONLY, TAPER_SCOPE } from './drugClasses.js';
@@ -95,6 +96,7 @@ function Projection({ result, stale, headingRef }) {
         A pharmacist-verified minimum measurable step is needed to estimate the final step to 0 mg.
       </p>}
       {steps.length > 0 && <>
+        <ProjectionCalendar start={start} startDate={startDate} steps={steps} />
         <table className="calculator-table" aria-label="Projected daily doses by date">
           <thead><tr><th scope="col">Date</th><th scope="col">Nominal daily dose</th>{measurements && <th scope="col">Measurement</th>}</tr></thead>
           <tbody>
@@ -126,7 +128,7 @@ function Projection({ result, stale, headingRef }) {
   );
 }
 
-export default function Calculator({ initialDraft, medication, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onSaveDraft, onReviewDraft }) {
+export default function Calculator({ initialDraft, medication, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onOpenLiquids, onSaveDraft, onReviewDraft }) {
   const [inputs, setInputs] = useState(() => initialInputs(initialDraft));
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
@@ -255,7 +257,7 @@ export default function Calculator({ initialDraft, medication, drugClass, public
           {error && <p className="calculator-error" id="projection-error" role="alert">{error}</p>}
 
           <details className="calculator-options calculator-advanced">
-            <summary>Draft options</summary>
+            <summary><strong>Draft options</strong><span>Reduction method, formulation, dose slots, and timing</span></summary>
             <div className="calculator-methods" role="group" aria-label="Reduction method">
               {calculatorShapes.map(shape => (
                 <button key={shape} type="button" aria-pressed={inputs.shape === shape} onClick={() => {
@@ -312,8 +314,8 @@ export default function Calculator({ initialDraft, medication, drugClass, public
 
             <details className="calculator-options" open={inputs.formulation?.type || inputs.slots ? true : undefined}>
               <summary>Formulation and dose slots</summary>
-              <FormulationFields value={inputs.formulation} onChange={value => update('formulation', value)} />
-              <SlotFields strategy={inputs} onChange={patch => setInputs(previous => ({ ...previous, ...patch, isExample: false }))} />
+              <FormulationFields cards value={inputs.formulation} onChange={value => update('formulation', value)} />
+              <SlotFields cards strategy={inputs} onChange={patch => setInputs(previous => ({ ...previous, ...patch, isExample: false }))} />
             </details>
 
             <fieldset>
@@ -384,6 +386,7 @@ export default function Calculator({ initialDraft, medication, drugClass, public
           ASAM Dose-Equivalents Reference &amp; Explorer
         </button>}
         <button className="margin-link" type="button" onClick={onOpenSupport}>Taper support</button>
+        <button className="margin-link" type="button" onClick={onOpenLiquids}>Liquid formulations &amp; oral syringes</button>
       </div>
       <p className="calculator-hint">{selectedClass ? TAPER_SCOPE : SCOPE_RECORD_ONLY}</p>
       <p className="calculator-notice" id="calculator-notice">

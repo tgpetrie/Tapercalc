@@ -218,7 +218,7 @@ function TodayNote({ note, onSave }) {
       <textarea aria-labelledby="today-note-title" className="note-field" autoFocus rows={3}
         disabled={saving} value={draft} onChange={event => setDraft(event.target.value)} />
       <div className="settings__actions">
-        <button className={`door${dirty ? ' door--primary' : ''}`} type="submit" disabled={!dirty || saving}>
+        <button className="door" type="submit" disabled={!dirty || saving}>
           {saving ? 'Saving…' : 'Save note'}
         </button>
         <button className="door" type="button" disabled={saving} onClick={() => {

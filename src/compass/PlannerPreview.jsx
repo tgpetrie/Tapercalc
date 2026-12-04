@@ -78,6 +78,7 @@ function DraftCurve({ start, startDate, steps, previewRest }) {
 
 export default function PlannerPreview({ start, startDate, strategy, enabled = true, onPace, relative = false, benzodiazepine, compact = false }) {
   const [previewRest, setPreviewRest] = useState(false);
+  const [explanation, setExplanation] = useState('');
   const title = useId();
   const projection = enabled ? draftProjection(start, strategy, startDate, previewRest) : null;
   const first = projection?.steps[0];
@@ -105,17 +106,23 @@ export default function PlannerPreview({ start, startDate, strategy, enabled = t
       : needsLowerTarget ? 'Enter an endpoint below the starting daily dose.'
       : 'Enter a starting dose, an endpoint, and a pace to see the first step.')}</p>}
     {showCurve && <DraftCurve start={start} startDate={startDate} steps={projection.steps} previewRest={previewRest} />}
-    <div className="draft-pills" role="group" aria-label="What-if examples">
+    {showCurve && <div className="draft-pills" role="group" aria-label="What-if examples">
       {PACE_EXAMPLES.map(example => <button type="button" className="chip" key={example.percent}
         aria-pressed={strategy.shape === 'percent' && strategy.percent === example.percent && strategy.intervalDays === example.days}
         title={compact ? example.label : undefined}
-        onClick={() => onPace(example)}>{compact ? example.label.split(' (')[0] : example.label}</button>)}
+        onClick={() => {
+          onPace(example);
+          setExplanation(`The draft now reduces by ${example.percent}% of the current dose every ${example.days / 7} weeks. You can still edit both settings.`);
+        }}>{compact ? example.label.split(' (')[0] : example.label}</button>)}
       <button type="button" className="chip" aria-pressed={previewRest}
-        title={compact ? 'Preview a two-week Rest Point' : undefined} onClick={() => setPreviewRest(value => !value)}>
+        title={compact ? 'Preview a two-week Rest Point' : undefined} onClick={() => {
+          setPreviewRest(!previewRest);
+          setExplanation(previewRest ? 'The live preview is back to its original timing.' : 'The live preview keeps the starting dose for two extra weeks before the first reduction. Your saved draft stays as it was.');
+        }}>
         {compact ? 'Preview Rest Point' : 'Preview a 2-week Rest Point'}
       </button>
-    </div>
-    {previewRest && <p className="draft-preview__note">The amber band shows a two-week Rest Point. This pause applies to the live preview only.</p>}
+    </div>}
+    {showCurve && explanation && <p className="draft-preview__note" role="status">{explanation}</p>}
     {projection?.endpointPending && <p className="draft-preview__note">
       A pharmacist-verified minimum measurable step is needed to estimate the final step to 0 mg.
     </p>}

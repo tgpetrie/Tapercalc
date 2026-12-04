@@ -1,0 +1,21 @@
+// Durations and selected chapter offsets from the publisher's YouTube metadata.
+export const VIDEO_METADATA = {
+  'asam-faq': { duration: '10:30', chapters: [[177, 'How long can a taper take?'], [208, 'What happens during a taper?']] },
+  'asam-engagement': { duration: '15:12', chapters: [[184, 'Weighing benefits and risks'], [637, 'Supporting patients during a taper']] },
+  'asam-symptoms': { duration: '13:17', chapters: [[148, 'Managing symptoms'], [373, 'Monitoring for withdrawal']] },
+  'asam-cooccurring': { duration: '8:22', chapters: [[186, 'Considering mental health conditions'], [353, 'Monitoring and adjusting']] },
+  'horowitz-micro': { duration: '1:16:52' },
+  'oral-syringe-demo': { duration: '2:16' },
+  'va-sleep-coach': { duration: '5:01' },
+  'dbt-stop': { duration: '32:16' },
+  'dbt-soothing': { duration: '40:14' },
+  'cleveland-cbti': { duration: '3:11' },
+  'horowitz-antidepressants': { duration: '17:50' },
+  'sorensen-recovery': { duration: '58:53' },
+  'asam-2025': { duration: '28:15', takeaway: 'An overview of the joint guideline and what to bring up when discussing a taper.' },
+  'mn-waves': { duration: '3:42', takeaway: 'A panel answers an audience question about periods of symptom relief and flare-ups.' },
+  'taperclinic-waves': { duration: '3:48', takeaway: 'A clinician describes how some people use the terms waves and windows.' },
+  'taperclinic-dennis': { duration: '34:51', takeaway: 'One person describes setbacks and ways he adjusted his daily routine.' },
+  'medheads-waves': { duration: '7:06', takeaway: 'An educational overview of fluctuating symptoms after dose changes.' },
+  'mn-family': { duration: '1:13:19', takeaway: 'A caregiver shares experiences of supporting someone through withdrawal.' },
+};

@@ -90,7 +90,7 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
   return (
     <div className="reading summary">
       <div className="summary__controls">
-        {onBack && <button className="back-link" onClick={onBack}>← the shelf</button>}
+        {onBack && <button className="back-link" onClick={onBack}>← Back to Library</button>}
         {!readOnly && (
           <>
             <label className="summary__check">
