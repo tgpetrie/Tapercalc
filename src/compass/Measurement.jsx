@@ -23,8 +23,17 @@ function MeasurementChoice({ cards, label, value, options, onChange, required })
 export const CONCENTRATION_PRESETS = [0.1, 1];
 const DEFAULT_STRENGTHS = [0.25, 0.5, 1, 2, 5];
 
-export function FormulationFields({ value = {}, onChange, cards = false, strengths = DEFAULT_STRENGTHS }) {
-  const change = (key, next) => onChange({ ...value, verified: false, [key]: next });
+/** The smallest listed oral syringe that holds `dose` mg at `concentration` mg/mL. */
+export function syringeFor(dose, concentration, current) {
+  if (!(dose > 0) || !(concentration > 0)) return current;
+  const volume = dose / concentration;
+  return SYRINGE_SIZES.find(size => volume <= size + 1e-9) ?? SYRINGE_SIZES.at(-1);
+}
+
+export function FormulationFields({ value = {}, onChange, cards = false, strengths = DEFAULT_STRENGTHS, dose }) {
+  const change = (key, next) => onChange({ ...value, verified: false, [key]: next,
+    // A new concentration picks the smallest syringe that can hold the largest single measurement.
+    ...(key === 'concentration' ? { syringeSize: syringeFor(dose, next, value.syringeSize) } : {}) });
   const number = (key, label) => <label className="welcome__field">{label}
     <input type="number" min="0.000001" step="any" value={value[key] || ''}
       onChange={event => change(key, Number(event.target.value))} required />

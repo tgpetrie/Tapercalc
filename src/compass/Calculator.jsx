@@ -24,7 +24,12 @@ const formatDose = dose => `${numberFormat.format(dose)} mg`;
 const example = { shape: 'linear', start: '10', target: '8', reduction: '0.5', interval: '14' };
 const calculatorShapes = ['linear', 'percent'];
 
-function initialInputs(draft) {
+function initialInputs(draft, record) {
+  // A record with no saved draft opens on its own dose and its medication's starting pace.
+  if (!draft && record?.dose > 0) {
+    const pace = record.medication && findMedication(record.medication)?.pace;
+    draft = { dose: record.dose, strategy: pace ? { shape: 'percent', percent: pace.percent, intervalDays: pace.days } : undefined };
+  }
   if (draft?.inputs) {
     const { target, ...inputs } = draft.inputs;
     return { ...inputs, target: target === '' || Number(target) > 0 ? String(target) : null };
@@ -164,8 +169,8 @@ function MedicationStrip({ medication, dose, onOpenEquivalents }) {
   </section>;
 }
 
-export default function Calculator({ initialDraft, medication, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onOpenLiquids, onSaveDraft, onReviewDraft }) {
-  const [inputs, setInputs] = useState(() => initialInputs(initialDraft));
+export default function Calculator({ initialDraft, medication, currentDose, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onOpenLiquids, onSaveDraft, onReviewDraft }) {
+  const [inputs, setInputs] = useState(() => initialInputs(initialDraft, { dose: currentDose, medication }));
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -371,7 +376,8 @@ export default function Calculator({ initialDraft, medication, drugClass, public
             <details className="calculator-options" open={inputs.formulation?.type || inputs.slots ? true : undefined}>
               <summary>Formulation and dose slots</summary>
               <FormulationFields cards value={inputs.formulation} onChange={value => update('formulation', value)}
-                strengths={knownMedication?.strengths} />
+                strengths={knownMedication?.strengths}
+                dose={inputs.slots ? Math.max(...Object.values(inputs.slots).map(Number).filter(Number.isFinite), 0) || Number(inputs.start) : Number(inputs.start)} />
               <SlotFields cards strategy={inputs} onChange={patch => setInputs(previous => ({ ...previous, ...patch, isExample: false }))} />
             </details>
 

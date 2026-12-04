@@ -6,7 +6,7 @@ import {
   adjustDoseToday, addRestPoint, pauseRoute, resumeRoute, restoreRoute,
   addClinicQuestion, setConcurrentMedications,
   saveDoseEntry, removeDoseEntry, editStep, clearStepEdit,
-  todayISO, migrate,
+  todayISO, migrate, currentDose,
 } from './model.js';
 import Today from './Today.jsx';
 import Profile from './Profile.jsx';
@@ -284,6 +284,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
       {surface}
       <div hidden={!showCalculator}>
         <Calculator initialDraft={state.calculatorDraft || calculatorDraft} medication={state.medication}
+          currentDose={state.doseSchedule?.includes('as needed') ? undefined : currentDose(state, today)}
           drugClass={taperClassFor(state.medication, state.drugClass)}
           onSaveDraft={draft => setState(s => ({ ...s, calculatorDraft: draft }))}
           onReviewDraft={draft => { setReviewDraft(draft); setPlanView('route'); }}
