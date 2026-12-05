@@ -16,7 +16,7 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
     'Support, Therapies & Prescriber Tools', 'Curated Video Library']) {
     await expect(page.getByRole('region', { name: title, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('region', { name: 'Quick Doors' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Quick Doors' }).getByRole('button', { name: /^Myth Buster/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Wave or Something Else?' })).toBeVisible();
   await page.getByRole('button', { name: '02 Body & Symptoms', exact: true }).click();
   const doctorTab = page.getByRole('tab', { name: 'When to Call a Doctor' });
@@ -68,7 +68,8 @@ test('coping exercises and persistent symptoms are in separate Library categorie
   await page.getByRole('button', { name: '← Back to Library' }).click();
   await openLibraryCard(page, /Windows, Waves & Typical Symptoms/);
   await expect(page.getByRole('heading', { name: 'Windows, Waves & Typical Symptoms' })).toBeVisible();
-  await expect(page.locator('.reading')).not.toContainText(/protracted|CBT/i);
+  await expect(page.locator('.reading')).not.toContainText(/protracted/i);
+  await expect(page.getByRole('region', { name: 'Choose a first step' })).toHaveCount(0);
 });
 
 test('liquid reference is reachable from the calculator and filters labeled concentrations', async ({ page }) => {

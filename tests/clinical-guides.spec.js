@@ -15,7 +15,7 @@ test('clinical guide actions open the worksheet and equivalence explorer inside 
   await page.getByRole('button', { name: '← Back to Library' }).first().click();
   await section.getByRole('button', { name: /^ASAM Benzodiazepine Tapering Guideline/ }).click();
   await page.getByRole('button', { name: 'Open ASAM Dose-Equivalents Explorer' }).click();
-  await expect(page.getByRole('heading', { name: 'ASAM dose-equivalents reference' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'ASAM Dose-Equivalents Explorer' })).toBeVisible();
 });
 
 test('the resource index routes clinical searches through native guides before opening publications', async ({ page }) => {

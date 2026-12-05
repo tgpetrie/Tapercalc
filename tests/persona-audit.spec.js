@@ -173,8 +173,8 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   await checkContrast(page, 'Arthur Library in Light');
   const foundations = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true });
   await arthur.tap(foundations.getByRole('button', { name: /NICE NG215/ }), 'NICE NG215 guide door');
-  await expect(page.getByRole('heading', { name: 'Medicines, dependence & withdrawal' })).toBeVisible();
-  await expect(page.getByText('SOURCE & ATTRIBUTION', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What NICE NG215 Actually Says About Safe Tapering' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Source & Attribution' })).toBeVisible();
   await checkContrast(page, 'Arthur NICE guide in Light');
   arthur.mark('NICE NG215');
 

@@ -131,6 +131,7 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
   const matching = [...entries, ...(!overview ? videos : [])].filter(entry =>
     (topic === 'all' || sectionFor(entry) === topic) &&
     words.every(word => `${entry.title} ${entry.hint} ${entry.search || ''}`.toLowerCase().includes(word)));
+  const quickDoors = overview ? matching.filter(entry => entry.quick) : [];
   const renderEntry = (entry, featured = false) => <EntryCard key={entry.id} entry={entry}
     featured={featured} open={expanded === entry.id} onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
     onOpen={onOpen} />;
@@ -146,8 +147,12 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
         aria-pressed={topic === id} onClick={() => setTopic(id)}>{label}</button>)}
     </div>
     {overview && <>
+      {quickDoors.length > 0 && <section className="library-section" aria-labelledby="library-quick-doors-title">
+        <h2 id="library-quick-doors-title" className="section-heading library-section__heading">Quick Doors</h2>
+        {quickDoors.map(entry => renderEntry(entry))}
+      </section>}
       {LIBRARY_SECTIONS.map(section => <LibrarySection key={section.id} section={section}
-        entries={matching.filter(entry => sectionFor(entry) === section.id)} renderEntry={renderEntry}>
+        entries={matching.filter(entry => !entry.quick && sectionFor(entry) === section.id)} renderEntry={renderEntry}>
         {section.id === 'body' && <WaveCard onOpen={onOpen} />}
       </LibrarySection>)}
     </>}

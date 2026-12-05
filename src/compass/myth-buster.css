@@ -1,0 +1,61 @@
+.myth-buster__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1.25rem 0.5rem;
+}
+
+.compass .myth-buster__filters .chip {
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+.myth-buster__filters .chip.is-chosen {
+  box-shadow: inset 0 0 0 1px var(--control-focus);
+}
+.myth-buster .myth-buster__count { margin-block-end: 1rem; color: var(--ink-soft); }
+.myth-buster__cards { display: grid; gap: 1rem; }
+
+.myth-card {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--border-hairline);
+  border-radius: 0.75rem;
+  background: var(--paper-raised);
+}
+
+.myth-card[data-featured='true'] { border-inline-start: 3px solid var(--accent-brass-ink); }
+.myth-card p { max-width: 75ch; }
+.myth-card__claim { color: var(--ink-soft); }
+
+.myth-verdict {
+  padding: 0.15rem 0.65rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.myth-verdict[data-verdict='partly'] { color: var(--accent-brass-ink); }
+.myth-verdict[data-verdict='true'] { color: var(--accent-sage-ink); }
+
+.myth-card details {
+  width: 100%;
+  border-block-start: 1px solid var(--border-hairline);
+}
+
+.myth-card summary {
+  padding-block: 0.75rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.myth-card__drawer { display: grid; gap: 1rem; }
+.myth-card__drawer h4 { margin-block-end: 0.25rem; }
+.myth-card__drawer p + p { margin-block-start: 0.5rem; }
+.myth-card__drawer .clinical-sources { margin-block: 0; }
+.myth-buster__related { margin-block-start: 1.5rem; }
+.myth-buster__related h3 { margin-block-end: 0.75rem; }

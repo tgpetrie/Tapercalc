@@ -129,10 +129,10 @@ function ClinicalFigure({ name }) {
   </figure>;
 }
 
-export function SourceAttribution({ source, links = [] }) {
+export function SourceAttribution({ source, links = [], heading: Heading = 'h3' }) {
   if (!source && !links.length) return null;
   return <footer className="clinical-sources">
-    <h3>Source &amp; Attribution</h3>
+    <Heading>Source &amp; Attribution</Heading>
     {source && <>
       <p className="clinical-sources__title"><cite>{source.title}</cite></p>
       <p>{source.by} · {source.year}</p>

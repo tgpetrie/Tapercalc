@@ -18,6 +18,8 @@ import { SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
 import LiquidReference from './LiquidReference.jsx';
 import ClinicalGuide, { SourceAttribution } from './ClinicalGuide.jsx';
 import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID, NATIVE_RESOURCE_GUIDES } from './clinicalGuides.js';
+import MythBuster from './MythBuster.jsx';
+import { MYTH_BUSTER_ID, MYTH_BUSTER_KEYWORDS, MYTH_BUSTER_TITLE } from './mythBuster.js';
 
 /**
  * Library — the field guide in your pack, and now the journal beside it.
@@ -110,7 +112,9 @@ const RELATED_GUIDES = {
   descent: [...CLINICAL_GUIDES.map(guide => guide.id), 'interactions', 'liquid-supplies', 'behavioral-tools', 'crossover-restoration', 'persistent-symptoms'],
   caregivers: ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
   'crossover-restoration': ['guide-asam-benzodiazepine', 'guide-nice-ng215', 'guide-ashton-manual'],
-  interactions: ['guide-nice-ng215'],
+  interactions: ['guide-nice-ng215', MYTH_BUSTER_ID],
+  'benzodiazepine-vaccination': [MYTH_BUSTER_ID],
+  'psychedelics-and-tapering': [MYTH_BUSTER_ID],
   'dependence-and-addiction': ['guide-asam-benzodiazepine'],
   'benzodiazepine-supplements': ['guide-asam-benzodiazepine'],
   'what-to-expect': ['guide-asam-benzodiazepine', 'guide-nice-ng215'],
@@ -362,7 +366,7 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       </div>}
       {guideLinks.length > 0 && <section className="library-related-guides">
         <h3>Read in COMPASS</h3>
-        {guideLinks.map(id => <FieldGuideCard key={id} guide={id === LIQUID_ENTRY.id ? LIQUID_ENTRY : GUIDE_ENTRIES.find(guide => guide.id === id)}
+        {guideLinks.map(id => <FieldGuideCard key={id} guide={RELATED_ENTRIES.find(guide => guide.id === id)}
           onOpen={onOpenSection} />)}
       </section>}
       {section.id === 'prescriber' && <FieldGuideCard guide={{ id: 'print-appointment', title: 'Prescriber Worksheet',
@@ -502,6 +506,11 @@ const GUIDE_ENTRIES = Object.entries(GUIDE_TOPICS).flatMap(([topic, ids]) => ids
 
 const toolEntry = (id, title, hint, icon = 'sheet') => ({ id, title, hint, icon, topic: 'tools', action: 'Open tool' });
 const LIQUID_ENTRY = toolEntry('liquid-supplies', 'Liquid & Micro-Tapering Formulations', 'Commercial liquids, compounding, and oral syringes');
+const MYTH_BUSTER_ENTRY = {
+  id: MYTH_BUSTER_ID, title: MYTH_BUSTER_TITLE, hint: 'Fact-check common claims about tapering, vaccines, and interactions',
+  search: MYTH_BUSTER_KEYWORDS, topic: 'meds', icon: 'book', direct: true, quick: true,
+};
+const RELATED_ENTRIES = [...GUIDE_ENTRIES, LIQUID_ENTRY, MYTH_BUSTER_ENTRY];
 const SUPPORT_ENTRIES = [
   { id: 'videos', title: 'Video Library', hint: 'Clinical talks, skills demonstrations, and personal accounts', topic: 'support', icon: 'video', direct: true },
   { id: 'people', title: 'Find Care', hint: 'Tapering-literate clinician directories, CBT-I therapists, and peer support', topic: 'support', icon: 'account', action: 'Open directory' },
@@ -531,6 +540,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
   const [topic, setTopic] = useState('all');
   const pageRef = useRef(null);
   const entries = [
+    MYTH_BUSTER_ENTRY,
     ...GUIDE_ENTRIES,
     ...(showEquivalents !== false ? [{ ...toolEntry('equivalents', 'ASAM Dose-Equivalents Explorer', 'Compare VA/DoD and Ashton estimates for benzodiazepines', 'balance'), evidence: 'guideline' }] : []),
     { ...toolEntry('printables', 'Print Studio', 'Doctor visit pocket card, 30-day journal, and prescriber worksheet'),
@@ -584,6 +594,8 @@ export default function Library({ state, actions, openSection, onOpenSection, on
       ) : openSection === 'printables' || PRINTABLE_TOOLS.some(item => item.id === openSection) ? (
         <PrintableTools selected={openSection} state={state} calculatorDraft={calculatorDraft} onBack={returnToLibrary} onOpen={onOpenSection}
           onQuestions={() => onOpenSection('questions')} />
+      ) : openSection === MYTH_BUSTER_ID ? (
+        <MythBuster onBack={() => onOpenSection(null)} onOpen={onOpenSection} />
       ) : clinical ? (
         <ClinicalGuide guide={clinical} onBack={returnToLibrary} onOpen={onOpenSection} showEquivalents={showEquivalents}
           sources={uniqueSourceLinks(sourceLinksFor(openSection), clinical.source.url)} />
