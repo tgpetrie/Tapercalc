@@ -21,7 +21,8 @@ export default function ElevationLine({ state, today, future, openEnded, symptom
   const date = dateFormat.format(new Date(point.date));
   const dose = point.dose === undefined ? 'No recorded dose' : fmtDose(point.dose);
   const daySymptoms = symptoms[point.date];
-  const symptomText = daySymptoms ? [`Symptoms ${SEVERITY_WORDS[daySymptoms.score]}`, ...daySymptoms.triggers].join(' · ') : '';
+  const symptomText = daySymptoms ? [daySymptoms.intensity ? `Symptoms ${SEVERITY_WORDS[daySymptoms.intensity]}`
+    : daySymptoms.score > 0 && 'Symptoms logged without an intensity', ...daySymptoms.triggers].filter(Boolean).join(' · ') : '';
   const percent = terrain.referenceDose > 0 && point.dose !== undefined
     ? `${percentFormat.format(100 * (point.dose - terrain.referenceDose) / terrain.referenceDose)}% from start` : '';
 
@@ -96,7 +97,7 @@ export default function ElevationLine({ state, today, future, openEnded, symptom
       {symptomDates.length > 0 && <>
         {' '}<button type="button" className="chip elevation__symptom-toggle" aria-pressed={showSymptoms}
           onClick={() => setShowSymptoms(!showSymptoms)}>Symptom overlay</button>
-        {showSymptoms && <span className="elevation__legend"> Taller marks are harder days. Waves often trail a cut by several days.</span>}
+        {showSymptoms && <span className="elevation__legend"> Taller marks show higher reported intensity. A short mark can also mean symptoms were logged without an intensity.</span>}
       </>}
     </figcaption>
   </figure>;

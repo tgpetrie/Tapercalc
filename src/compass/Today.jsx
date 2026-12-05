@@ -7,7 +7,7 @@ import { FINAL_STEP_REVIEW } from './route.js';
 import { RestPointEntry } from './Safety.jsx';
 import DailyCheckIn from './DailyCheckIn.jsx';
 import { checkInFor, DOSE_SLOT_LABELS } from './dailyCheckIn.js';
-import { slotAmounts } from './measurement.js';
+import { isLiquid, slotAmounts } from './measurement.js';
 import { isExcludedTaperProfile } from './drugClasses.js';
 import {
   DIALS, todayISO, fmtDose, dayNumber, currentDose, activeHold,
@@ -156,15 +156,16 @@ function DoseLog({ state, recordedDoses, actions, today }) {
  * Split days: check off each scheduled dose and note when symptoms rise in
  * between, so interdose dips show up in the record instead of in memory.
  */
-function DoseTimes({ state, today, dose, actions }) {
-  const slots = (state.doseSchedule || []).filter(slot => DOSE_SLOT_LABELS[slot]);
+function DoseTimes({ state, today, dose, useRouteSlots, actions }) {
+  const baseline = state.planAnchor?.dose ?? state.events[0]?.dose ?? dose;
+  const amounts = useRouteSlots && Number.isFinite(dose) ? slotAmounts(state.strategy, baseline, dose) : null;
+  const slots = amounts ? Object.keys(amounts).filter(slot => amounts[slot] > 0).map(slot => slot.toLowerCase())
+    : (state.doseSchedule || []).filter(slot => DOSE_SLOT_LABELS[slot]);
   const log = checkInFor(state, today);
   const taken = log.dosesTaken || {};
   const spikes = log.interdose || [];
-  const amounts = state.strategy?.slots && Number.isFinite(dose)
-    ? slotAmounts(state.strategy, state.planAnchor?.dose ?? dose, dose) : null;
   if (slots.length < 2) return null;
-  const lastTaken = [...slots].reverse().find(slot => taken[slot]);
+  const lastTaken = slots.filter(slot => taken[slot]).sort((a, b) => taken[a].localeCompare(taken[b])).at(-1);
   return <section className="day-section dose-times" aria-labelledby="dose-times-title">
     <h2 id="dose-times-title">Today’s doses</h2>
     <ul className="dose-times__list">
@@ -298,6 +299,7 @@ export default function Today({ state, recordedState = state, actions, today = t
   const { doseLine, phaseLine } = composeSentence(state, iso);
   const future = projectFuture(state, iso);
   const planned = state.routePlanned && !state.pausedSince && !future.issue && state.planAnchor?.date <= iso;
+  const useRouteSlots = state.routePlanned && !state.pausedSince && !future.issue && (!state.planAnchor || planned);
   const todayStep = planned ? future.steps.find(step => step.date === iso) : null;
   const measurementDose = activeHold(state, iso)?.dose ?? (planned ? todayStep?.dose ?? future.plannedDose : currentDose(state, iso));
   const day = dayNumber(state, iso);
@@ -332,7 +334,7 @@ export default function Today({ state, recordedState = state, actions, today = t
                 <span className="instrument-kicker">{dialLabel}</span>
                 <span className="today-dose-value num">{formattedDose} <span>mg</span></span>
               </p>}
-              {state.strategy.formulation?.type !== 'liquid' && state.strategy.formulation?.type !== 'compounded' && <p>{doseLine}</p>}
+              {!isLiquid(state.strategy.formulation) && <p>{doseLine}</p>}
               <p>{phaseLine}</p>
             </div>
             {todayStep?.finalReview && <p className="caution">{FINAL_STEP_REVIEW}</p>}
@@ -341,7 +343,7 @@ export default function Today({ state, recordedState = state, actions, today = t
               <DailyMeasurement strategy={state.strategy} dose={measurementDose} previousDose={future.plannedDose ?? measurementDose}
                 baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
             </>}
-            {hasDailyDose && <DoseTimes state={state} today={iso} dose={measurementDose} actions={actions} />}
+            {hasDailyDose && <DoseTimes state={state} today={iso} dose={measurementDose} useRouteSlots={useRouteSlots} actions={actions} />}
             <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso} />
             <RestPointEntry state={state} onSave={actions.addRestPoint} />
           </div>

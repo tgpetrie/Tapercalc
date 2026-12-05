@@ -12,6 +12,19 @@ async function seedGuest(page, state) {
 
 const dateLabel = date => new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date(`${date}T12:00:00`));
 
+test('Today checks the dose slots of a tracked route and timestamps a between-dose symptom', async ({ page }) => {
+  const today = todayISO();
+  await seedGuest(page, freshState({ medication: 'Diazepam', dose: 3, startDate: today, routePlanned: true,
+    strategy: { shape: 'linear', amount: 0.25, intervalDays: 14, targetDose: 2, slots: { Morning: 1, Bedtime: 2 }, targetSlot: 'Morning' } }));
+  const doses = page.getByRole('region', { name: 'Today’s doses' });
+  const morning = doses.getByRole('button', { name: /^Morning · 1 mg/ });
+  await expect(doses.getByRole('button', { name: /^Bedtime · 2 mg/ })).toBeVisible();
+  await morning.click();
+  await expect(morning).toHaveAttribute('aria-pressed', 'true');
+  await doses.getByRole('button', { name: /Symptoms rising between doses/ }).click();
+  await expect(doses.getByText(/Between-dose rise at .*after Morning dose/)).toBeVisible();
+});
+
 test('Today starts collapsed, escalates an urgent tag immediately, and exports the saved check-in', async ({ page }, testInfo) => {
   const today = todayISO();
   await seedGuest(page, freshState({ medication: 'Diazepam', dose: 10, startDate: addDays(today, -10) }));

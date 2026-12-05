@@ -2,11 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, addRestPoint, daysSinceRecordedReduction, freshState, scheduleCsv } from './model.js';
 import { checkInCatalogs, CORE_SYMPTOMS, SENSORY_STARTERS, changeCheckInTag, saveCheckInTag,
-  toggleCheckInTag, updateCheckIn, urgentCheckInSymptoms } from './dailyCheckIn.js';
+  symptomSeverityByDate, toggleCheckInTag, toggleCheckInTrigger, updateCheckIn, urgentCheckInSymptoms } from './dailyCheckIn.js';
 import { summarizeCheckIns, timingBucket } from './patternStats.js';
 
 const CUT = '2026-11-03';
 const NOW = '2026-12-03T12:00:00Z';
+
+test('Path keeps reported intensity even on a steadier day and never invents an intensity from context', () => {
+  let state = freshState({ medication: 'Diazepam', dose: 10, startDate: CUT });
+  state = updateCheckIn(state, CUT, log => ({ ...log, intensity: 'severe', window: true }), NOW);
+  const contextDay = addDays(CUT, 1);
+  state = toggleCheckInTrigger(state, contextDay, 'poor-sleep', NOW);
+  const tagDay = addDays(CUT, 2);
+  state = toggleCheckInTag(state, tagDay, 'symptom', 'panic', NOW);
+  assert.deepEqual(symptomSeverityByDate(state, CUT, tagDay), {
+    [CUT]: { score: 3, intensity: 3, triggers: [] },
+    [contextDay]: { score: 0, intensity: 0, triggers: ['Poor Sleep'] },
+    [tagDay]: { score: 1, intensity: 0, triggers: [] },
+  });
+});
 
 test('existing symptom catalogs gain both starter tags without losing custom tags or logs', () => {
   const custom = { id: 'existing-custom', label: 'My custom tag', colorHex: '#5E7A61', isCustom: true };

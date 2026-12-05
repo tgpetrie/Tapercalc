@@ -163,25 +163,19 @@ export function urgentCheckInSymptoms(state, log) {
 }
 
 const INTENSITY_SCORE = { mild: 1, moderate: 2, severe: 3 };
-const WEATHER_SCORE = { clear: 0, unsettled: 1, foggy: 2, stormy: 3 };
-export const SEVERITY_WORDS = ['steady', 'mild', 'moderate', 'severe'];
+export const SEVERITY_WORDS = ['', 'mild', 'moderate', 'severe'];
 
 /**
- * A 0–3 symptom score for each recorded day: the logged intensity (or mild
- * when symptoms were tagged without one), raised by a harder day's weather.
- * Used only to draw the overlay that shows lag between a cut and a wave.
+ * Use the day's reported symptom intensity. A tag without an intensity
+ * adds a presence mark, while context stays available in the readout.
  */
 export function symptomSeverityByDate(state, from, to) {
-  const dates = new Set([...Object.keys(state.dailyLogs || {}), ...Object.keys(state.journal || {})]);
   const days = {};
-  for (const date of dates) {
+  for (const [date, log] of Object.entries(state.dailyLogs || {})) {
     if (date < from || date > to) continue;
-    const log = state.dailyLogs?.[date];
-    const symptomScore = log?.symptomIds?.length ? INTENSITY_SCORE[log.intensity] || 1 : 0;
-    const weatherScore = WEATHER_SCORE[state.journal?.[date]?.weather] || 0;
-    const score = log?.window === true ? 0 : Math.max(symptomScore, weatherScore);
-    if (!log && !state.journal?.[date]?.weather) continue;
-    days[date] = { score, triggers: triggerLabels(log) };
+    const intensity = INTENSITY_SCORE[log.intensity] || 0;
+    const score = intensity || Number(Boolean(log.symptomIds?.length));
+    days[date] = { score, intensity, triggers: triggerLabels(log) };
   }
   return days;
 }

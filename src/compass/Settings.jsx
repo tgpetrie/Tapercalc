@@ -211,7 +211,9 @@ export default function Settings({ state, actions, identity, profileId, profiles
             {count === 1 ? 'Once' : `${count} doses`}
           </button>)}
         </div>
-        <span className="settings__value">Split days show a check-off for each dose on Today.</span>
+        <span className="settings__value">{state.routePlanned && !state.pausedSince && state.strategy?.slots
+          ? 'Today uses the dose amounts and times in your tracked route. This setting applies when the route has no dose slots.'
+          : 'Split days show a check-off for each dose on Today.'}</span>
       </div>}
       <div id="concurrent-medications" tabIndex={-1} ref={concurrent}>
         <ConcurrentMedicationFields medications={medicineDraft}
