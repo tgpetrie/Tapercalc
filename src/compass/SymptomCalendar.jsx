@@ -166,7 +166,10 @@ export default function SymptomCalendar({ state, today, actions, onJump }) {
       </svg>
       <p>No symptoms logged this month.</p>
     </div>}
-    <p className="calendar-key">↓ Recorded reduction · amber Rest Point · sage Steady Window · underline med or activity</p>
+    <p className="calendar-key">↓ Recorded reduction ·{' '}
+      <span className="calendar-key__sample calendar-key__sample--rest" aria-hidden="true" /> Rest Point ·{' '}
+      <span className="calendar-key__sample calendar-key__sample--window" aria-hidden="true" /> Steady Window · underline med or activity
+    </p>
     <PatternStats state={state} today={today} />
     {selected && editing && <DayDrawer key={selected} state={state} date={selected} cut={cuts.has(selected)} actions={actions}
       onClose={() => setEditing(false)} />}

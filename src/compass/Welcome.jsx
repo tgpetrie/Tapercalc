@@ -100,7 +100,7 @@ export default function Welcome({ resume, onResume, onGuest, onSample, onCalcula
   );
 }
 
-export function SignInDialog({ initialMode = 'signin', onClose, onGuest }) {
+export function SignInDialog({ initialMode = 'signin', onClose, onGuest, footer }) {
   const dialog = useRef(null);
   const title = useId();
   useLayoutEffect(() => {
@@ -121,6 +121,7 @@ export function SignInDialog({ initialMode = 'signin', onClose, onGuest }) {
     <div className="sign-in-dialog__panel">
       <button className="sign-in-dialog__close chip" type="button" aria-label="Close sign-in" onClick={onClose}>×</button>
       <AccountForm initialMode={initialMode} titleId={title} onGuest={onGuest} />
+      <footer>{footer}</footer>
     </div>
   </dialog>;
 }

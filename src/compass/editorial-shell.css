@@ -155,8 +155,12 @@
   color: var(--ink);
 }
 .variant-switcher__label { white-space: nowrap; }
-.safety-footer { padding-bottom: 64px; }
-@media screen { html { scroll-padding-block-end: 64px; } }
+@media screen {
+  html { scroll-padding-block-end: 64px; }
+  .compass:has(+ .variant-switcher) .compass-footer {
+    padding-block-end: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}
 
 @media (min-width: 640px) {
   .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--page-edge) - 35px) / 2.18); }

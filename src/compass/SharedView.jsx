@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { loadSharedSummary } from './auth.js';
 import { migrate } from './model.js';
 import Summary from './Summary.jsx';
-import { SafetyFooter } from './Safety.jsx';
 
 /** What a trusted person sees: the summary, read-only, no sign-in. */
 export default function SharedView({ token, header }) {
@@ -14,10 +13,10 @@ export default function SharedView({ token, header }) {
     return () => { alive = false; };
   }, [token]);
 
-  if (data === undefined) return <div className="compass" aria-busy="true">{header}</div>;
+  if (data === undefined) return <>{header}<main className="page" aria-busy="true" /></>;
   if (!data) {
     return (
-      <div className="compass">
+      <>
         {header}
         <main className="page welcome">
           <h1 className="welcome__title">This link isn’t active.</h1>
@@ -25,8 +24,7 @@ export default function SharedView({ token, header }) {
             The person who shared it may have stopped sharing. Ask them for a new link if you need one.
           </p>
         </main>
-        <SafetyFooter />
-      </div>
+      </>
     );
   }
 
@@ -39,7 +37,7 @@ export default function SharedView({ token, header }) {
     strategy: {},
   });
   return (
-    <div className="compass">
+    <>
       {header}
       <main className="page">
         <p className="summary__shared">
@@ -51,7 +49,6 @@ export default function SharedView({ token, header }) {
           <button className="door" onClick={() => window.print()}>print this page</button>
         </div>
       </main>
-      <SafetyFooter />
-    </div>
+    </>
   );
 }

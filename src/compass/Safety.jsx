@@ -31,11 +31,11 @@ export function UrgentGuidance({ selected, alert = false }) {
   </div>;
 }
 
-export function SafetyFooter() {
+export function SafetyAccess() {
   const dialog = useRef(null);
   const dialogId = React.useId();
   const title = `${dialogId}-title`;
-  return <footer className="safety-footer">
+  return <div className="safety-footer">
     <a className="safety-footer__link" href={`#${dialogId}`} aria-haspopup="dialog"
       onClick={event => {
         event.preventDefault();
@@ -49,7 +49,7 @@ export function SafetyFooter() {
         <a href={CLINICAL_RESOURCES.patient} target="_blank" rel="noreferrer">ASAM patient guide</a></p>
       <form method="dialog"><button className="door" type="submit">Close</button></form>
     </dialog>
-  </footer>;
+  </div>;
 }
 
 export function RestPointForm({ onSave, onCancel, openAllowed = true }) {

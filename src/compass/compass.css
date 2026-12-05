@@ -124,16 +124,16 @@
   --accent-sage-ink: var(--text-secondary);
 }
 [data-theme='nightstand'] {
-  --bg-canvas: #080706;
-  --bg-surface: #151008;
-  --border-hairline: #312413;
-  --text-primary: #B88A4A;
-  --text-secondary: #AD895B;
-  --accent-brass: #B88A4A;
-  --accent-sage: #9A8D5C;
-  --accent-sage-ink: #AA9966;
-  --callout-text: #BE9867;
-  --danger-text: #C18B66;
+  --bg-canvas: #0C121D;
+  --bg-surface: #151E2D;
+  --border-hairline: #2E3C52;
+  --text-primary: #DBE1EE;
+  --text-secondary: #A6B2C8;
+  --accent-brass: #B5A9DE;
+  --accent-sage: #85AAAB;
+  --accent-sage-ink: #A5C1C0;
+  --callout-text: #CDC1EB;
+  --danger-text: #F1B5BC;
 }
 
 .num, .figure, .summary__table td, .calculator-table td, input[type='number'], input[type='date'] {
@@ -1335,11 +1335,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transform: rotate(var(--needle-angle));
   transition: transform var(--dur-slow) var(--ease-calm);
 }
+.compass-footer {
+  width: 100%;
+  max-width: var(--workspace-max);
+  margin: auto auto 0;
+  padding-inline: var(--workspace-gutter);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+.copyright-notice {
+  margin: 0;
+  padding-block: 0.65rem;
+  border-block-start: 1px solid var(--hairline);
+  color: var(--ink-soft);
+  font: 400 0.8125rem/1.45 var(--sans);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .safety-footer {
   width: 100%;
   max-width: 640px;
-  margin: auto auto 0;
-  padding: 12px 16px 24px;
+  margin-inline: auto;
+  padding-block: 0.25rem;
   text-align: center;
 }
 .safety-footer__link {
@@ -1368,6 +1384,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .tabbar button { width: 28px; }
 }
 @media print { .appbar, .safety-footer { display: none; } }
+@media print {
+  .compass { min-height: 0; }
+  .compass-footer {
+    margin-block-start: 0.14in;
+    padding: 0;
+    break-inside: avoid;
+  }
+  .copyright-notice { padding-block: 0.08in 0; font-size: 8pt; }
+}
 
 
 .clinical-dialog {
@@ -1571,6 +1596,15 @@ fieldset.clinical-fields, .rest-point-form fieldset {
 .check-in-manager ul { margin: 0.45rem 0 0; padding: 0; list-style: none; }
 .check-in-manager li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.15rem 0.7rem; }
 .check-in-muted, .calendar-key { color: var(--ink-soft); font-size: 0.8rem; }
+.calendar-key__sample {
+  display: inline-block;
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  border: 1px solid var(--action-border);
+  border-radius: 2px;
+}
+.calendar-key__sample--rest { background: var(--color-hold-bg); }
+.calendar-key__sample--window { background: var(--accent-sage-wash); }
 .calendar-view { max-width: 49rem; padding-inline: clamp(0.75rem, 4vw, 2rem); }
 .calendar-view h1, .calendar-view h2 { font-family: var(--serif); font-weight: 400; }
 .calendar-month { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }

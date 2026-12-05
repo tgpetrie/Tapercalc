@@ -255,11 +255,11 @@
 .video-cover[data-tone='slate'] { --cover-art: #a3afd1; }
 .video-cover[data-tone='copper'] { --cover-art: #c28f79; }
 [data-theme='nightstand'] .video-card .video-cover {
-  --cover-ink: #cfa368;
-  --cover-soft: #bfa076;
-  --cover-brass: #c7a06b;
-  --cover-line: #695137;
-  background-color: #19130c;
+  --cover-ink: var(--ink);
+  --cover-soft: var(--ink-soft);
+  --cover-brass: var(--accent-brass-ink);
+  --cover-line: var(--action-border);
+  background-color: var(--paper-raised);
 }
 .video-cover__art {
   position: absolute;
@@ -321,7 +321,7 @@
 
 /* Four numbered Library sections: typography and a hairline, never a pill. */
 .library-section__heading { display: flex; align-items: baseline; gap: 0.6em; font-weight: 700; }
-.library-section__number { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--accent-brass-ink); font-weight: 500; }
+.library-section__number { flex: none; white-space: nowrap; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--accent-brass-ink); font-weight: 500; }
 .library-subgroup { margin-block: 28px 8px; }
 .compass .page .library-subgroup__title {
   margin: 0 0 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.14em;

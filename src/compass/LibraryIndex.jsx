@@ -140,7 +140,7 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
     <label className="library-search">
       <CompassIcon name="search" size={18} />
       <input type="search" aria-label="Search the Library" value={query} onChange={event => setQuery(event.target.value)}
-        placeholder="Search vision, vaccines, kava, sleep, psychedelics, agoraphobia…" />
+        placeholder="Search vaccines, sleep, kava…" />
     </label>
     <div className="library-topics" role="group" aria-label="Filter Library by topic">
       {Object.entries(LIBRARY_TOPICS).map(([id, label]) => <button className="chip" key={id} type="button"
