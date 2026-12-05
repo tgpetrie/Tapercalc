@@ -14,7 +14,7 @@ export const VARIANTS = [
 
 const THEME_COLORS = {
   dark: { a: '#111315', b: '#0C0D0E', c: '#0F1512' },
-  light: { a: '#F8F7F4', b: '#FAF9F6', c: '#F8F7F4' },
+  light: { a: '#E6E0D4', b: '#E6E0D4', c: '#E6E0D4' },
   nightstand: { a: '#0C121D', b: '#0C121D', c: '#0C121D' },
 };
 

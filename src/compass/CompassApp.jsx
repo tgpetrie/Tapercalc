@@ -582,9 +582,11 @@ function CompassGate({ theme, onTheme }) {
   if (phase === 'setup') {
     return <>
       {publicHeader}
-      <Setup identity={identity.kind} onDone={finishSetup} onExploreCalculator={() => setPublicView('calculator')} />
-      <div className="setup-backup"><BackupImport owner={owner} onImported={id => switchProfile(id)} />
-        {profileId && <button className="door" onClick={() => setPhase('app')}>Return to current profile</button>}</div>
+      <Setup identity={identity.kind} onDone={finishSetup} onExploreCalculator={() => setPublicView('calculator')}
+        backupTools={<>
+          <BackupImport owner={owner} onImported={id => switchProfile(id)} />
+          {profileId && <button className="door" onClick={() => setPhase('app')}>Return to current profile</button>}
+        </>} />
       {accountDialog}
     </>;
   }

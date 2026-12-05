@@ -59,8 +59,8 @@
 
 .clinical-guide__scope li {
   border: 1px solid var(--border-hairline);
-  border-radius: 2px;
-  background: var(--bg-surface);
+  border-radius: var(--radius-xs);
+  background: var(--bg-recessed);
   padding: 0.25rem 0.45rem;
 }
 
@@ -83,7 +83,8 @@
   padding: clamp(0.55rem, 2vw, 1rem);
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--raised-depth);
 }
 
 .clinical-figure h3, .clinical-guide__appointment h3, .clinical-guide__takeaways h4 {
@@ -94,7 +95,9 @@
   display: grid;
   justify-items: center;
   background: var(--bg-recessed);
-  border-radius: 3px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--recessed-depth);
 }
 
 .clinical-figure svg {
@@ -131,7 +134,8 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-inline-start: 2px solid var(--accent-brass-ink);
-  border-radius: var(--radius-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--raised-depth);
 }
 
 .clinical-guide__takeaways > section:nth-child(even), .clinical-guide__appointment {

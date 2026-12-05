@@ -7,7 +7,7 @@
 
 .compass .myth-buster__filters .chip {
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 
 .myth-buster__filters .chip.is-chosen {
@@ -27,8 +27,9 @@
   gap: 0.75rem;
   padding: clamp(1rem, 3vw, 1.75rem);
   border: 1px solid var(--border-hairline);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-md);
   background: var(--paper-raised);
+  box-shadow: var(--raised-depth);
 }
 
 .myth-card[data-featured='true'] { border-inline-start: 3px solid var(--accent-brass-ink); }
@@ -38,7 +39,7 @@
 .myth-verdict {
   padding: 0.15rem 0.65rem;
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   color: var(--ink);
   font-size: 0.8125rem;
   font-weight: 650;

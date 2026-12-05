@@ -1,4 +1,3 @@
-import Logo from './Logo.jsx';
 import { CLASSES, classify, isExcludedMedication, SAMHSA, TAPER_SCOPE, taperClassFor } from './drugClasses.js';
 import React, { useState } from 'react';
 import { ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
@@ -16,7 +15,7 @@ function displayMedication(name) {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-export default function Setup({ onDone, identity, onExploreCalculator }) {
+export default function Setup({ onDone, identity, onExploreCalculator, backupTools }) {
   const [medicationChoice, setMedicationChoice] = useState('');
   const [customMedication, setCustomMedication] = useState('');
   const [dose, setDose] = useState('');
@@ -59,22 +58,17 @@ export default function Setup({ onDone, identity, onExploreCalculator }) {
   };
 
   return (
-    <main className="page welcome welcome--sub setup">
-      <header className="welcome__brand"><Logo size={40} /><span className="welcome__mark">Compass</span></header>
-      <section className="welcome__intro">
-        <h1 className="welcome__title">Where are you setting out from?</h1>
+    <main className="page welcome setup">
+      <header className="welcome__intro">
+        <p className="editorial-kicker">Record setup</p>
+        <h1 className="welcome__title editorial-display">Where are you setting out from?</h1>
         <p className="welcome__lede">
-          A few questions first, so Compass starts from your real situation. You can change
-          any of this later.
+          Start with the medication you take now. You can change these details later.
         </p>
         <p className="welcome__fine--plain">{TAPER_SCOPE}</p>
-        {onExploreCalculator && <p className="setup__explore">
-          Only want to try some numbers first?{' '}
-          <button type="button" className="margin-link" onClick={onExploreCalculator}>Explore the calculator without a record →</button>
-        </p>}
-      </section>
+      </header>
 
-      <form className="welcome__form" onSubmit={submit}>
+      <form className="welcome__form setup__card" onSubmit={submit}>
         <label className="welcome__field">
           <span>Medication</span>
           <select required value={medicationChoice}
@@ -226,15 +220,18 @@ export default function Setup({ onDone, identity, onExploreCalculator }) {
             {plan === 'record' ? 'Continue to my record' : 'Continue to calculator'}
           </button>
         )}
-      </form>
-
-      <footer className="welcome__fine">
-        <p>
+        <p className="setup__privacy welcome__fine--plain">
           {identity === 'guest'
             ? 'Saved on this device only. You can create an account later from Settings.'
             : 'Saved in your local workspace on this device. You can export a backup from Settings.'}
         </p>
-      </footer>
+      </form>
+
+      {onExploreCalculator && <div className="setup__explore">
+        <p>Only want to try some numbers first?</p>
+        <button type="button" className="margin-link" onClick={onExploreCalculator}>Explore the calculator without a record →</button>
+      </div>}
+      {backupTools && <div className="setup-backup">{backupTools}</div>}
     </main>
   );
 }

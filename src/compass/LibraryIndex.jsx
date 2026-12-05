@@ -147,7 +147,7 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
         aria-pressed={topic === id} onClick={() => setTopic(id)}>{label}</button>)}
     </div>
     {overview && <>
-      {quickDoors.length > 0 && <section className="library-section" aria-labelledby="library-quick-doors-title">
+      {quickDoors.length > 0 && <section className="library-section library-section--quick" aria-labelledby="library-quick-doors-title">
         <h2 id="library-quick-doors-title" className="section-heading library-section__heading">Quick Doors</h2>
         {quickDoors.map(entry => renderEntry(entry))}
       </section>}

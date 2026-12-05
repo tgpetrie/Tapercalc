@@ -73,7 +73,8 @@ test('the signed-in header and Settings share the device theme', async ({ page }
   await expect(preference(page, 'Switch to light mode')).toBeVisible();
 });
 
-test('light body ink and structural borders reach the requested contrast in every variation', async ({ page }) => {
+test('archival Light ink, focus and control boundaries contrast across all three surfaces', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await preference(page, 'Switch to nightstand mode').click();
   await preference(page, 'Switch to light mode').click();
@@ -89,14 +90,84 @@ test('light body ink and structural borders reach the requested contrast in ever
           return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
         }).reduce((sum, channel, i) => sum + [0.2126, 0.7152, 0.0722][i] * channel, 0);
       };
-      return ['--bg-canvas', '--bg-surface'].map(bg =>
-        ['--text-primary', '--text-secondary', '--border-hairline'].map(fg => (luminance(bg) + 0.05) / (luminance(fg) + 0.05)));
+      const ratio = (a, b) => {
+        const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+        return (high + 0.05) / (low + 0.05);
+      };
+      return ['--bg-canvas', '--bg-surface', '--bg-recessed'].map(bg =>
+        ['--text-primary', '--text-secondary', '--text-muted', '--accent-brass-ink', '--action-border', '--control-focus']
+          .map(fg => ratio(bg, fg)));
     });
-    for (const [body, labels, border] of pairs) {
+    for (const [body, labels, muted, brass, border, focus] of pairs) {
       expect(body).toBeGreaterThanOrEqual(7);
-      expect(labels).toBeGreaterThanOrEqual(4.5);
-      expect(border).toBeGreaterThanOrEqual(4.5);
+      expect(Math.min(labels, muted, brass)).toBeGreaterThanOrEqual(4.5);
+      expect(Math.min(border, focus)).toBeGreaterThanOrEqual(3);
     }
+    const primary = page.getByRole('button', { name: 'Start a taper record' });
+    await expect(primary).toHaveCSS('background-color', 'rgb(20, 33, 43)');
+    await expect(primary).toHaveCSS('color', 'rgb(245, 242, 235)');
+    await primary.hover();
+    await expect(primary).toHaveCSS('background-color', 'rgb(30, 49, 64)');
+    await checkContrast(page, name);
+  }
+});
+
+test('initial mobile setup fits its card, alternate action, backup, and footer in every theme', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?design=0');
+  await page.getByRole('button', { name: 'Start a taper record' }).click();
+  const setup = page.getByRole('main');
+  const card = setup.locator('.setup__card');
+  const medication = card.getByRole('combobox', { name: 'Medication', exact: true });
+  const advance = card.getByRole('button', { name: 'Continue to my record' });
+  const explore = setup.getByRole('button', { name: /Explore the calculator without a record/ });
+  const backup = setup.getByRole('button', { name: 'Restore Backup' });
+  const copyright = page.locator('.compass-footer .copyright-notice');
+  await expect(setup.getByRole('heading', { name: 'Where are you setting out from?' })).toBeVisible();
+  await expect(setup.locator('.welcome__brand')).toHaveCount(0);
+  await expect(card.getByText(/Saved on this device only/)).toBeVisible();
+  await expect(card).toHaveCSS('border-radius', '6px');
+  await expect(card).toHaveCSS('border-top-width', '2px');
+  for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await page.evaluate(() => document.fonts.ready);
+    for (const control of [medication, advance, explore, backup, copyright]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    const cardBounds = await card.boundingBox();
+    expect((await explore.boundingBox()).y).toBeGreaterThan(cardBounds.y + cardBounds.height);
+    expect((await advance.boundingBox()).width).toBeCloseTo((await medication.boundingBox()).width, 0);
+    const contrast = await medication.evaluate(select => {
+      const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+      const context = document.createElement('canvas').getContext('2d');
+      const computed = element => getComputedStyle(element);
+      const color = value => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = value;
+        context.fillRect(0, 0, 1, 1);
+        return `rgb(${Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3).join(',')})`;
+      };
+      const border = luminance(color(computed(select).borderColor));
+      const well = color(computed(select).backgroundColor);
+      const panel = color(computed(select.closest('form')).backgroundColor);
+      const canvas = color(computed(document.body).backgroundColor);
+      const boundaries = [well, panel].map(background => {
+        const fill = luminance(background);
+        return (Math.max(fill, border) + 0.05) / (Math.min(fill, border) + 0.05);
+      });
+      return { surfaces: new Set([well, panel, canvas]).size, boundary: Math.min(...boundaries) };
+    });
+    expect(contrast.surfaces).toBe(3);
+    expect(contrast.boundary).toBeGreaterThanOrEqual(3);
+    await checkContrast(page, `Setup in ${theme}`);
+    await page.setViewportSize({ width: 320, height: 568 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.setViewportSize({ width: 393, height: 852 });
+    await preference(page, `Switch to ${next} mode`).click();
   }
 });
 
@@ -124,9 +195,9 @@ test('home and library distinguish headings, actions, and illustrated video cove
     await expect(sheen).toHaveCSS('animation-name', 'none');
     await expect(heading).toHaveCSS('border-bottom-width', '1px');
     await expect(heading).toHaveCSS('border-top-width', '0px');
-    await expect(primary).toHaveCSS('border-radius', '3px');
+    await expect(primary).toHaveCSS('border-radius', '4px');
     await expect(primary).toHaveCSS('background-color', 'rgb(201, 162, 91)');
-    await expect(secondary).toHaveCSS('border-radius', '3px');
+    await expect(secondary).toHaveCSS('border-radius', '4px');
     await expect(secondary).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('main .door--primary')).toHaveCount(1);
 
@@ -160,7 +231,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
     await expect(videos.getByRole('button', { name: /Play Common Patient Questions/ })).toBeVisible();
     const discovery = page.getByRole('group', { name: 'Filter Library by topic' }).getByRole('button', { name: 'All', exact: true });
     await expect(discovery).toHaveCSS('font-size', '11px');
-    await expect(discovery).toHaveCSS('border-radius', '3px');
+    await expect(discovery).toHaveCSS('border-radius', '4px');
     const viewport = await page.evaluate(() => ({ visible: document.documentElement.clientWidth, scrollable: document.documentElement.scrollWidth }));
     expect(viewport.scrollable).toBe(viewport.visible);
     await home.click();

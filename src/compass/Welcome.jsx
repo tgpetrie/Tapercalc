@@ -58,7 +58,8 @@ export default function Welcome({ resume, onResume, onGuest, onSample, onCalcula
       <section className="landing__hero">
         <div className="landing__hero-copy">
           <div className="welcome__intro">
-            <h1 className="welcome__title">A quiet place to keep a taper.</h1>
+            <p className="editorial-kicker">Taper record &amp; calculator</p>
+            <h1 className="welcome__title editorial-display">A quiet place to keep a taper.</h1>
             <p className="welcome__lede">
               Mark each day, watch the path take shape, and redraw the road ahead whenever you
               need to. The past always stays as written.

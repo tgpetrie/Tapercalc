@@ -18,7 +18,31 @@
 
 .landing__hero-copy { display: grid; gap: 25px; }
 .landing__hero-copy .welcome__intro { gap: 14px; }
-.compass .page.landing h1 { max-width: 12ch; text-wrap: balance; }
+.compass .page.landing h1 { max-width: 12ch; }
+.compass .page .editorial-display {
+  margin: 0;
+  font: 400 clamp(2.8rem, 7vw, 5rem)/0.98 var(--font-editorial);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.editorial-kicker {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--accent-brass-ink);
+  font: 500 0.6875rem/1.4 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.editorial-kicker::after {
+  content: '';
+  flex: 0 1 6rem;
+  block-size: 6px;
+  border-block-end: 1px solid var(--accent-brass);
+  background: repeating-linear-gradient(90deg, var(--accent-brass) 0 1px, transparent 1px 9px);
+  opacity: 0.7;
+}
 .landing__hero-art {
   position: relative;
   isolation: isolate;
@@ -43,6 +67,45 @@
 .landing__dial-needle-face { fill: var(--accent-brass-wash); }
 .landing__dial-needle circle { fill: var(--accent-brass); }
 .landing__dial-sheen { color: var(--accent-brass); opacity: 0.22; }
+
+.compass .page.setup {
+  max-width: 36rem;
+  padding-block: clamp(24px, 5vw, 56px) 16px;
+  gap: 14px;
+}
+.setup .welcome__intro { gap: 10px; margin-block-end: 4px; }
+.compass .page.setup h1 { max-inline-size: 16ch; }
+.setup__card {
+  gap: 16px;
+  padding: clamp(16px, 4vw, 24px);
+  background: var(--paper-raised);
+  border: 1px solid var(--hairline);
+  border-block-start: 2px solid var(--accent-brass);
+  border-radius: var(--radius-md);
+  box-shadow: var(--raised-depth);
+}
+.setup__card > .door { width: 100%; }
+.setup__card > .door:disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--primary-fill) 74%, var(--paper-raised));
+  border-color: transparent;
+}
+.setup__privacy {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--hairline);
+}
+.setup__explore {
+  padding: 10px 14px;
+  background: var(--bg-recessed);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--recessed-depth);
+  font-size: 0.875rem;
+}
+.setup__explore p { margin: 0; color: var(--ink-soft); }
+.setup__explore .margin-link { text-align: start; }
+.setup-backup { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.setup-backup .door { min-height: 44px; }
 @media (prefers-reduced-motion: no-preference) {
   .landing__dial-needle { animation: compass-needle-drift 7.5s ease-in-out infinite; }
   .landing__dial-sheen { animation: compass-ring-sweep 20s linear infinite; }
@@ -180,6 +243,8 @@
   .library-guides-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 }
 @media (max-width: 639px) {
+  .compass .page.landing { padding-block-start: 32px; }
+  .landing__hero { padding-block: 8px; }
   .landing__dial { width: min(63%, 240px); }
   .compass .appbar .tabbar button { width: 31px; min-width: 0; }
 }
