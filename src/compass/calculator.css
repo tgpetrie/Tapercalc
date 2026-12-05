@@ -45,8 +45,7 @@
 .calculator-live .draft-preview { margin: 0; border: 0; }
 .compass .page .calculator-live .draft-preview > h2 {
   margin: 0 0 16px;
-  font: 500 0.6875rem/1.4 var(--font-mono);
-  letter-spacing: 0.14em;
+  font-size: 0.8125rem;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -344,7 +343,7 @@
 .draft-preview { border-top: 1px solid var(--hairline); margin: 16px 0 24px; scroll-margin-top: 74px; }
 .compass .page .draft-preview h2 { margin: 16px 0 12px; }
 .draft-first-step { padding: 14px 16px; border-radius: var(--radius-surface, 4px); background: var(--paper-raised); }
-.draft-first-step h3 { margin: 0 0 6px; font: 600 0.875rem/1.4 var(--sans); color: var(--ink); }
+.draft-first-step h3 { margin: 0 0 6px; font-size: 0.875rem; color: var(--ink); }
 .draft-first-step__dose { margin: 0; font: 500 clamp(1.15rem, 4vw, 1.5rem)/1.25 var(--font-mono); color: var(--ink); }
 .draft-first-step .measurement { margin: 10px 0 0; font-size: 0.8125rem; }
 .draft-first-step .measurement__volume { font-size: 1rem; }

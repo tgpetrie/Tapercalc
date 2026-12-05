@@ -63,7 +63,7 @@
   --timeline-ring: color-mix(in srgb, var(--accent-brass-ink) 40%, transparent);
   --font-sans: "Red Hat Display", system-ui, sans-serif;
   --font-serif: var(--font-sans);
-  --font-editorial: "Instrument Serif", Georgia, serif;
+  --font-heading: Raleway, var(--font-sans);
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --paper: var(--bg-canvas);
   --paper-raised: var(--bg-surface);
@@ -958,7 +958,6 @@ body {
 .taper-support-steps h3,
 .taper-support-resources {
   margin: 0 0 0.25rem;
-  font-weight: 550;
   font-size: 1.06rem;
 }
 
@@ -1221,7 +1220,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .support-line { line-height: 2.2; }
 
 .hardday { padding-top: 3rem; display: flex; flex-direction: column; gap: 1.1rem; }
-.hardday h1 { font-family: var(--serif); font-weight: 400; font-size: 2rem; }
+.hardday h1 { font-size: 2rem; }
 .hardday__lede { font-family: var(--serif); font-size: 1.1rem; line-height: 1.6; color: var(--ink-soft); }
 .hardday__actions { display: flex; gap: 0.7rem; flex-wrap: wrap; }
 .hardday__actions .door { flex: 1 1 8rem; text-align: center; text-decoration: none; padding: 0.85rem 1rem; font-size: 1.05rem; }
@@ -1258,7 +1257,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .summary__facts div { border: 1px solid var(--hairline); border-radius: var(--radius-surface); padding: 0.7rem 0.8rem; }
 .summary__facts dt { font-size: 0.78rem; color: var(--ink-faint); }
 .summary__facts dd { margin: 0.15rem 0 0; font-family: var(--serif); font-size: 1.3rem; }
-.summary h3 { font-family: var(--serif); font-weight: 400; font-size: 1.1rem; margin: 1.6rem 0 0.5rem; }
+.summary h3 { font-size: 1.1rem; margin: 1.6rem 0 0.5rem; }
 .summary__table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .summary__table th, .summary__table td { text-align: left; padding: 0.45rem 0.4rem 0.45rem 0; border-bottom: 1px solid var(--hairline); vertical-align: top; }
 .summary__table th { font-weight: 600; color: var(--ink-soft); font-size: 0.8rem; }
@@ -1415,7 +1414,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: var(--ink);
 }
 .clinical-dialog::backdrop { background: rgb(0 0 0 / 52%); }
-.clinical-dialog h2 { margin-top: 0; font: 1.8rem var(--serif); }
+.clinical-dialog h2 { margin-top: 0; font-size: 1.8rem; }
 .clinical-drawer { margin: 0 0 0 auto; min-height: 100dvh; max-height: 100dvh; }
 .urgent-guidance {
   margin: 0.75rem 0;
@@ -1562,7 +1561,7 @@ fieldset.clinical-fields, .rest-point-form fieldset {
 .check-in-section { padding: 0.75rem 0; border-top: 1px solid var(--hairline); }
 .check-in-section h3, .pattern-stats h3 {
   margin: 0 0 0.45rem;
-  font: 1.15rem var(--serif);
+  font-size: 1.15rem;
 }
 .check-in-chips, .calendar-legend, .calendar-filters, .check-in-links {
   display: flex;
@@ -1616,7 +1615,6 @@ fieldset.clinical-fields, .rest-point-form fieldset {
 .calendar-key__sample--rest { background: var(--color-hold-bg); }
 .calendar-key__sample--window { background: var(--accent-sage-wash); }
 .calendar-view { max-width: 49rem; padding-inline: clamp(0.75rem, 4vw, 2rem); }
-.calendar-view h1, .calendar-view h2 { font-family: var(--serif); font-weight: 400; }
 .calendar-month { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }
 .calendar-month h3 { margin: 0; text-align: center; font: 500 1.125rem/1.3 var(--serif); }
 .calendar-legend { margin: 0 0 0.7rem; }
@@ -1741,15 +1739,24 @@ fieldset.clinical-fields, .rest-point-form fieldset {
 
 
 /* Shared editorial layout and controls */
+.compass :is(h1, h2, h3, h4, .explore-door__title, .library-entry__title) {
+  font-family: var(--font-heading);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  font-kerning: normal;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
+}
+.compass :where(h1, h2, h3, h4) { font-weight: 600; }
+
 @media screen {
   .compass :is(.page, .clinical-dialog) h1 {
-    font: 600 clamp(34px, 5vw, 52px)/1.08 var(--font-sans);
-    letter-spacing: -0.025em;
+    font-size: clamp(34px, 5vw, 52px);
     color: var(--ink);
     margin: 0 0 8px;
   }
   .compass :is(.page, .clinical-dialog) h2 {
-    font: 500 1.25rem/1.3 var(--serif);
+    font-size: 1.25rem;
     color: var(--ink);
     margin: 32px 0 12px;
   }
@@ -1767,8 +1774,12 @@ fieldset.clinical-fields, .rest-point-form fieldset {
 }
 .compass :is(.reading p, .reading li, .welcome__choices em) { color: var(--ink-soft); }
 .compass :is(.welcome__field, .calculator-field label, .check-in-field, .setup__details > summary,
-  .daily-check-in > summary, .slot-grid dt, .concurrent-medication__header h3, .check-in-section h3) {
+  .daily-check-in > summary, .slot-grid dt) {
   font: 600 0.875rem/1.45 var(--sans);
+  color: var(--ink);
+}
+.compass :is(.concurrent-medication__header h3, .check-in-section h3) {
+  font-size: 0.875rem;
   color: var(--ink);
 }
 .compass :is(.voice--day, .calculator-hint, .calculator-fine-print, .day-section__hint,
@@ -2141,7 +2152,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 .compass .page .section-heading {
   padding-block-end: 10px;
   border-block-end: 1px solid var(--hairline);
-  font-weight: 700;
 }
 @media print {
   :root { --raised-depth: none; --recessed-depth: none; }

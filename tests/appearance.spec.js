@@ -171,6 +171,42 @@ test('initial mobile setup fits its card, alternate action, backup, and footer i
   }
 });
 
+test('page and guide headings share Raleway with lining numerals', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('/');
+
+  async function checkHeading(name) {
+    const heading = page.getByRole('heading', { name, exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveCSS('font-family', /^Raleway,/);
+    await expect(heading).toHaveCSS('font-weight', /^(500|600)$/);
+    await expect(heading).toHaveCSS('font-kerning', 'normal');
+    await expect(heading).toHaveCSS('font-variant-numeric', 'lining-nums');
+    await expect(heading).toHaveCSS('font-feature-settings', '"lnum"');
+    const { lineHeight, tracking } = await heading.evaluate(element => {
+      const styles = getComputedStyle(element);
+      const size = parseFloat(styles.fontSize);
+      return { lineHeight: parseFloat(styles.lineHeight) / size, tracking: parseFloat(styles.letterSpacing) / size };
+    });
+    expect(lineHeight).toBeGreaterThanOrEqual(1.15);
+    expect(lineHeight).toBeLessThanOrEqual(1.2);
+    expect(tracking).toBeCloseTo(-0.01, 3);
+  }
+
+  await checkHeading('A quiet place to keep a taper.');
+  await expect(page.locator('.editorial-kicker')).toHaveCSS('font-family', /^"IBM Plex Mono"/);
+  await expect(page.locator('.landing .welcome__lede')).toHaveCSS('font-family', /^"Red Hat Display"/);
+  await page.getByRole('button', { name: 'Start a taper record' }).click();
+  await checkHeading('Where are you setting out from?');
+  await page.getByRole('button', { name: /Explore the calculator without a record/ }).click();
+  await checkHeading('Taper calculator');
+  await nav(page, 'Library').click();
+  await checkHeading('Library');
+  await checkHeading('Tapering Foundations & Clinical Guidelines');
+  await page.getByRole('button', { name: /^NICE NG215/ }).click();
+  await checkHeading('What NICE NG215 Actually Says About Safe Tapering');
+});
+
 test('home and library distinguish headings, actions, and illustrated video covers at phone and desktop widths', async ({ page }) => {
   await page.goto('/');
   const home = page.getByRole('button', { name: 'Compass home' });

@@ -29,7 +29,7 @@
 .compass .page .clinical-guide__hero > h2 {
   max-width: 26ch;
   margin: 0;
-  font: 750 clamp(1.95rem, 5vw, 3.45rem)/1.06 var(--font-sans);
+  font-size: clamp(1.95rem, 5vw, 3.45rem);
   text-wrap: balance;
 }
 
@@ -88,7 +88,7 @@
 }
 
 .clinical-figure h3, .clinical-guide__appointment h3, .clinical-guide__takeaways h4 {
-  font: 700 clamp(1rem, 2vw, 1.22rem)/1.3 var(--font-sans);
+  font-size: clamp(1rem, 2vw, 1.22rem);
 }
 
 .clinical-figure__plate {

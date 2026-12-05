@@ -30,7 +30,7 @@
 }
 .explore-door__art svg:last-child { transition: transform var(--dur-fast) var(--ease-calm); }
 .explore-door:hover .explore-door__art svg:last-child { transform: translateX(3px); }
-.explore-door__title { font: 500 1.125rem/1.2 var(--serif); }
+.compass .explore-door__title { font-size: 1.125rem; font-weight: 500; }
 .explore-door__description { font: 400 0.8125rem/1.45 var(--sans); color: var(--ink-soft); }
 .welcome.landing { gap: 24px; }
 .landing .welcome__intro { gap: 2px; }
@@ -109,7 +109,7 @@
 .library-entry__toggle > svg:last-child { transition: transform var(--dur-fast) var(--ease-calm); }
 .library-entry__toggle[aria-expanded='true'] > svg:last-child { transform: rotate(180deg); }
 .library-entry__title, .library-entry__teaser { display: block; }
-.library-entry__title { font: 500 1.125rem/1.2 var(--serif); }
+.compass .library-entry__title { font-size: 1.125rem; font-weight: 500; }
 .library-entry__teaser { margin-top: 4px; color: var(--ink-soft); font: 400 0.8125rem/1.4 var(--sans); }
 .library-entry__preview { margin: 0 14px; padding: 10px 0 12px; border-top: 1px solid var(--hairline); }
 .library-entry__preview p { margin: 0 0 10px; color: var(--ink-soft); font-size: 0.875rem; }
@@ -148,7 +148,7 @@
   border-radius: var(--radius-surface);
 }
 .library-entry--featured .library-entry__icon svg { color: var(--accent-brass-ink); width: min(68%, 40px); }
-.library-entry--featured .library-entry__title { font-size: clamp(1.2rem, 2.8vw, 1.85rem); font-weight: 700; }
+.library-entry--featured .library-entry__title { font-size: clamp(1.2rem, 2.8vw, 1.85rem); font-weight: 600; }
 .library-entry--featured .library-entry__teaser { font-size: clamp(0.8125rem, 1.4vw, 0.9375rem); }
 .library-section .field-wave { margin: 16px 0; }
 @media (min-width: 760px) {
@@ -178,7 +178,7 @@
   background: var(--bg-surface);
   box-shadow: var(--raised-depth);
 }
-.symptom-exercise-card h4 { margin: 0 0 6px; font: 700 1.075rem/1.25 var(--font-sans); color: var(--ink); }
+.symptom-exercise-card h4 { margin: 0 0 6px; font-size: 1.075rem; color: var(--ink); }
 .compass .symptom-exercise-card p { margin: 0; font-size: 0.9375rem; }
 .symptom-exercise-card .symptom-exercise-card__action {
   --border-hairline: var(--action-border);
@@ -324,7 +324,7 @@
 }
 
 /* Four numbered Library sections: typography and a hairline, never a pill. */
-.library-section__heading { display: flex; align-items: baseline; gap: 0.6em; font-weight: 700; }
+.library-section__heading { display: flex; align-items: baseline; gap: 0.6em; }
 .library-section__number { flex: none; white-space: nowrap; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--accent-brass-ink); font-weight: 500; }
 .library-subgroup { margin-block: 28px 8px; }
 .compass .page .library-subgroup__title {
