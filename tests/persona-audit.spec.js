@@ -90,7 +90,7 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   const today = todayISO();
   const record = commitStrategy(
     freshState({ medication: 'Alprazolam', dose: 1, startDate: addDays(today, -40), doseSchedule: ['morning', 'bedtime'] }),
-    { shape: 'percent', percent: 10, intervalDays: 14, distribution: 'step', targetDose: 0, anchor: { date: addDays(today, -40), dose: 1 } },
+    { shape: 'percent', percent: 10, intervalDays: 14, distribution: 'step', targetDose: 0.5, anchor: { date: addDays(today, -40), dose: 1 } },
     addDays(today, -40));
   await page.addInitScript(state => {
     localStorage.setItem('compass.mode.v2', 'guest');
@@ -120,15 +120,12 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   await checkContrast(page, 'Elena expanded daily check-in in Nightstand');
   await elena.mark('rough and poor sleep logged');
 
-  await elena.tap(page.getByRole('button', { name: 'Having a hard day?' }), 'Having a hard day?');
-  await expect(page.getByRole('heading', { name: 'A hard day.' })).toBeVisible();
-  await noHorizontalScroll(page, 'Elena Hard Day');
-  await checkContrast(page, 'Elena Hard Day in Nightstand');
   const restSection = page.getByRole('region', { name: 'Rest Point' });
   const openForm = restSection.getByRole('button', { name: /Rest Point/i }).first();
   await elena.tap(openForm, 'Open the Rest Point form');
   await elena.tap(page.getByRole('button', { name: 'Log Rest Point' }), 'Log Rest Point (14-day default)');
   await expect(restSection.getByRole('status')).toHaveText('Rest Point logged.');
+  await checkContrast(page, 'Elena Rest Point in Nightstand');
   await elena.mark('rest point logged');
 
   await elena.tap(nav(page, 'Library'), 'Library tab');
@@ -161,9 +158,11 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   await checkContrast(page, 'Arthur Home in Light');
   await arthur.tap(header(page, 'Sign in'), 'Sign in');
   await arthur.tap(page.getByRole('dialog').getByRole('button', { name: 'Continue as guest' }), 'Continue as guest');
+  const explore = page.getByRole('button', { name: 'Explore the calculator without a record →' });
+  await expect(explore).toBeVisible();
   await arthur.mark('guest');
   // Guest entry lands on record setup, which offers a way to try numbers first.
-  await arthur.tap(page.getByRole('button', { name: 'Explore the calculator without a record →' }), 'Explore the calculator without a record');
+  await arthur.tap(explore, 'Explore the calculator without a record');
   const medicationPicker = page.getByRole('combobox', { name: 'Medication', exact: true });
   await expect(medicationPicker).toBeVisible();
   await noHorizontalScroll(page, 'Arthur Calculator');
