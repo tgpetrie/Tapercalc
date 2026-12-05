@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { MICRO_DISCLOSURE, PACE_CAUTION } from './route.js';
 import { SYMPTOM_TAGS } from './safetyData.js';
 import { CLINICAL_RESOURCES } from '../data/resources.js';
@@ -52,11 +52,21 @@ export function SafetyAccess() {
   </div>;
 }
 
-export function RestPointForm({ onSave, onCancel, openAllowed = true }) {
+export function RestPointForm({ onSave, onCancel, openAllowed = true, compact = false }) {
   const [mode, setMode] = useState('scheduled');
   const [days, setDays] = useState(14);
   const [note, setNote] = useState('');
   const [tags, setTags] = useState([]);
+  const optionalDetails = <>
+    <fieldset><legend>Symptoms (optional)</legend>
+      {SYMPTOM_TAGS.map(tag => <label key={tag.id}><input type="checkbox" checked={tags.includes(tag.id)}
+        onChange={event => setTags(previous => event.target.checked ? [...previous, tag.id] : previous.filter(id => id !== tag.id))} /> {tag.label}</label>)}
+    </fieldset>
+    {tags.length > 0 && <UrgentGuidance selected={tags} alert />}
+    <label className="welcome__field">Note (optional)
+      <textarea value={note} onChange={event => setNote(event.target.value)} rows={3} />
+    </label>
+  </>;
   return <form className="clinical-fields rest-point-form" onSubmit={event => {
     event.preventDefault();
     onSave({ lengthDays: mode === 'scheduled' ? Number(days) : null, symptomTags: tags, note: note.trim() });
@@ -70,14 +80,7 @@ export function RestPointForm({ onSave, onCancel, openAllowed = true }) {
     {mode === 'scheduled' && <label className="welcome__field">Duration (days)
       <input type="number" min="1" max="1460" required value={days} onChange={event => setDays(event.target.value)} />
     </label>}
-    <fieldset><legend>Symptoms (optional)</legend>
-      {SYMPTOM_TAGS.map(tag => <label key={tag.id}><input type="checkbox" checked={tags.includes(tag.id)}
-        onChange={event => setTags(previous => event.target.checked ? [...previous, tag.id] : previous.filter(id => id !== tag.id))} /> {tag.label}</label>)}
-    </fieldset>
-    {tags.length > 0 && <UrgentGuidance selected={tags} alert />}
-    <label className="welcome__field">Note (optional)
-      <textarea value={note} onChange={event => setNote(event.target.value)} rows={3} />
-    </label>
+    {compact ? <details className="rest-point-details"><summary>Add symptoms or a note</summary>{optionalDetails}</details> : optionalDetails}
     <div className="maptable__actions">
       <button className="door" type="submit">Log Rest Point</button>
       <button className="door" type="button" onClick={onCancel}>Cancel</button>
@@ -85,19 +88,28 @@ export function RestPointForm({ onSave, onCancel, openAllowed = true }) {
   </form>;
 }
 
-export function RestPointEntry({ state, onSave }) {
+export function RestPointEntry({ state, onSave, compact }) {
   const [formOpen, setFormOpen] = useState(false);
-  const [logged, setLogged] = useState(false);
+  const [saveCount, setSaveCount] = useState(0);
+  const confirmation = useRef(null);
   const rest = delayedWaveRestPoint(state);
+  useLayoutEffect(() => {
+    if (!saveCount || !confirmation.current) return;
+    const message = confirmation.current;
+    const bounds = message.getBoundingClientRect();
+    const headerBottom = document.querySelector('.appbar')?.getBoundingClientRect().bottom ?? 0;
+    if (bounds.top < headerBottom || bounds.bottom > window.innerHeight) message.scrollIntoView({ block: 'center' });
+    message.focus({ preventScroll: true });
+  }, [saveCount]);
   return <section className="day-section" aria-label="Rest Point">
-    {rest && <div role="status" className="rest-reassurance">
+    {rest && <div ref={confirmation} tabIndex={-1} role="status" className="rest-reassurance">
       <p className="num">Rest Point · <time dateTime={rest.date}>{prettyDate(rest.date)}</time></p>
       <p>Symptoms can take up to a week after a reduction to appear—holding here gives your nervous system time to catch up.</p>
     </div>}
-    {logged && !rest && <p role="status">Rest Point logged.</p>}
-    {formOpen ? <RestPointForm openAllowed={!openRestPoint(state)} onCancel={() => setFormOpen(false)}
-      onSave={values => { onSave(values); setFormOpen(false); setLogged(true); }} />
+    {formOpen ? <RestPointForm compact={compact} openAllowed={!openRestPoint(state)} onCancel={() => setFormOpen(false)}
+      onSave={values => { onSave(values); setFormOpen(false); setSaveCount(count => count + 1); }} />
       : <button className="door" type="button" onClick={() => setFormOpen(true)}>Log a Rest Point</button>}
+    {saveCount > 0 && !rest && <p ref={confirmation} tabIndex={-1} role="status">Rest Point logged.</p>}
   </section>;
 }
 

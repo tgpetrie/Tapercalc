@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { FORMULATION_REVIEW, SLOTS, SYRINGE_GRADUATIONS, SYRINGE_SIZES, incrementMg, isHybrid, isLiquid, measureDose, tidy } from './measurement.js';
 
 const TYPES = [['', 'Unspecified'], ['tablet', 'Tablet'], ['liquid', 'Oral liquid'], ['compounded', 'Compounded oral liquid'], ['hybrid', 'Tablet + oral liquid']];
@@ -85,13 +85,27 @@ export function SlotFields({ strategy, onChange, cards = false }) {
 
 const BARREL_START = 20;
 const BARREL_WIDTH = 154;
+const SYRINGE_WIDTH = 352;
+const MIN_TICK_GAP = 4;
 
 function Syringe({ ml, size, graduation, label }) {
+  const drawing = useRef(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const svg = drawing.current;
+    const measure = () => setWidth(svg.getBoundingClientRect().width);
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const travel = BARREL_WIDTH * ml / size;
   const count = Math.round(size / graduation);
-  const major = Math.max(1, Math.round(count / 10));
+  const spacing = width * BARREL_WIDTH / SYRINGE_WIDTH / count;
+  const stride = [1, 2, 5, 10, 20, 25, 50, 100].find(step => count % step === 0 && spacing * step >= MIN_TICK_GAP) ?? count;
   const scaleX = index => BARREL_START + BARREL_WIDTH * index / count;
-  return <svg className="syringe" viewBox="0 0 352 74" role="img"
+  return <div className="syringe-diagram">
+    <svg ref={drawing} className="syringe" viewBox={`0 0 ${SYRINGE_WIDTH} 74`} role="img"
     aria-label={`${label} plunger at ${ml} mL on a ${size} mL oral syringe with ${graduation} mL graduations`}>
     <g strokeWidth="1.25" strokeLinejoin="round">
       <path className="measurement-paper" d="M20 43h-7l-4 3H3v7h6l4 3h7Z" />
@@ -103,17 +117,22 @@ function Syringe({ ml, size, graduation, label }) {
         <path className="syringe__gasket" d="M20 35.5h4v27h-4Z" />
       </g>
       <path className="syringe__outline" d="M174 34H22q-2 0-2 2v26q0 2 2 2h152 M174 29v15m0 10v15" />
-      {Array.from({ length: count + 1 }, (_, index) => {
-        const isMajor = index % major === 0;
-        return <path key={index} className={isMajor ? 'syringe__major' : 'syringe__minor'}
-          d={`M${scaleX(index)} 34v${isMajor ? 9 : 5}`} />;
+      {Array.from({ length: count / stride + 1 }, (_, index) => {
+        const step = index * stride;
+        const isMajor = index % 5 === 0 || step === count;
+        return <path key={step} className={isMajor ? 'syringe__major' : 'syringe__minor'}
+          vectorEffect="non-scaling-stroke" d={`M${scaleX(step)} 35v${isMajor ? 8 : 4}`} />;
       })}
       <g className="syringe__plunger" style={{ '--plunger-travel': `${travel}px` }}>
         <path className="syringe__outline" d="M20 35V21h5" />
         <text className="num syringe__label" x="28" y="25">{ml} mL</text>
       </g>
     </g>
-  </svg>;
+    </svg>
+    <p className="syringe__scale"><span>{size} mL syringe</span>{' · '}
+      <span>{graduation} mL graduations</span>
+      {stride > 1 && <>{' · '}<span>Drawing ticks every {tidy(stride * graduation)} mL</span></>}</p>
+  </div>;
 }
 
 function TabletIcon({ fraction = 1, scored, review = false }) {

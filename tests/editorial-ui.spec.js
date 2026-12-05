@@ -29,9 +29,12 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   const homeBox = await header.getByRole('button', { name: 'Compass home' }).boundingBox();
   const navBox = await nav.boundingBox();
   expect(Math.abs(homeBox.y - navBox.y)).toBeLessThan(5);
-  expect(navBox.height).toBeLessThanOrEqual(44);
+  expect(navBox.height).toBeLessThanOrEqual(100);
   for (const button of await nav.getByRole('button').all()) {
     await fit(button);
+    const bounds = await button.boundingBox();
+    expect(bounds.width).toBeGreaterThanOrEqual(44);
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
     const insideNav = await button.evaluate(element => {
       const bounds = element.getBoundingClientRect();
       const navBounds = element.closest('nav').getBoundingClientRect();

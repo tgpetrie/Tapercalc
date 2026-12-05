@@ -21,6 +21,26 @@ import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID, NATIVE_RESOURCE_GUIDES } from '.
 import MythBuster from './MythBuster.jsx';
 import { MYTH_BUSTER_ID, MYTH_BUSTER_KEYWORDS, MYTH_BUSTER_TITLE } from './mythBuster.js';
 
+const ALL_SYMPTOMS = [...new Set(Object.values(SYMPTOM_GUIDE_CARDS).flat())];
+
+function SymptomExercises({ symptoms, onOpenSection }) {
+  const [exercise, setExercise] = useState(null);
+  return <>
+    <section className="symptom-exercises" aria-label="Symptom exercises">
+      <h3>Choose a symptom</h3>
+      <div className="symptom-exercise-grid">
+        {symptoms.map(symptom => <SymptomExerciseCard key={symptom} symptom={symptom}
+          onOpen={(id, trigger) => setExercise({ id, trigger })} />)}
+      </div>
+    </section>
+    {exercise && <SymptomExerciseDialog symptom={exercise.id} trigger={exercise.trigger}
+      onClose={() => setExercise(null)} onNavigate={destination => {
+        setExercise(null);
+        onOpenSection(destination);
+      }} />}
+  </>;
+}
+
 /**
  * Library — the field guide in your pack, and now the journal beside it.
  * A shelf, organized by the question you arrived with. Shelves wait;
@@ -288,8 +308,6 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
   ]);
   const isTaperSupport = section.id === 'taper-support';
   const symptoms = SYMPTOM_GUIDE_CARDS[section.id];
-  const [exercise, setExercise] = useState(null);
-  const activeExercise = exercise?.section === section.id ? exercise : null;
   const headingRef = useRef(null);
   useEffect(() => {
     if (isTaperSupport) headingRef.current?.focus();
@@ -307,18 +325,7 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       </aside>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       {section.id === 'behavioral-tools' && <MorningExercise />}
-      {symptoms && <section className="symptom-exercises" aria-label="Symptom exercises">
-        <h3>Choose a symptom</h3>
-        <div className="symptom-exercise-grid">
-          {symptoms.map(symptom => <SymptomExerciseCard key={symptom} symptom={symptom}
-            onOpen={(id, trigger) => setExercise({ id, trigger, section: section.id })} />)}
-        </div>
-      </section>}
-      {activeExercise && <SymptomExerciseDialog symptom={activeExercise.id} trigger={activeExercise.trigger}
-        onClose={() => setExercise(null)} onNavigate={destination => {
-          setExercise(null);
-          onOpenSection(destination);
-        }} />}
+      {symptoms && <SymptomExercises key={section.id} symptoms={symptoms} onOpenSection={onOpenSection} />}
       <div className={section.id === 'behavioral-tools' ? 'library-exercise-grid' : undefined}>
       {section.topics?.map(([title, copy]) => <section key={title}>
         <h3>{title}</h3><p>{copy}</p>
@@ -570,6 +577,14 @@ export default function Library({ state, actions, openSection, onOpenSection, on
     <main className="page library" ref={pageRef}>
       {openSection === 'journal' && state ? (
         <Journal state={state} onBack={returnToLibrary} />
+      ) : openSection === 'symptom-exercises' ? (
+        <div className="reading">
+          <button type="button" className="back-link" onClick={state ? () => onNavigate('today') : returnToLibrary}>
+            {state ? '← Back to Today' : '← Back to Library'}
+          </button>
+          <h2>Symptom Exercises</h2>
+          <SymptomExercises symptoms={ALL_SYMPTOMS} onOpenSection={onOpenSection} />
+        </div>
       ) : openSection === 'summary' && state ? (
         <Summary state={state} onBack={returnToLibrary} />
       ) : openSection === 'equivalents' && showEquivalents ? (

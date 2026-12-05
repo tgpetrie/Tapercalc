@@ -121,7 +121,7 @@ test('initial mobile setup fits its card, alternate action, backup, and footer i
   const card = setup.locator('.setup__card');
   const medication = card.getByRole('combobox', { name: 'Medication', exact: true });
   const advance = card.getByRole('button', { name: 'Continue to my record' });
-  const explore = setup.getByRole('button', { name: /Explore the calculator without a record/ });
+  const explore = setup.getByRole('button', { name: 'Open Taper Calculator' });
   const backup = setup.getByRole('button', { name: 'Restore Backup' });
   const copyright = page.locator('.compass-footer .copyright-notice');
   await expect(setup.getByRole('heading', { name: 'Where are you setting out from?' })).toBeVisible();
@@ -136,7 +136,7 @@ test('initial mobile setup fits its card, alternate action, backup, and footer i
       await expect(control).toBeInViewport({ ratio: 1 });
     }
     const cardBounds = await card.boundingBox();
-    expect((await explore.boundingBox()).y).toBeGreaterThan(cardBounds.y + cardBounds.height);
+    expect((await explore.boundingBox()).y).toBeLessThan(cardBounds.y);
     expect((await advance.boundingBox()).width).toBeCloseTo((await medication.boundingBox()).width, 0);
     const contrast = await medication.evaluate(select => {
       const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
@@ -198,7 +198,7 @@ test('page and guide headings share Raleway with lining numerals', async ({ page
   await expect(page.locator('.landing .welcome__lede')).toHaveCSS('font-family', /^"Red Hat Display"/);
   await page.getByRole('button', { name: 'Start a taper record' }).click();
   await checkHeading('Where are you setting out from?');
-  await page.getByRole('button', { name: /Explore the calculator without a record/ }).click();
+  await page.getByRole('button', { name: 'Open Taper Calculator' }).click();
   await checkHeading('Taper calculator');
   await nav(page, 'Library').click();
   await checkHeading('Library');

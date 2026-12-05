@@ -74,7 +74,10 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
     const bounds = await syringe.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(16);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(359);
-    await expect(syringe.locator('.syringe__major, .syringe__minor')).toHaveCount(101);
+    await expect(syringe.locator('..').locator('.syringe__scale')).toContainText('1 mL syringe · 0.01 mL graduations');
+    const ticks = await syringe.locator('.syringe__major, .syringe__minor').count();
+    expect(ticks).toBeGreaterThan(2);
+    expect(ticks).toBeLessThan(101);
   }
 });
 

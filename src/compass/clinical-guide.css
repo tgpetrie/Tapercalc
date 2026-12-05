@@ -8,7 +8,7 @@
 .clinical-guide__navigation {
   position: sticky;
   z-index: 2;
-  inset-block-start: 60px;
+  inset-block-start: var(--appbar-height, 60px);
   padding-block: 0.45rem;
   margin: -0.45rem 0 1.6rem;
   background: var(--bg-canvas);

@@ -68,6 +68,15 @@ async function noHorizontalScroll(page, context) {
   expect(scroll, `${context}: page scrolls sideways`).toBeLessThanOrEqual(client);
 }
 
+async function mobileTargets(page) {
+  const small = await page.locator('.compass :is(button, summary, [role="button"], a.door, a.margin-link):visible').evaluateAll(elements =>
+    elements.filter(element => {
+      const { width, height } = element.getBoundingClientRect();
+      return width < 44 || height < 44;
+    }).map(element => element.getAttribute('aria-label') || element.textContent.trim()));
+  expect(small).toEqual([]);
+}
+
 // Theme changes and page entries fade; jump every finite animation to its end before measuring.
 async function checkContrast(page, context) {
   await page.evaluate(() => document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity).forEach(animation => animation.finish()));
@@ -107,34 +116,33 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   await expect(page.getByRole('group', { name: 'Visual variation' })).toHaveCount(0);
   await elena.mark('nightstand');
   await noHorizontalScroll(page, 'Elena Today');
+  await mobileTargets(page);
   await checkContrast(page, 'Elena Today in Nightstand');
 
   await elena.tap(page.getByRole('group', { name: 'How are you feeling today?' }).getByRole('button', { name: 'Rough' }), 'Feeling: Rough');
   await expect(page.getByRole('group', { name: 'How are you feeling today?' }).getByRole('button', { name: 'Rough' }))
     .toHaveAttribute('aria-pressed', 'true');
-  const checkIn = page.locator('details.daily-check-in');
-  await elena.tap(checkIn.locator('summary').first(), 'Open the collapsed daily check-in');
-  await elena.tap(checkIn.getByRole('group', { name: 'Context (optional)' }).getByRole('button', { name: 'Poor Sleep' }), 'Context: Poor Sleep');
-  await expect(checkIn.getByRole('group', { name: 'Context (optional)' }).getByRole('button', { name: 'Poor Sleep' }))
-    .toHaveAttribute('aria-pressed', 'true');
-  await checkContrast(page, 'Elena expanded daily check-in in Nightstand');
+  const poorSleep = page.getByRole('group', { name: 'Context (optional)' }).getByRole('button', { name: 'Poor Sleep' });
+  await expect(poorSleep).toBeInViewport({ ratio: 1 });
+  await elena.tap(poorSleep, 'Context: Poor Sleep');
+  await expect(poorSleep).toHaveAttribute('aria-pressed', 'true');
   await elena.mark('rough and poor sleep logged');
 
   const restSection = page.getByRole('region', { name: 'Rest Point' });
   const openForm = restSection.getByRole('button', { name: /Rest Point/i }).first();
   await elena.tap(openForm, 'Open the Rest Point form');
+  await mobileTargets(page);
   await elena.tap(page.getByRole('button', { name: 'Log Rest Point' }), 'Log Rest Point (14-day default)');
   await expect(restSection.getByRole('status')).toHaveText('Rest Point logged.');
+  await expect(restSection.getByRole('status')).toBeInViewport({ ratio: 1 });
   await checkContrast(page, 'Elena Rest Point in Nightstand');
   await elena.mark('rest point logged');
 
-  await elena.tap(nav(page, 'Library'), 'Library tab');
-  await noHorizontalScroll(page, 'Elena Library');
-  await checkContrast(page, 'Elena Library in Nightstand');
-  await elena.tap(page.getByRole('button', { name: /02 Body & Symptoms/ }), 'Filter: 02 Body & Symptoms');
-  const card = page.locator('.library-entry').filter({ has: page.getByRole('button', { name: /The Dysregulated Nervous System/ }) });
-  await elena.tap(card.getByRole('button', { name: /The Dysregulated Nervous System/ }), 'Expand "The Dysregulated Nervous System"');
-  await elena.tap(card.getByRole('button', { name: /^Open / }), 'Open guide');
+  await elena.tap(page.getByRole('button', { name: 'Need relief right now? Open Symptom Exercises →' }), 'Today shortcut to Symptom Exercises');
+  await expect(page.getByRole('heading', { name: 'Symptom Exercises' })).toBeInViewport();
+  await noHorizontalScroll(page, 'Elena Symptom Exercises');
+  await mobileTargets(page);
+  await checkContrast(page, 'Elena Symptom Exercises in Nightstand');
   const panic = page.getByRole('region', { name: 'Panic & air hunger' });
   await elena.tap(panic.getByRole('button', { name: 'Exercise →' }), 'Panic & air hunger: Exercise →');
   const dialog = page.getByRole('dialog', { name: 'Panic & air hunger' });
@@ -144,6 +152,9 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   expect(box.x + box.width).toBeLessThanOrEqual(375);
   await checkContrast(page, 'Elena exercise dialog in Nightstand');
   await elena.mark('exercise open');
+  expect(elena.log.taps).toBe(7);
+  expect(elena.log.scrolledTaps).toBeLessThan(4);
+  expect(elena.log.smallTargets).toEqual([]);
 });
 
 test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber worksheet', async ({ page }) => {
@@ -158,8 +169,8 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   await checkContrast(page, 'Arthur Home in Light');
   await arthur.tap(header(page, 'Sign in'), 'Sign in');
   await arthur.tap(page.getByRole('dialog').getByRole('button', { name: 'Continue as guest' }), 'Continue as guest');
-  const explore = page.getByRole('button', { name: 'Explore the calculator without a record →' });
-  await expect(explore).toBeVisible();
+  const explore = page.getByRole('button', { name: 'Open Taper Calculator' });
+  await expect(explore).toBeInViewport({ ratio: 1 });
   await arthur.mark('guest');
   // Guest entry lands on record setup, which offers a way to try numbers first.
   await arthur.tap(explore, 'Explore the calculator without a record');
@@ -191,12 +202,16 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   await expect(sheet).toContainText('Plan lines come from your calculator draft');
   await expect(sheet.getByText(/^Medication Lorazepam \(Ativan\)/)).toBeVisible();
   await expect(sheet.getByRole('textbox', { name: 'Current daily dose' })).toHaveValue('2 mg');
-  await expect(sheet.getByRole('textbox', { name: 'Taper pace' })).toHaveValue('5% of the current dose every 4 weeks (calculator draft)');
+  const pace = sheet.getByRole('textbox', { name: 'Taper pace' });
+  await expect(pace).toHaveValue('5% of the current dose every 4 weeks (calculator draft)');
+  expect(await pace.evaluate(element => element.scrollWidth <= element.clientWidth &&
+    element.scrollHeight <= element.clientHeight && getComputedStyle(element).overflowWrap === 'anywhere')).toBe(true);
   await expect(sheet.getByText(/^Current taper pace 5% of the current dose every 4 weeks \(calculator draft\)/)).toBeVisible();
   await expect(sheet.locator('p').filter({ hasText: /^Logged doses, last 30 days/ })).toHaveText(/^Logged doses, last 30 days _+$/);
   await noHorizontalScroll(page, 'Arthur worksheet');
   await checkContrast(page, 'Arthur worksheet preview in Light');
   await arthur.mark('worksheet preview');
+  expect(arthur.log.scrolledTaps).toBeLessThan(3);
 });
 
 test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar, backup', async ({ page }) => {
@@ -221,30 +236,33 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await marcus.tap(page.getByRole('button', { name: '0.1 mg/mL' }), 'Concentration preset: 0.1 mg/mL');
   await expect(page.getByRole('radio', { name: '5 mL', exact: true })).toBeChecked();
   await marcus.tap(page.getByRole('checkbox', { name: 'Measurements verified with my pharmacist or prescriber' }), 'Confirm pharmacist-verified measurement');
-  // Percent steps never reach 0 mg alone. The calculator asks for a minimum measurable step before tracking.
-  await marcus.tap(page.getByRole('button', { name: 'Review for tracking' }), 'Review for tracking (blocked: needs a minimum measurable step)');
-  await expect(page.getByRole('alert')).toContainText('minimum measurable step');
-  const floor = page.getByRole('spinbutton', { name: 'Minimum measurable step' });
-  await expect(floor).toBeFocused();
-  await expect(floor).toBeInViewport();
+  const review = page.getByRole('button', { name: 'Review for tracking' });
+  await expect(review).toBeDisabled();
+  await expect(review).toHaveAccessibleDescription(/smallest dose change you can measure/);
+  const floor = page.getByRole('spinbutton', { name: 'Smallest dose change you can measure' });
   await expect(floor).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Use 0.001 mg' })).toBeVisible();
-  marcus.note('Blocked once by design: the error focuses the blank minimum-measurable-step field beside "To 0 mg". His verified liquid offers "Use 0.001 mg" with a confirm-with-your-pharmacist note; he types his own value instead.');
-  await marcus.fill(floor, '0.01', 'Minimum measurable step');
+  await marcus.fill(floor, '0.01', 'Smallest dose change you can measure');
+  await expect(review).toBeEnabled();
   const syringe = page.getByRole('img', { name: 'Daily total plunger at 4.5 mL on a 5 mL oral syringe with 0.01 mL graduations' });
   await expect(syringe).toBeVisible();
-  await expect(syringe.locator('.syringe__major, .syringe__minor')).toHaveCount(501);
+  await expect(syringe.locator('..').locator('.syringe__scale')).toContainText('5 mL syringe · 0.01 mL graduations · Drawing ticks every');
+  const spacing = await syringe.locator('.syringe__major, .syringe__minor').evaluateAll(ticks => {
+    const xs = ticks.map(tick => tick.getPointAtLength(0).matrixTransform(tick.getScreenCTM()).x);
+    return Math.min(...xs.slice(1).map((x, index) => x - xs[index]));
+  });
+  expect(spacing).toBeGreaterThanOrEqual(3.99);
   await expect(syringe.locator('.syringe__label')).toHaveText('4.5 mL');
   expect(await syringe.locator('.syringe__plunger').first().evaluate(element =>
     parseFloat(element.style.getPropertyValue('--plunger-travel')))).toBeCloseTo(138.6);
   await syringe.scrollIntoViewIfNeeded();
   await marcus.mark('liquid set');
-  await marcus.tap(page.getByRole('button', { name: 'Review for tracking' }), 'Review for tracking');
+  await marcus.tap(review, 'Review for tracking');
   await marcus.tap(page.getByRole('button', { name: 'track this route', exact: true }), 'track this route');
   await marcus.tap(nav(page, 'Today'), 'Today tab (to see the syringe)');
   const plunger = page.getByRole('img', { name: /plunger at [\d.]+ mL/ }).first();
   await expect(plunger).toHaveAttribute('aria-label', 'Daily total plunger at 5 mL on a 5 mL oral syringe with 0.01 mL graduations');
-  await expect(plunger.locator('.syringe__major, .syringe__minor')).toHaveCount(501);
+  await expect(plunger.locator('..').locator('.syringe__scale')).toContainText('5 mL syringe · 0.01 mL graduations');
   marcus.note(`Today readout: ${await plunger.getAttribute('aria-label')}`);
   await marcus.mark('syringe readout');
 
@@ -277,4 +295,6 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await expect(page.getByText('Your logs stay on this device—export a backup anytime')).toBeVisible();
   await checkContrast(page, 'Marcus Settings in Dark');
   await marcus.mark('backup exported');
+  expect(marcus.log.taps).toBeLessThan(18);
+  expect(marcus.log.scrolledTaps).toBeLessThan(9);
 });

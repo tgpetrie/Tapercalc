@@ -74,8 +74,9 @@ test('setup drafts start at zero and can be sealed without tracking a what-if Re
   const sealed = page.getByRole('button', { name: 'Draft sealed', exact: true });
   await expect(sealed.locator('.ink-mark path')).toHaveCSS('animation-name', 'path-draw');
 
-  await page.getByRole('button', { name: 'Review for tracking' }).click();
-  await expect(page.getByRole('alert')).toContainText('pharmacist-verified minimum measurable step');
+  const review = page.getByRole('button', { name: 'Review for tracking' });
+  await expect(review).toBeDisabled();
+  await expect(review).toHaveAccessibleDescription(/smallest dose change you can measure/);
   await page.reload();
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator' }).click();
   await expect(zero).toHaveAttribute('aria-pressed', 'true');

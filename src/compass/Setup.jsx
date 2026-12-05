@@ -59,6 +59,9 @@ export default function Setup({ onDone, identity, onExploreCalculator, backupToo
 
   return (
     <main className="page welcome setup">
+      {onExploreCalculator && <div className="setup__explore">
+        <button type="button" className="door" onClick={onExploreCalculator}>Open Taper Calculator</button>
+      </div>}
       <header className="welcome__intro">
         <p className="editorial-kicker">Record setup</p>
         <h1 className="welcome__title editorial-display">Where are you setting out from?</h1>
@@ -227,10 +230,6 @@ export default function Setup({ onDone, identity, onExploreCalculator, backupToo
         </p>
       </form>
 
-      {onExploreCalculator && <div className="setup__explore">
-        <p>Only want to try some numbers first?</p>
-        <button type="button" className="margin-link" onClick={onExploreCalculator}>Explore the calculator without a record →</button>
-      </div>}
       {backupTools && <div className="setup-backup">{backupTools}</div>}
     </main>
   );

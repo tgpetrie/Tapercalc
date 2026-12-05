@@ -317,6 +317,16 @@
 .print-studio-thumbnail span { height: 1px; background: var(--ink-soft); }
 .print-studio-thumbnail span:first-child { width: 75%; height: 3px; background: var(--accent-brass-ink); }
 .print-customization { margin: 12px 0; align-items: end; }
+.print-customization :is(.welcome__field, textarea) { min-width: 0; }
+.print-customization textarea {
+  width: 100%;
+  min-height: 3.25rem;
+  field-sizing: content;
+  resize: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.printable-tool :is(p, td) { white-space: normal; overflow-wrap: anywhere; }
 @media print {
   .print-customization { display: none !important; }
   .printable-tool--pocket .pocket-card { outline: 1px dashed currentColor; }

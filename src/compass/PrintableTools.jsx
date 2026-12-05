@@ -118,11 +118,15 @@ export default function PrintableTools({ selected, state, calculatorDraft, onBac
     });
     return () => cancelAnimationFrame(frame);
   }, [printNext, selected]);
-  function field(name, label, value = draft[name] ?? '') {
-    return <label className="welcome__field">{label}<input value={value} maxLength={90}
-      onChange={event => setDrafts(previous => ({
-        ...previous, [selected]: { ...previous[selected], [name]: event.target.value },
-      }))} /></label>;
+  function field(name, label, value = draft[name] ?? '', multiline = false) {
+    const Tag = multiline ? 'textarea' : 'input';
+    return <label className="welcome__field">{label}<Tag value={value} maxLength={multiline ? 240 : 90}
+      rows={multiline ? 2 : undefined} onChange={event => {
+        const next = event.target.value;
+        setDrafts(previous => ({
+          ...previous, [selected]: { ...previous[selected], [name]: next },
+        }));
+      }} /></label>;
   }
   if (!tool) return <div className="reading">
     <button className="back-link" onClick={onBack}>← Back to Library</button>
@@ -151,7 +155,7 @@ export default function PrintableTools({ selected, state, calculatorDraft, onBac
     <div className="printable-tool__controls print-customization">
       {field('medicine', 'Medication on this sheet', medicine)}
       {selected === 'print-appointment' && <>
-        {field('dose', 'Current daily dose', dose)}{field('pace', 'Taper pace', pace)}{field('symptoms', 'Top symptoms', symptoms)}
+        {field('dose', 'Current daily dose', dose)}{field('pace', 'Taper pace', pace, true)}{field('symptoms', 'Top symptoms', symptoms, true)}
         {report?.doseHistory[90].length > 0 && <label className="welcome__field">Dated dose history on this sheet
           <select value={historyDays} onChange={event => setHistoryDays(event.target.value)}>
             <option value="30">Last 30 days</option><option value="90">Last 90 days</option>

@@ -80,6 +80,17 @@ function TagSection({ kind, label, catalog, logs, selected, date, actions, child
   </section>;
 }
 
+export function QuickContext({ log, date, onToggle }) {
+  return <section className="check-in-section check-in-context">
+    <h3 id={`context-${date}`}>Context (optional)</h3>
+    <div className="check-in-chips" role="group" aria-labelledby={`context-${date}`}>
+      {CONTEXT_TRIGGERS.map(trigger => <button className="check-in-chip" type="button" key={trigger.id}
+        aria-pressed={(log.triggerIds || []).includes(trigger.id)}
+        onClick={() => onToggle(date, trigger.id)}>{trigger.label}</button>)}
+    </div>
+  </section>;
+}
+
 export default function DailyCheckIn({ state, date, actions, calendar = false }) {
   const log = checkInFor(state, date);
   const { symptomCatalog, dailySupportCatalog, dailyLogs } = checkInCatalogs(state);
@@ -94,6 +105,7 @@ export default function DailyCheckIn({ state, date, actions, calendar = false })
     </summary>
     <div className="editorial-disclosure__inner">
       <div className="check-in-body">
+        {calendar && <QuickContext log={log} date={date} onToggle={actions.toggleCheckInTrigger} />}
         <div className="check-in-window">
           <button className="check-in-chip" type="button" aria-pressed={log.window === true}
             onClick={() => actions.toggleCheckInWindow(date)}>
@@ -113,15 +125,6 @@ export default function DailyCheckIn({ state, date, actions, calendar = false })
             </select>
           </label>}
         </TagSection>
-        <section className="check-in-section check-in-context">
-          <h3 id={`context-${date}`}>Context (optional)</h3>
-          <p className="check-in-muted">Other things that can shape a day, so a hard day is not blamed on the taper alone.</p>
-          <div className="check-in-chips" role="group" aria-labelledby={`context-${date}`}>
-            {CONTEXT_TRIGGERS.map(trigger => <button className="check-in-chip" type="button" key={trigger.id}
-              aria-pressed={(log.triggerIds || []).includes(trigger.id)}
-              onClick={() => actions.toggleCheckInTrigger(date, trigger.id)}>{trigger.label}</button>)}
-          </div>
-        </section>
         <TagSection kind="prn_med" label="As-Needed / Supplemental Meds" catalog={dailySupportCatalog.filter(tag => tag.type === 'prn_med')}
           logs={dailyLogs} selected={log.prnMedEntries.map(med => med.catalogId)} date={date} actions={actions}>
           {log.prnMedEntries.map(med => <label className="check-in-field" key={med.catalogId}>Dose or note for {med.label} (optional)

@@ -71,7 +71,7 @@ test('the live hybrid draft draws the tablet portion and graduated liquid remain
   await expect(page.getByRole('table', { name: 'Projected daily doses by date' }).getByText(/0.25 mg from tablet · 2 mL liquid/)).toBeVisible();
 });
 
-test('the minimum measurable step sits beside "To 0 mg", starts blank, and the review error focuses it', async ({ page }) => {
+test('review lists missing endpoint and formulation inputs before submission', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript(record => {
     localStorage.setItem('compass.mode.v2', 'guest');
@@ -81,7 +81,7 @@ test('the minimum measurable step sits beside "To 0 mg", starts blank, and the r
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Starting daily dose' })).toHaveValue('10');
   const endpoint = page.getByRole('group', { name: 'Where should this draft end?' });
-  const floor = page.getByRole('spinbutton', { name: 'Minimum measurable step' });
+  const floor = page.getByRole('spinbutton', { name: 'Smallest dose change you can measure' });
   await expect(floor).toBeVisible();
   await expect(floor).toHaveValue('');
   const placement = await page.evaluate(() => {
@@ -97,16 +97,26 @@ test('the minimum measurable step sits beside "To 0 mg", starts blank, and the r
   expect(placement).toEqual({ afterEndpoint: true, beforeDraftOptions: true, insideCollapsedSection: false });
   await expect(page.getByRole('button', { name: /^Use .* mg$/ })).toHaveCount(0);
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByRole('button', { name: 'Review for tracking' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Enter a lower nonzero target or a pharmacist-verified minimum measurable step.');
+  const review = page.getByRole('button', { name: 'Review for tracking' });
+  await expect(review).toBeDisabled();
+  await expect(review).toHaveAccessibleDescription(/For a draft to 0 mg, enter the smallest dose change you can measure/);
+  await page.getByRole('button', { name: 'Go to smallest dose change ↑' }).click();
   await expect(floor).toBeFocused();
   await expect(floor).toBeInViewport();
-  await expect(floor).toHaveAttribute('aria-invalid', 'true');
   await expect(floor).toHaveAttribute('aria-describedby', /projection-measurement-floor-hint/);
 
   await endpoint.getByRole('button', { name: 'Lower goal' }).click();
   await expect(floor).toHaveCount(0);
+  await expect(review).toHaveAccessibleDescription(/Enter a target below the starting daily dose/);
+  await page.getByRole('spinbutton', { name: 'Lower daily dose (mg)' }).fill('8');
+  await page.locator('.calculator-advanced > summary').click();
+  await page.getByText('Formulation and dose slots', { exact: true }).click();
+  await page.getByRole('radio', { name: 'Oral liquid', exact: true }).check();
+  await expect(review).toHaveAccessibleDescription(/Complete the formulation measurements/);
+  await page.getByRole('button', { name: 'Go to formulation and dose slots ↓' }).click();
+  await expect(page.getByText('Formulation and dose slots', { exact: true })).toBeFocused();
+  await page.getByRole('button', { name: '1 mg/mL', exact: true }).click();
+  await expect(review).toBeEnabled();
   await endpoint.getByRole('button', { name: 'To 0 mg' }).click();
   await expect(floor).toHaveValue('');
 });

@@ -101,8 +101,6 @@
   box-shadow: var(--recessed-depth);
   font-size: 0.875rem;
 }
-.setup__explore p { margin: 0; color: var(--ink-soft); }
-.setup__explore .margin-link { text-align: start; }
 .setup-backup { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .setup-backup .door { min-height: 44px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -243,9 +241,9 @@
 }
 @media (max-width: 639px) {
   .compass .page.landing { padding-block-start: 32px; }
+  .compass .page.setup { gap: 12px; }
   .landing__hero { padding-block: 8px; }
   .landing__dial { width: min(63%, 240px); }
-  .compass .appbar .tabbar button { width: 31px; min-width: 0; }
 }
 @media (max-width: 420px) {
   .variant-switcher button[aria-pressed='false'] .variant-switcher__label { display: none; }
@@ -253,7 +251,6 @@
   .variant-switcher__label { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 350px) {
-  .compass .appbar .tabbar button { width: 26px; }
 }
 @media print {
   .variant-switcher { display: none; }

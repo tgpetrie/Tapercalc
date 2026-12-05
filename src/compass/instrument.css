@@ -74,12 +74,22 @@
   margin-top: 20px;
 }
 
-.today-instrument .day-section:last-child {
-  margin-top: 20px;
+.today-quick-check-in {
+  display: grid;
+  gap: 14px;
+  margin-block-end: 24px;
 }
 
-.today-journal .feeling-check-in {
-  margin-top: 0;
+.today-quick-check-in > :is(.day-section, .check-in-context) { margin: 0; }
+.today-quick-check-in .feeling-check-in .today-save-status:empty { display: none; }
+.today-symptom-exercises { justify-self: start; text-align: start; }
+
+@media (min-width: 900px) {
+  .today-quick-check-in {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    align-items: start;
+  }
 }
 
 @media (min-width: 900px) {

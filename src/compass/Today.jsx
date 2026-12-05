@@ -5,7 +5,7 @@ import { InkMark } from './JournalMarks.jsx';
 import { DailyMeasurement } from './Measurement.jsx';
 import { FINAL_STEP_REVIEW } from './route.js';
 import { RestPointEntry } from './Safety.jsx';
-import DailyCheckIn from './DailyCheckIn.jsx';
+import DailyCheckIn, { QuickContext } from './DailyCheckIn.jsx';
 import { checkInFor, DOSE_SLOT_LABELS } from './dailyCheckIn.js';
 import { isLiquid, slotAmounts } from './measurement.js';
 import { isExcludedTaperProfile } from './drugClasses.js';
@@ -327,6 +327,13 @@ export default function Today({ state, recordedState = state, actions, today = t
           <div className="welcome-back">Welcome back. Picking up from today.</div>
         )}
 
+        <div className="today-quick-check-in">
+          <FeelingCheckIn key={`feeling-${iso}`} feeling={entry.weather} onSave={actions.setWeather} />
+          <QuickContext log={checkInFor(state, iso)} date={iso} onToggle={actions.toggleCheckInTrigger} />
+          <RestPointEntry compact state={state} onSave={actions.addRestPoint} />
+          {entry.weather && entry.weather !== 'clear' && <button className="margin-link today-symptom-exercises"
+            type="button" onClick={actions.openSymptomExercises}>Need relief right now? Open Symptom Exercises →</button>}
+        </div>
         <div className="today-workspace">
           <div className="today-instrument">
             <div className="today__sentence">
@@ -345,10 +352,8 @@ export default function Today({ state, recordedState = state, actions, today = t
             </>}
             {hasDailyDose && <DoseTimes state={state} today={iso} dose={measurementDose} useRouteSlots={useRouteSlots} actions={actions} />}
             <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso} />
-            <RestPointEntry state={state} onSave={actions.addRestPoint} />
           </div>
           <div className="today-journal">
-            <FeelingCheckIn key={`feeling-${iso}`} feeling={entry.weather} onSave={actions.setWeather} />
             <DailyCheckIn key={`check-in-${iso}`} state={state} date={iso} actions={actions} />
             {entry.weather === 'stormy' && recordedState?.dossier?.groundingKit && (
               <button className="margin-link today-grounding" type="button" onClick={actions.openGroundingKit}>Open my Grounding Kit</button>

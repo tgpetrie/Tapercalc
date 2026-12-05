@@ -28,8 +28,8 @@ test('Today logs context triggers and checks off split doses with a between-dose
   await expect(doses).toContainText(/Between-dose rise at .* after Morning dose/);
 
   const checkIn = page.locator('details.daily-check-in');
-  await checkIn.locator('summary').first().click();
-  const context = checkIn.getByRole('group', { name: 'Context (optional)' });
+  await expect(checkIn).not.toHaveAttribute('open', '');
+  const context = page.getByRole('group', { name: 'Context (optional)' });
   await context.getByRole('button', { name: 'Poor Sleep' }).click();
   await context.getByRole('button', { name: 'Caffeine' }).click();
   await expect(context.getByRole('button', { name: 'Poor Sleep' })).toHaveAttribute('aria-pressed', 'true');
@@ -38,7 +38,6 @@ test('Today logs context triggers and checks off split doses with a between-dose
   await page.waitForTimeout(500);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Today’s doses' }).getByRole('button', { name: /Morning/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('details.daily-check-in summary').first().click();
   await expect(page.getByRole('group', { name: 'Context (optional)' }).getByRole('button', { name: 'Caffeine' })).toHaveAttribute('aria-pressed', 'true');
 
   await page.getByRole('button', { name: 'Path', exact: true }).click();

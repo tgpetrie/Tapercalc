@@ -195,7 +195,20 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
   const hasValidTarget = validDraftEndpoint(inputs.target);
   const targetRef = useRef(null);
   const floorRef = useRef(null);
+  const formRef = useRef(null);
+  const advancedRef = useRef(null);
+  const formulationRef = useRef(null);
   const needsFloor = inputs.shape === 'percent' && inputs.target === null;
+  const endpointProblem = !hasValidTarget || strategy.targetDose >= start
+    ? 'Enter a target below the starting daily dose.' : '';
+  const routeProblem = routeIssue(start, strategy);
+  const measurementProblem = formulationIssue(strategy, start);
+  const reviewProblems = [
+    endpointProblem || (routeProblem === MEASURABLE_FLOOR_REQUIRED
+      ? 'For a draft to 0 mg, enter the smallest dose change you can measure or choose a lower goal above 0 mg.' : routeProblem),
+    measurementProblem,
+    !inputs.startDate && 'Enter a start date.',
+  ].filter(Boolean);
   // Only a pharmacist-verified formulation offers its own measuring increment, and only as a choice the person makes.
   const rawIncrement = inputs.formulation?.verified ? incrementMg(inputs.formulation) : null;
   const verifiedIncrement = rawIncrement ? tidy(rawIncrement) : null;
@@ -226,26 +239,15 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
   function submit(event) {
     event.preventDefault();
     const target = strategy.targetDose;
-    if (!hasValidTarget || target >= start) {
-      setError('Enter a target below the starting daily dose.');
+    if (endpointProblem) {
+      setError(endpointProblem);
       targetRef.current?.focus();
       return;
     }
-    const review = event.nativeEvent.submitter?.value === 'review';
-    const routeProblem = routeIssue(start, strategy);
-    const issue = routeProblem === MEASURABLE_FLOOR_REQUIRED && !review
-      ? formulationIssue(strategy, start) : routeProblem || formulationIssue(strategy, start);
+    const issue = routeProblem === MEASURABLE_FLOOR_REQUIRED
+      ? measurementProblem : routeProblem || measurementProblem;
     if (issue) {
       setError(issue);
-      if (issue === MEASURABLE_FLOOR_REQUIRED && floorRef.current) {
-        floorRef.current.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        floorRef.current.focus({ preventScroll: true });
-      }
-      return;
-    }
-    if (review) {
-      saveDraft();
-      onReviewDraft({ ...strategy, anchor: { date: inputs.startDate, dose: start } });
       return;
     }
     const earliest = !routeProblem && projectRoute(start, { ...strategy, restEvery: 0 }, inputs.startDate, null, { decimals: DECIMALS }).arrivalISO;
@@ -253,6 +255,12 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
       ...draftProjection(start, strategy, inputs.startDate),
       start, target, startDate: inputs.startDate, inputs, strategy, earliest, drugClass: selectedClass, id: nextResultId.current++,
     });
+  }
+
+  function reviewDraft() {
+    if (reviewProblems.length || !formRef.current.reportValidity()) return;
+    saveDraft();
+    onReviewDraft({ ...strategy, anchor: { date: inputs.startDate, dose: start } });
   }
 
   function saveDraft() {
@@ -300,7 +308,7 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
         {onOpenRoute && <button className="door" type="button" onClick={onOpenRoute}>My route</button>}
       </div>}
       {selectedClass && <div className="calculator-grid">
-        <form className="calculator-form" onSubmit={submit} aria-describedby="calculator-notice"
+        <form className="calculator-form" ref={formRef} onSubmit={submit} aria-describedby="calculator-notice"
           onInvalid={event => {
             let options = event.target.closest('details');
             while (options) {
@@ -336,12 +344,12 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
           <DraftEndpoint value={inputs.target} onChange={value => update('target', value)} compact
             invalid={Boolean(error) && Number(inputs.target) >= start} inputRef={targetRef} errorId="projection-error" />
           {needsFloor && <div className="calculator-floor">
-            <NumberField id="projection-measurement-floor" label="Minimum measurable step" unit="mg" inputRef={floorRef}
+            <NumberField id="projection-measurement-floor" label="Smallest dose change you can measure" unit="mg" inputRef={floorRef}
               value={inputs.minStepFloor ?? ''} onChange={value => update('minStepFloor', value)} step="any" required={false}
-              invalid={error === MEASURABLE_FLOOR_REQUIRED} hintId="projection-measurement-floor-hint" />
+              hintId="projection-measurement-floor-hint" />
             <p className="calculator-hint" id="projection-measurement-floor-hint">
-              A percent draft that ends at 0 mg needs the smallest dose change you can measure accurately.
-              Compass leaves this blank. Enter the amount your pharmacist or prescriber confirms.
+              For a draft that ends at 0 mg, enter the smallest change in mg your pharmacist or prescriber confirms
+              you can measure with your syringe or tablet. This is sometimes called the minimum measurable step.
             </p>
             {verifiedIncrement && Number(inputs.minStepFloor) !== verifiedIncrement && <p className="calculator-hint">
               Your verified formulation measures in steps of <span className="num">{fmtDose(verifiedIncrement)}</span>.{' '}
@@ -353,7 +361,21 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
           </div>}
           {error && <p className="calculator-error" id="projection-error" role="alert">{error}</p>}
 
-          <details className="calculator-options calculator-advanced">
+          {onReviewDraft && <div className="calculator-review">
+            <button className="door" type="button" onClick={reviewDraft} disabled={reviewProblems.length > 0}
+              aria-describedby={reviewProblems.length ? 'calculator-review-requirements' : undefined}>Review for tracking</button>
+            {reviewProblems.length > 0 && <div id="calculator-review-requirements" role="status">
+              <ul>{reviewProblems.map(problem => <li key={problem}>{problem}</li>)}</ul>
+              {routeProblem === MEASURABLE_FLOOR_REQUIRED && <button className="margin-link" type="button"
+                onClick={() => floorRef.current?.focus()}>Go to smallest dose change ↑</button>}
+              {measurementProblem && <button className="margin-link" type="button" onClick={() => {
+                advancedRef.current.open = true;
+                formulationRef.current.open = true;
+                formulationRef.current.querySelector('summary')?.focus();
+              }}>Go to formulation and dose slots ↓</button>}
+            </div>}
+          </div>}
+          <details className="calculator-options calculator-advanced" ref={advancedRef}>
             <summary><strong>Draft options</strong><span>Reduction method, formulation, dose slots, and timing</span></summary>
             <div className="calculator-methods" role="group" aria-label="Reduction method">
               {calculatorShapes.map(shape => (
@@ -406,7 +428,7 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
               </details>
             </div>
 
-            <details className="calculator-options" open={inputs.formulation?.type || inputs.slots ? true : undefined}>
+            <details className="calculator-options" ref={formulationRef} open={inputs.formulation?.type || inputs.slots ? true : undefined}>
               <summary>Formulation and dose slots</summary>
               <FormulationFields cards value={inputs.formulation} onChange={value => update('formulation', value)}
                 strengths={knownMedication?.strengths}
@@ -460,7 +482,6 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
             {onSaveDraft && (
               <SaveDraftButton onSave={saveDraft} saved={savedInputs === inputs} />
             )}
-            {onReviewDraft && <button className="door" type="submit" value="review">Review for tracking</button>}
             {onOpenRoute && <button className="margin-link" type="button" onClick={onOpenRoute}>My route</button>}
           </div>
         </form>

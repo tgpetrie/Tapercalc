@@ -54,26 +54,28 @@ function ShellHeader({ tab, resting, theme, onTheme, onHome, onNavigate, onSignI
   const tabs = onNavigate ? (publicTools ? MAIN_TABS.slice(2) : MAIN_TABS) : [];
   const nextTheme = THEMES[(THEMES.findIndex(option => option.id === theme) + 1) % THEMES.length];
   const themeLabel = `Switch to ${nextTheme.title.toLowerCase()} mode`;
-  return <header className="appbar">
+  return <header className={tabs.length > 2 ? 'appbar appbar--with-pages' : 'appbar'}>
     <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home"
       aria-description={resting ? 'Resting steadily' : undefined}>
       <CompassMark direction={selected || 'home'} resting={resting} />
       <span>Compass</span>
     </button>
     <nav className="tabbar" aria-label="Compass">
+      {tabs.length > 0 && <div className="tabbar__pages">{tabs.map(([id, label]) => <button key={id} type="button" title={label} aria-label={label}
+        aria-current={!settingsOpen && !profileOpen && selected === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
+        <CompassIcon name={id === 'library' ? 'book' : id} /><span>{label}</span>
+      </button>)}</div>}
+      <div className="tabbar__tools">
       {onSignIn && <button className="appbar__sign-in" type="button" aria-label={signInLabel} title={signInLabel} onClick={onSignIn}>
         <CompassIcon name="sign-in" /><span>{signInLabel}</span>
       </button>}
-      {tabs.map(([id, label]) => <button key={id} type="button" title={label} aria-label={label}
-        aria-current={!settingsOpen && !profileOpen && selected === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
-        <CompassIcon name={id === 'library' ? 'book' : id} /><span>{label}</span>
-      </button>)}
       {onProfile && <button className="appbar__profile" type="button" aria-label="Profile" title="Profile"
         aria-current={profileOpen ? 'page' : undefined} onClick={onProfile}><CompassIcon name="account" /></button>}
       <button className="appbar__theme" type="button" aria-label={themeLabel} title={themeLabel}
         onClick={() => onTheme(nextTheme.id)}><CompassIcon name={nextTheme.icon} /></button>
       {onSettings && <button className="appbar__settings" type="button" aria-label="Settings" title="Settings"
         aria-current={settingsOpen && !profileOpen ? 'page' : undefined} onClick={onSettings}><CompassIcon name="settings" /></button>}
+      </div>
     </nav>
   </header>;
 }
@@ -228,6 +230,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     openGroundingKit: () => setProfileView('grounding'),
     openHardDay: () => setHardDayOpen(true),
     openSupport: () => openLibrarySection('support'),
+    openSymptomExercises: () => openLibrarySection('symptom-exercises'),
     addClinicNote: (source, content) => setState(s => ({ ...s, clinicNotes: [...(s.clinicNotes || []),
       { id: crypto.randomUUID(), source, content, createdAt: new Date().toISOString() }] })),
     addClinicQuestion: questionId => {
