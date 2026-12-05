@@ -16,7 +16,7 @@ import VideoCover from './VideoCover.jsx';
 import { SymptomExerciseCard, SymptomExerciseDialog } from './SymptomExercise.jsx';
 import { SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
 import LiquidReference from './LiquidReference.jsx';
-import ClinicalGuide from './ClinicalGuide.jsx';
+import ClinicalGuide, { SourceAttribution } from './ClinicalGuide.jsx';
 import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID, NATIVE_RESOURCE_GUIDES } from './clinicalGuides.js';
 
 /**
@@ -58,7 +58,7 @@ const SECTIONS = [
     title: 'How Tapering Works',
     evidence: 'guideline',
     hint: 'published guidance and ways to describe a taper',
-    intro: 'A linear taper takes off the same amount each time. A proportional taper takes a share of the latest dose, which makes each reduction smaller as the dose falls. The sources below explain how these patterns relate to hyperbolic tapering and how to discuss them with a prescriber.',
+    intro: 'A linear taper takes off the same amount each time. A proportional taper takes a share of the latest dose, which makes each reduction smaller as the dose falls. Read the guides below to see how these patterns relate to hyperbolic tapering and how to discuss them with a prescriber.',
     categories: ['Medication / Taper Education'],
   },
   {
@@ -103,7 +103,33 @@ const SECTIONS = [
   },
 ];
 
-const SEARCHABLE_GUIDES = LIBRARY_GUIDES.filter(guide => guide.category);
+const SEARCHABLE_GUIDES = [...LIBRARY_GUIDES.filter(guide => guide.category),
+  ...CLINICAL_GUIDES.map(guide => ({ ...guide, category: 'Medication / Taper Education' }))];
+
+const RELATED_GUIDES = {
+  descent: [...CLINICAL_GUIDES.map(guide => guide.id), 'interactions', 'liquid-supplies', 'behavioral-tools', 'crossover-restoration', 'persistent-symptoms'],
+  caregivers: ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
+  'crossover-restoration': ['guide-asam-benzodiazepine', 'guide-nice-ng215', 'guide-ashton-manual'],
+  interactions: ['guide-nice-ng215'],
+  'dependence-and-addiction': ['guide-asam-benzodiazepine'],
+  'benzodiazepine-supplements': ['guide-asam-benzodiazepine'],
+  'what-to-expect': ['guide-asam-benzodiazepine', 'guide-nice-ng215'],
+  'persistent-symptoms': ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
+  'nervous-system': ['guide-asam-benzodiazepine', 'guide-nice-ng215'],
+  waves: ['guide-ashton-manual', 'behavioral-tools'],
+};
+
+const sourceLinksFor = id => STARTER_RESOURCES.filter(resource => NATIVE_RESOURCE_GUIDES.get(resource.id) === id && resource.url)
+  .map(resource => [resource.title, resource.url]);
+
+function uniqueSourceLinks(links, officialUrl) {
+  const seen = new Set(officialUrl ? [officialUrl] : []);
+  return links.filter(([, url]) => {
+    if (seen.has(url)) return false;
+    seen.add(url);
+    return true;
+  });
+}
 
 const PAGE = 30;
 
@@ -170,8 +196,8 @@ function Resource({ resource, onOpenGuide }) {
   }).format(new Date(resource.lastReviewed));
   return (
     <div className="resource">
-      {NATIVE_RESOURCE_GUIDES[resource.id] && onOpenGuide
-        ? <button className="resource__native-link" type="button" onClick={() => onOpenGuide(NATIVE_RESOURCE_GUIDES[resource.id])}>{resource.title}</button>
+      {onOpenGuide
+        ? <button className="resource__native-link" type="button" onClick={() => onOpenGuide(NATIVE_RESOURCE_GUIDES.get(resource.id))}>{resource.title}</button>
         : resource.url
         ? <a href={resource.url} target="_blank" rel="noreferrer">{resource.title}</a>
         : <strong>{resource.title}</strong>}
@@ -190,11 +216,22 @@ function FieldGuideCard({ guide, onOpen }) {
   </button>;
 }
 
+function ExternalResources({ resources }) {
+  if (!resources.length) return null;
+  return <footer className="library-external-resources">
+    <h3>Additional External Resources</h3>
+    {resources.map(resource => <Resource key={resource.id} resource={resource} />)}
+  </footer>;
+}
+
 function AllResources({ onBack, onOpenGuide }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const list = filterResources(STARTER_RESOURCES, query, category);
   const guides = filterResources(SEARCHABLE_GUIDES, query, category);
+  const nativeCards = list.filter(resource => NATIVE_RESOURCE_GUIDES.has(resource.id) &&
+    !guides.some(guide => guide.id === NATIVE_RESOURCE_GUIDES.get(resource.id)));
+  const external = list.filter(resource => !NATIVE_RESOURCE_GUIDES.has(resource.id));
   return (
     <div className="reading">
       <button className="back-link" onClick={onBack}>← Back to Library</button>
@@ -213,11 +250,8 @@ function AllResources({ onBack, onOpenGuide }) {
       </div>
       {!list.length && !guides.length && <p className="resource__desc">Nothing matches that. Try fewer words.</p>}
       {guides.map(guide => <FieldGuideCard key={guide.id} guide={guide} onOpen={onOpenGuide} />)}
-      {list.length > 0 && <section className="additional-external-resources" aria-labelledby="additional-external-title">
-        <h3 id="additional-external-title">Additional External Resources</h3>
-        <p>Research, handouts, directories, and support links selected to extend the native COMPASS guides.</p>
-        {list.map(r => <Resource key={r.id} resource={r} onOpenGuide={onOpenGuide} />)}
-      </section>}
+      {nativeCards.map(resource => <Resource key={resource.id} resource={resource} onOpenGuide={onOpenGuide} />)}
+      <ExternalResources resources={external} />
     </div>
   );
 }
@@ -241,7 +275,13 @@ function MorningExercise() {
 }
 
 function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
-  const resources = STARTER_RESOURCES.filter(r => section.categories.includes(r.category));
+  const external = STARTER_RESOURCES.filter(resource => section.categories.includes(resource.category) && !NATIVE_RESOURCE_GUIDES.has(resource.id));
+  const guideLinks = RELATED_GUIDES[section.id] || [];
+  const references = uniqueSourceLinks([
+    ...(section.links || []),
+    ...(section.topics || []).flatMap(([, , links]) => links || []),
+    ...sourceLinksFor(section.id),
+  ]);
   const isTaperSupport = section.id === 'taper-support';
   const symptoms = SYMPTOM_GUIDE_CARDS[section.id];
   const [exercise, setExercise] = useState(null);
@@ -276,10 +316,8 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
           onOpenSection(destination);
         }} />}
       <div className={section.id === 'behavioral-tools' ? 'library-exercise-grid' : undefined}>
-      {section.topics?.map(([title, copy, references]) => <section key={title}>
+      {section.topics?.map(([title, copy]) => <section key={title}>
         <h3>{title}</h3><p>{copy}</p>
-        {references && <ul>{references.map(([label, url]) =>
-          <li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul>}
       </section>)}
       </div>
       {['support', 'caregivers', 'nervous-system'].includes(section.id) && <><h3>Urgent Warning Signs</h3><UrgentGuidance /><CrisisSupport /></>}
@@ -299,7 +337,6 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       {section.id === 'waves' && <div className="settings__actions">
         <button className="door" onClick={() => onOpenSection('print-journal')}>Open Daily Dose &amp; Symptom Log</button>
       </div>}
-      {section.links?.map(([label, url]) => <p key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></p>)}
       {isTaperSupport && (
         <>
           <ul className="taper-support-steps">
@@ -317,14 +354,21 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
             <button className="door" onClick={() => onOpenSection('videos')}>Video Library</button>
             <button className="door" onClick={() => onOpenSection('people')}>Find Care</button>
           </div>
-          <h3 className="taper-support-resources">More resources</h3>
         </>
       )}
       {section.id === 'prescriber' && <div className="settings__actions">
         <button className="door" onClick={() => onOpenSection('questions')}>Questions to Ask Your Prescriber or Pharmacist</button>
         {hasRecord && <button className="door" onClick={() => onOpenSection('summary')}>make a one-page summary</button>}
       </div>}
-      {resources.map(r => <Resource key={r.id} resource={r} onOpenGuide={onOpenSection} />)}
+      {guideLinks.length > 0 && <section className="library-related-guides">
+        <h3>Read in COMPASS</h3>
+        {guideLinks.map(id => <FieldGuideCard key={id} guide={id === LIQUID_ENTRY.id ? LIQUID_ENTRY : GUIDE_ENTRIES.find(guide => guide.id === id)}
+          onOpen={onOpenSection} />)}
+      </section>}
+      {section.id === 'prescriber' && <FieldGuideCard guide={{ id: 'print-appointment', title: 'Prescriber Worksheet',
+        hint: 'Open the Print Studio appointment prep sheet' }} onOpen={onOpenSection} />}
+      <SourceAttribution links={references} />
+      <ExternalResources resources={external} />
     </div>
   );
 }
@@ -452,21 +496,12 @@ const GUIDE_ENTRIES = Object.entries(GUIDE_TOPICS).flatMap(([topic, ids]) => ids
     ...guide, topic, icon: TOPIC_ICONS[topic], preview: guide.boundary?.text || guide.intro || guide.topics?.[0]?.[1],
     search: [guide.intro, ...(guide.tags || []), ...(guide.paragraphs || []), ...(guide.topics || []).flatMap(([title, copy]) => [title, copy])].join(' '),
   };
-}));
-
-const CLINICAL_GUIDE_ENTRIES = CLINICAL_GUIDES.map(guide => ({
-  id: guide.id,
-  title: guide.shortTitle,
-  hint: guide.summary,
-  preview: guide.takeaways[0][1],
-  search: [guide.kicker, guide.title, guide.summary, ...guide.badges, ...guide.takeaways.flat()].join(' '),
-  topic: 'meds',
-  icon: 'book',
-  direct: true,
-  evidence: 'guideline',
-}));
+})).concat(CLINICAL_GUIDES.map(guide => ({ ...guide, topic: 'meds', icon: 'book', direct: true, evidence: 'guideline',
+  search: [guide.intro, ...guide.tags, ...guide.scope].join(' '),
+})));
 
 const toolEntry = (id, title, hint, icon = 'sheet') => ({ id, title, hint, icon, topic: 'tools', action: 'Open tool' });
+const LIQUID_ENTRY = toolEntry('liquid-supplies', 'Liquid & Micro-Tapering Formulations', 'Commercial liquids, compounding, and oral syringes');
 const SUPPORT_ENTRIES = [
   { id: 'videos', title: 'Video Library', hint: 'Clinical talks, skills demonstrations, and personal accounts', topic: 'support', icon: 'video', direct: true },
   { id: 'people', title: 'Find Care', hint: 'Tapering-literate clinician directories, CBT-I therapists, and peer support', topic: 'support', icon: 'account', action: 'Open directory' },
@@ -487,7 +522,7 @@ const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
 
 export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents, calculatorDraft }) {
   const section = SECTIONS.find(s => s.id === (openSection === 'what-to-expect' ? 'waves' : openSection));
-  const clinicalGuide = CLINICAL_GUIDE_BY_ID[openSection];
+  const clinical = CLINICAL_GUIDE_BY_ID[openSection];
   const [, videoId, chapterOffset] = openSection?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
   const focusedVideo = videoId && CURATED_VIDEOS.find(video => video.id === videoId);
   const focusedChapter = focusedVideo && VIDEO_METADATA[videoId]?.chapters?.find(([offset]) => offset === Number(chapterOffset));
@@ -496,12 +531,11 @@ export default function Library({ state, actions, openSection, onOpenSection, on
   const [topic, setTopic] = useState('all');
   const pageRef = useRef(null);
   const entries = [
-    ...CLINICAL_GUIDE_ENTRIES,
     ...GUIDE_ENTRIES,
     ...(showEquivalents !== false ? [{ ...toolEntry('equivalents', 'ASAM Dose-Equivalents Explorer', 'Compare VA/DoD and Ashton estimates for benzodiazepines', 'balance'), evidence: 'guideline' }] : []),
     { ...toolEntry('printables', 'Print Studio', 'Doctor visit pocket card, 30-day journal, and prescriber worksheet'),
       search: 'questions to ask your prescriber or pharmacist wallet pocket card daily dose symptom journal sheet micro-taper syringe measurement log' },
-    toolEntry('liquid-supplies', 'Liquid & Micro-Tapering Formulations', 'Commercial liquids, compounding, and oral syringes'),
+    LIQUID_ENTRY,
     toolEntry('all', 'All resources', 'Browse the reference library by category', 'book'),
     ...SUPPORT_ENTRIES,
     ...(state ? [
@@ -524,13 +558,11 @@ export default function Library({ state, actions, openSection, onOpenSection, on
   }
   return (
     <main className="page library" ref={pageRef}>
-      {clinicalGuide ? (
-        <ClinicalGuide guide={clinicalGuide} onBack={returnToLibrary} onOpen={onOpenSection} />
-      ) : openSection === 'journal' && state ? (
+      {openSection === 'journal' && state ? (
         <Journal state={state} onBack={returnToLibrary} />
       ) : openSection === 'summary' && state ? (
         <Summary state={state} onBack={returnToLibrary} />
-      ) : openSection === 'equivalents' ? (
+      ) : openSection === 'equivalents' && showEquivalents ? (
         <EquivalenceReference onBack={returnToLibrary} onAdd={actions?.addClinicNote}
           onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'all' ? (
@@ -544,13 +576,17 @@ export default function Library({ state, actions, openSection, onOpenSection, on
         <VideoLibrary key={openSection} initialTopic={openSection === 'liquid-videos' ? 'liquid' : 'all'}
           onBack={returnToLibrary} onOpen={onOpenSection} />
       ) : openSection === 'liquid-supplies' ? (
-        <LiquidReference onBack={returnToLibrary} onLog={() => onOpenSection('print-micro')} onVideos={() => onOpenSection('liquid-videos')} />
+        <LiquidReference onBack={returnToLibrary} onLog={() => onOpenSection('print-micro')}
+          onVideos={() => onOpenSection('liquid-videos')} sources={sourceLinksFor(openSection)} />
       ) : openSection === 'questions' ? (
         <PrescriberQuestions onBack={returnToLibrary} onAdd={actions?.addClinicQuestion}
           notes={state?.clinicNotes} onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'printables' || PRINTABLE_TOOLS.some(item => item.id === openSection) ? (
         <PrintableTools selected={openSection} state={state} calculatorDraft={calculatorDraft} onBack={returnToLibrary} onOpen={onOpenSection}
           onQuestions={() => onOpenSection('questions')} />
+      ) : clinical ? (
+        <ClinicalGuide guide={clinical} onBack={returnToLibrary} onOpen={onOpenSection} showEquivalents={showEquivalents}
+          sources={uniqueSourceLinks(sourceLinksFor(openSection), clinical.source.url)} />
       ) : section ? (
         <Section section={section} onBack={returnToLibrary} onOpenSection={onOpenSection}
           onNavigate={onNavigate} hasRecord={Boolean(state)} />

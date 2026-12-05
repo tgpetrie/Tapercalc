@@ -2,142 +2,180 @@ import { EvidenceBadge } from './LibraryIndex.jsx';
 import React from 'react';
 import './clinical-guide.css';
 
-const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.25, vectorEffect: 'non-scaling-stroke' };
+const FIGURES = {
+  pacing: {
+    title: 'The flexible pacing loop',
+    description: 'Take an agreed step and check in. If you feel steady, continue when ready. If symptoms are distressing, review them with your prescriber and consider a pause or slower pace. Reassess once you feel steadier.',
+    caption: 'Check how you feel after each agreed step. A hold (a Rest Point in COMPASS) leaves room to reassess before another change.',
+  },
+  reductions: {
+    title: 'Fixed amount vs. proportionate reductions',
+    caption: 'A fixed amount makes up a larger share of what remains as the dose falls. A proportionate cut takes the same share of the current dose, so each step removes less. NICE gives separate fixed-amount guidance for gabapentinoids.',
+    legend: [['brass dashed', 'Same amount each step'], ['sage', 'Same share of current dose']],
+  },
+  risk: {
+    title: 'Risk and pace belong in the same conversation',
+    description: 'Review the benefits and risks of continuing and of tapering. A manageable withdrawal risk may fit supported outpatient care. Higher or urgent risk can call for closer monitoring or a higher level of care. Reassess after each step.',
+    caption: 'Most people can taper as outpatients. Your clinician may recommend closer or inpatient care if severe withdrawal is expected or there is an immediate safety concern.',
+  },
+  occupancy: {
+    title: 'Receptor occupancy vs. dose',
+    caption: 'The horizontal axis is logarithmic. The two marked intervals represent the same change in milligrams, which occupies more space on the left. In this example it also produces a larger drop in occupancy. This schematic illustrates the concept without predicting withdrawal symptoms or modeling a specific medicine.',
+    legend: [['brass dashed', 'Same mg change at a lower dose'], ['sage dashed', 'Same mg change at a higher dose']],
+  },
+  waves: {
+    title: 'Windows and waves',
+    caption: 'Ashton described stretches of relief and returning symptoms. The shape is illustrative. Timing, severity, and recovery vary from person to person.',
+    legend: [['brass', 'Wave · symptoms flare'], ['sage', 'Window · some relief']],
+  },
+};
 
-function NiceVisual() {
-  return <div className="clinical-visual clinical-visual--split">
-    <figure>
-      <svg viewBox="0 0 360 190" role="img" aria-labelledby="nice-loop-title nice-loop-desc">
-        <title id="nice-loop-title">Flexible pacing loop</title>
-        <desc id="nice-loop-desc">Plan a small change, observe, review together, then hold, adjust, or continue.</desc>
-        <g style={line}>
-          <path d="M180 35C260 35 305 70 305 103s-45 52-92 55" />
-          <path d="M213 158l13-8m-13 8 13 7" />
-          <path d="M180 158C100 158 55 135 55 102s45-64 92-67" />
-          <path d="M147 35l-13-8m13 8-13 7" />
-          <circle cx="180" cy="35" r="24" /><circle cx="305" cy="103" r="24" />
-          <circle cx="180" cy="158" r="24" /><circle cx="55" cy="103" r="24" />
-        </g>
-        <g className="clinical-visual__labels">
-          <text x="180" y="39">PLAN</text><text x="305" y="107">TRY</text>
-          <text x="180" y="162">NOTICE</text><text x="55" y="107">REVIEW</text>
-        </g>
+function Trace({ d, tone, dashed, opacity }) {
+  return <path d={d} className={tone ? `clinical-diagram__${tone}` : undefined}
+    vectorEffect="non-scaling-stroke" opacity={opacity} strokeDasharray={dashed ? '4 4' : undefined} />;
+}
+
+function Node({ x, y, width, height = 38, tone, children }) {
+  const lines = React.Children.toArray(children);
+  return <g className={tone ? `clinical-diagram__${tone}` : undefined}>
+    <rect x={x} y={y} width={width} height={height} rx="3" vectorEffect="non-scaling-stroke" />
+    <text x={x + width / 2} y={y + height / 2 - (lines.length - 1) * 7} textAnchor="middle" dominantBaseline="central">
+      {lines.map((line, index) => <tspan key={line} x={x + width / 2} dy={index ? 14 : 0}>{line}</tspan>)}
+    </text>
+  </g>;
+}
+
+function PacingLoop() {
+  return <>
+    <Node x={18} y={61} width={76} height={54}>{['Small', 'proportionate', 'step']}</Node>
+    <Node x={116} y={61} width={68} height={54}>{['Check', 'in']}</Node>
+    <Node x={216} y={21} width={126} height={49} tone="sage">{['Steady', 'Continue when ready']}</Node>
+    <Node x={216} y={93} width={126} height={66} tone="brass">{['Distressing symptoms', 'Hold (Rest Point)', 'or slow the pace']}</Node>
+    <Node x={108} y={149} width={84} height={32} tone="brass">Stabilize</Node>
+    <Trace d="M94 88h22m-6-4 6 4-6 4M184 88h13" />
+    <Trace d="M197 88V45h19m-6-4 6 4-6 4" tone="sage" />
+    <Trace d="M197 88v38h19m-6-4 6 4-6 4M279 159v6h-87m6-4-6 4 6 4M108 165H56v-50m-4 6 4-6 4 6" tone="brass" />
+  </>;
+}
+
+function RiskOverview() {
+  return <>
+    <Node x={18} y={61} width={90} height={62}>{['Review benefits', 'and risks']}</Node>
+    <Node x={152} y={22} width={186} height={53} tone="sage">{['Manageable withdrawal risk', 'Pace with outpatient support']}</Node>
+    <Node x={152} y={107} width={186} height={53} tone="brass">{['Higher or urgent risk', 'Review level of care']}</Node>
+    <Trace d="M108 92h22" />
+    <Trace d="M130 92V49h22m-6-4 6 4-6 4" tone="sage" />
+    <Trace d="M130 92v42h22m-6-4 6 4-6 4" tone="brass" />
+    <Trace d="M245 160v21H64v-58m-4 6 4-6 4 6" dashed />
+    <text x="148" y="168" textAnchor="middle">Reassess after each step</text>
+  </>;
+}
+
+function Axes({ yLabel, xLabel }) {
+  return <>
+    <Trace d="M34 39v114h302" />
+    <Trace d="M34 66h302M34 95h302M34 124h302" opacity="0.28" />
+    <text x="34" y="25">{yLabel}</text>
+    <text x="336" y="176" textAnchor="end">{xLabel}</text>
+  </>;
+}
+
+function ReductionCurves() {
+  return <>
+    <Axes yLabel="Dose remaining" xLabel="Agreed steps →" />
+    <Trace d="M34 50h48v20h48v20h48v20h48v20h48v23h48" tone="brass" dashed />
+    <Trace d="M34 50h48v20h48v16h48v13h48v10h48v8h48v7" tone="sage" />
+  </>;
+}
+
+function OccupancyCurve() {
+  return <>
+    <Axes yLabel="Receptor occupancy" xLabel="Dose (log scale) →" />
+    <Trace d="M34 146C94 144 127 137 169 105S227 53 296 46Q313 44 336 43" />
+    <Trace d="M146 153v-32h50v32m0-70v38" tone="brass" dashed />
+    <Trace d="M272 153V49h10v104" tone="sage" dashed />
+  </>;
+}
+
+function RecoveryCurve() {
+  return <>
+    <Axes yLabel="Symptom intensity" xLabel="Time →" />
+    <Trace d="M34 91C56 91 61 55 86 55S115 127 144 128 171 83 198 83 230 137 259 138 280 109 302 109 327 137 336 135" />
+    <circle className="clinical-diagram__brass" cx="86" cy="55" r="4" vectorEffect="non-scaling-stroke" />
+    <circle className="clinical-diagram__sage" cx="144" cy="128" r="4" vectorEffect="non-scaling-stroke" />
+    <circle className="clinical-diagram__brass" cx="198" cy="83" r="4" vectorEffect="non-scaling-stroke" />
+    <circle className="clinical-diagram__sage" cx="259" cy="138" r="4" vectorEffect="non-scaling-stroke" />
+  </>;
+}
+
+const DIAGRAMS = { pacing: PacingLoop, reductions: ReductionCurves, risk: RiskOverview, occupancy: OccupancyCurve, waves: RecoveryCurve };
+
+function ClinicalFigure({ name }) {
+  const { title, description, caption, legend } = FIGURES[name];
+  const Diagram = DIAGRAMS[name];
+  return <figure className="clinical-figure">
+    <h3>{title}</h3>
+    <div className="clinical-figure__plate">
+      <svg viewBox="0 0 360 198" role="img" aria-label={description || title}
+        fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round">
+        <Diagram />
       </svg>
-      <figcaption>Flexible pacing loop</figcaption>
-    </figure>
-    <figure>
-      <svg viewBox="0 0 360 190" role="img" aria-labelledby="nice-curve-title nice-curve-desc">
-        <title id="nice-curve-title">Linear and proportionate reduction curves</title>
-        <desc id="nice-curve-desc">Linear reductions descend in equal amounts while proportionate reductions become smaller as dose falls.</desc>
-        <g style={line}><path d="M42 22v138h286" className="clinical-visual__axis" /><path d="M50 35l260 112" />
-          <path d="M50 35c90 60 154 94 260 112" className="clinical-visual__accent" /></g>
-        <g className="clinical-visual__labels"><text x="238" y="88">LINEAR</text><text x="205" y="140">PROPORTIONATE</text>
-          <text x="42" y="178">TIME →</text><text transform="translate(15 115) rotate(-90)">DOSE</text></g>
-      </svg>
-      <figcaption>Same-mg versus shrinking steps</figcaption>
-    </figure>
-  </div>;
-}
-
-function AsamVisual() {
-  return <figure className="clinical-visual">
-    <svg viewBox="0 0 760 230" role="img" aria-labelledby="asam-title asam-desc">
-      <title id="asam-title">Risk review and pacing overview</title>
-      <desc id="asam-desc">A risk-benefit review leads to a shared plan, a small step, monitoring, and either continuation, adjustment, or a pause.</desc>
-      <g style={line}>
-        <path d="M95 115h92m128 0h92m128 0h92" /><path d="M174 108l13 7-13 7m220-14 13 7-13 7m220-14 13 7-13 7" />
-        <rect x="20" y="70" width="155" height="90" rx="3" /><rect x="188" y="70" width="205" height="90" rx="3" />
-        <rect x="408" y="70" width="205" height="90" rx="3" /><path d="M613 115h52c42 0 54 67 9 82H368c-43 0-48-27-48-37" />
-        <path d="M333 173l-13-13-12 14" />
-      </g>
-      <g className="clinical-visual__labels"><text x="98" y="104">REVIEW</text><text x="98" y="128">BENEFIT + RISK</text>
-        <text x="290" y="104">AGREE ON A</text><text x="290" y="128">SMALL NEXT STEP</text>
-        <text x="510" y="104">MONITOR TIMING,</text><text x="510" y="128">SYMPTOMS + FUNCTION</text>
-        <text x="515" y="215">CONTINUE · ADJUST · PAUSE</text></g>
-    </svg>
-    <figcaption>Review → shared plan → observe → adapt</figcaption>
+    </div>
+    <figcaption>
+      {legend && <ul className="clinical-figure__legend">{legend.map(([tone, label]) =>
+        <li key={label}><span className={tone.split(' ').map(part => `clinical-figure__key--${part}`).join(' ')} />{label}</li>)}</ul>}
+      <p>{caption}</p>
+    </figcaption>
   </figure>;
 }
 
-function MaudsleyVisual() {
-  return <figure className="clinical-visual">
-    <svg viewBox="0 0 760 300" role="img" aria-labelledby="maudsley-title maudsley-desc">
-      <title id="maudsley-title">Receptor occupancy compared with dose</title>
-      <desc id="maudsley-desc">A curved relationship shows that equal dose reductions can create larger changes in occupancy at lower doses.</desc>
-      <g style={line}>
-        <path d="M75 28v225h625" className="clinical-visual__axis" />
-        <path d="M75 245C120 130 180 72 260 50s230-19 425-18" className="clinical-visual__accent clinical-visual__curve" />
-        <path d="M545 35v200M420 43v192M295 57v178M170 116v119" className="clinical-visual__guides" />
-        <path d="M170 255v15m125-15v15m125-15v15m125-15v15" />
-        <path d="M536 64h18M411 82h18M286 126h18M161 220h18" className="clinical-visual__brass" />
-      </g>
-      <g className="clinical-visual__labels"><text x="75" y="286">LOWER DOSE</text><text x="596" y="286">HIGHER DOSE</text>
-        <text transform="translate(28 200) rotate(-90)">RECEPTOR OCCUPANCY / EFFECT</text>
-        <text x="440" y="113">EQUAL-MG DOSE STEPS</text><text x="440" y="135">≠ EQUAL EFFECT STEPS</text></g>
-    </svg>
-    <figcaption>Conceptual curve—not a personal dosing calculation</figcaption>
-  </figure>;
+export function SourceAttribution({ source, links = [] }) {
+  if (!source && !links.length) return null;
+  return <footer className="clinical-sources">
+    <h3>Source &amp; Attribution</h3>
+    {source && <>
+      <p className="clinical-sources__title"><cite>{source.title}</cite></p>
+      <p>{source.by} · {source.year}</p>
+      <a href={source.url} target="_blank" rel="noreferrer">Read official source ↗</a>
+    </>}
+    {links.length > 0 && <ul>{links.map(([label, url]) =>
+      <li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul>}
+  </footer>;
 }
 
-function AshtonVisual() {
-  return <figure className="clinical-visual">
-    <svg viewBox="0 0 760 270" role="img" aria-labelledby="ashton-title ashton-desc">
-      <title id="ashton-title">Windows and waves recovery trajectory</title>
-      <desc id="ashton-desc">A fluctuating line trends toward more stable periods over time while still including temporary symptom waves.</desc>
-      <g style={line}>
-        <path d="M55 220h650" className="clinical-visual__axis" />
-        <path d="M55 190c32-110 67 55 104-25s68 45 106-18 70 35 110-15 75 26 115-11 82 17 125-7 52 4 90-4" className="clinical-visual__accent clinical-visual__curve" />
-        <path d="M55 74h650M55 144h650" className="clinical-visual__guides" />
-      </g>
-      <g className="clinical-visual__labels"><text x="55" y="248">TIME →</text><text x="78" y="66">WINDOW</text>
-        <text x="174" y="137">WAVE</text><text x="506" y="104">MORE ROOM BETWEEN PEAKS</text></g>
-    </svg>
-    <figcaption>A non-linear pattern can still move forward</figcaption>
-  </figure>;
-}
-
-const VISUALS = { nice: NiceVisual, asam: AsamVisual, maudsley: MaudsleyVisual, ashton: AshtonVisual };
-
-export default function ClinicalGuide({ guide, onBack, onOpen }) {
-  const Visual = VISUALS[guide.visual];
-  return <article className="reading clinical-guide">
-    <button className="back-link clinical-guide__back" type="button" onClick={onBack}>← Back to Library</button>
+export default function ClinicalGuide({ guide, onBack, onOpen, showEquivalents, sources }) {
+  return <article className="clinical-guide">
+    <div className="clinical-guide__navigation">
+      <button type="button" className="door" onClick={onBack}>← Back to Library</button>
+    </div>
     <header className="clinical-guide__hero">
       <p className="clinical-guide__kicker">{guide.kicker}</p>
-      <h2>{guide.title}</h2>
+      <h2 tabIndex={-1}>{guide.heading}</h2>
       <EvidenceBadge kind="guideline" />
-      <p className="clinical-guide__summary">{guide.summary}</p>
-      <ul className="clinical-guide__badges" aria-label="Guide scope">
-        {guide.badges.map(badge => <li key={badge}>{badge}</li>)}
+      <p>{guide.intro}</p>
+      <ul className="clinical-guide__scope" aria-label="Scope">
+        {guide.scope.map(label => <li key={label}>{label}</li>)}
       </ul>
     </header>
-    <Visual />
-    <section className="clinical-guide__takeaways" aria-labelledby={`${guide.id}-takeaways`}>
-      <p className="clinical-guide__eyebrow">THE SHORT VERSION</p>
-      <h3 id={`${guide.id}-takeaways`}>What the reference changes in practice</h3>
-      <div className="clinical-guide__cards">
-        {guide.takeaways.map(([title, body], index) => <article key={title} className={index % 2 ? 'is-sage' : 'is-brass'}>
-          <span className="clinical-guide__number">0{index + 1}</span><h4>{title}</h4><p>{body}</p>
-        </article>)}
+    <div className="clinical-guide__figures">
+      {guide.figures.map(name => <ClinicalFigure key={name} name={name} />)}
+    </div>
+    <section className="clinical-guide__principles">
+      <h3 className="section-heading">Core principles</h3>
+      <div className="clinical-guide__takeaways">
+        {guide.takeaways.map(([title, copy]) => <section key={title}>
+          <h4>{title}</h4>
+          <p>{copy}</p>
+        </section>)}
       </div>
+      {guide.id === 'guide-asam-benzodiazepine' && showEquivalents &&
+        <button type="button" className="door" onClick={() => onOpen('equivalents')}>Open ASAM Dose-Equivalents Explorer</button>}
     </section>
-    <aside className="clinical-guide__prescriber" aria-labelledby={`${guide.id}-prescriber`}>
-      <div><p className="clinical-guide__eyebrow">BRING THIS TO YOUR PRESCRIBER</p>
-        <h3 id={`${guide.id}-prescriber`}>Questions you can use as written</h3>
-        <ul>{guide.talkingPoints.map(point => <li key={point}>“{point}”</li>)}</ul></div>
-      <button className="door" type="button" onClick={() => onOpen('print-appointment')}>Open Prescriber Worksheet</button>
-    </aside>
-    {guide.visual === 'asam' && <section className="clinical-guide__tool-link" aria-label="Related COMPASS tool">
-      <div><p className="clinical-guide__eyebrow">COMPASS EXPLORER</p><h3>Compare dose-equivalent estimates</h3>
-        <p>See the VA/DoD and Ashton estimates side by side, with their uncertainty kept visible.</p></div>
-      <button className="door" type="button" onClick={() => onOpen('equivalents')}>Open ASAM Dose-Equivalents Explorer</button>
-    </section>}
-    <footer className="clinical-guide__source">
-      <p className="clinical-guide__eyebrow">SOURCE &amp; ATTRIBUTION</p>
-      <dl><div><dt>Publication</dt><dd>{guide.source.name}</dd></div><div><dt>Author / organization</dt><dd>{guide.source.organization}</dd></div>
-        <div><dt>Year</dt><dd>{guide.source.year}</dd></div></dl>
-      <a href={guide.source.url} target="_blank" rel="noopener noreferrer">Read official source ↗</a>
-      <p>COMPASS provides an educational synthesis, not medical advice or a substitute for individualized care.</p>
-    </footer>
+    <section className="clinical-guide__appointment">
+      <h3>{guide.appointmentHeading || 'Bring This to Your Prescriber'}</h3>
+      <ul>{guide.questions.map(question => <li key={question}>“{question}”</li>)}</ul>
+      <button type="button" className="door" onClick={() => onOpen('print-appointment')}>Open Prescriber Worksheet</button>
+    </section>
+    <SourceAttribution source={guide.source} links={sources} />
   </article>;
 }

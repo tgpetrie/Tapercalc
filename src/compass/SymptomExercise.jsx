@@ -2,6 +2,7 @@ import React, { useId, useLayoutEffect, useRef } from 'react';
 import { CURATED_VIDEOS } from '../data/resources.js';
 import { VIDEO_METADATA } from '../data/videoMetadata.js';
 import { SYMPTOM_EXERCISES } from './symptomExercises.js';
+import { SourceAttribution } from './ClinicalGuide.jsx';
 
 export function SymptomExerciseCard({ symptom, onOpen }) {
   const title = useId();
@@ -48,7 +49,7 @@ export function SymptomExerciseDialog({ symptom, trigger, onClose, onNavigate })
       <li><button className="margin-link" type="button" onClick={() => onNavigate(`video/${videoId}${chapter ? `/${offset}` : ''}`)}>
         {chapter ? `Video chapter · ${chapter[1]} (${video.source})` : `Video · ${video.title}`}
       </button></li>
-      {exercise.sources.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{name}</a></li>)}
     </ul>
+    <SourceAttribution links={exercise.sources} />
   </dialog>;
 }

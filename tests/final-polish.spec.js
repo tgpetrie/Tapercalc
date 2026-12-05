@@ -98,6 +98,9 @@ test('the public calculator and Library hide diazepam-equivalence prompts for ea
     await page.getByRole('button', { name: 'Taper support' }).click();
     await page.getByRole('button', { name: '← Back to Library' }).click();
     await expect(explorer).toHaveCount(0);
+    await page.getByRole('button', { name: /^ASAM Benzodiazepine Tapering Guideline/ }).click();
+    await expect(page.getByRole('link', { name: 'Read official source ↗' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open ASAM Dose-Equivalents Explorer' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Calculator', exact: true }).click();
   }
   await classPicker.selectOption('benzodiazepine');

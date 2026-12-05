@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SourceAttribution } from './ClinicalGuide.jsx';
 
 const products = [
   ['Antidepressants', 'Escitalopram', 'Oral solution', '5 mg / 5 mL', '1 mg/mL', '82d793ee-4039-45fc-ac83-4bd5235f00aa'],
@@ -11,7 +12,7 @@ const products = [
   ['Gabapentinoids', 'Gabapentin', 'Oral solution', '250 mg / 5 mL', '50 mg/mL', 'b86c81d9-9a4a-4847-be18-520e5cc5dc4b'],
 ];
 
-export default function LiquidReference({ onBack, onLog, onVideos }) {
+export default function LiquidReference({ onBack, onLog, onVideos, sources = [] }) {
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
   const filtered = products.filter(([group, name]) =>
@@ -27,15 +28,17 @@ export default function LiquidReference({ onBack, onLog, onVideos }) {
         aria-pressed={group === category} onClick={() => setCategory(group)}>{group}</button>)}
     </div>
     <table className="summary__table liquid-table">
-      <thead><tr><th scope="col">Medicine &amp; label</th><th scope="col">Label strength</th><th scope="col">Concentration</th></tr></thead>
-      <tbody>{filtered.map(([, name, form, strength, concentration, label, note]) => <tr key={name}>
-        <th scope="row"><a href={`https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${label}`} target="_blank" rel="noreferrer">{name}</a><small>{form}{note && ` · ${note}`}</small></th>
+      <thead><tr><th scope="col">Medicine &amp; formulation</th><th scope="col">Label strength</th><th scope="col">Concentration</th></tr></thead>
+      <tbody>{filtered.map(([, name, form, strength, concentration, , note]) => <tr key={name}>
+        <th scope="row">{name}<small>{form}{note && ` · ${note}`}</small></th>
         <td className="num">{strength}</td><td className="num">{concentration}</td>
       </tr>)}</tbody>
     </table>
     {!filtered.length && <p role="status">No matching examples. Ask a pharmacist about your specific product.</p>}
     <h3>When to ask about compounding</h3>
     <p>If a commercial product cannot meet your clinical needs, ask your prescriber and a licensed compounding pharmacy about a patient-specific prescription. Compounded drugs are not FDA-approved. Confirm concentration, beyond-use date, storage, refills, cost, and what the supplied syringe can measure reliably.</p>
+    <h3>What microtapering means</h3>
+    <p>Microtapering spreads reductions into very small steps. A 2026 evidence review found no controlled trials of benzodiazepine microtapering in the studies it examined. Ask your care team what they can monitor and what doses your pharmacist can supply and measure reliably.</p>
     <h3>Bring the bottle and syringe to the pharmacy</h3>
     <p>Ask the pharmacist to confirm the concentration in mg/mL, the prescribed dose in mg, and where it lands in mL on the supplied oral syringe. Have them show you the correct plunger edge and demonstrate it back. Confirm whether to shake or dilute your product. Recheck the markings if the concentration or device changes.</p>
     <aside className="caution">Use the label and pharmacist’s instructions for your bottle. Ask before crushing tablets, opening capsules, or mixing medication into liquid at home.</aside>
@@ -43,6 +46,10 @@ export default function LiquidReference({ onBack, onLog, onVideos }) {
       <button className="door" type="button" onClick={onLog}>Preview the measurement log</button>
       <button className="door" type="button" onClick={onVideos}>Watch oral-syringe measurement</button>
     </div>
-    <p><a href="https://www.fda.gov/drugs/human-drug-compounding/compounding-and-fda-questions-and-answers" target="_blank" rel="noreferrer">FDA questions and answers on compounding</a></p>
+    <SourceAttribution links={[
+      ['FDA questions and answers on compounding', 'https://www.fda.gov/drugs/human-drug-compounding/compounding-and-fda-questions-and-answers'],
+      ...sources,
+      ...filtered.map(([, name, , , , label]) => [`${name} label (DailyMed)`, `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${label}`]),
+    ]} />
   </article>;
 }

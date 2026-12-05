@@ -134,7 +134,10 @@ export const LIBRARY_GUIDES = [
     hint: 'when symptoms linger after a taper, for some people',
     evidence: 'guideline',
     intro: 'Most people find that withdrawal symptoms ease within weeks of a dose change. A smaller group notices symptoms that linger for months after tapering, sometimes called protracted withdrawal. It affects only a subset of people, and recovery timelines vary. Lingering symptoms deserve a careful look with your care team, not alarm.',
-    topics: [['Prepare for a follow-up', 'Bring a short timeline of dose changes, symptoms, and what makes daily life harder. Ask your care team to consider withdrawal alongside other possible causes and agree on follow-up.']],
+    topics: [
+      ['Prepare for a follow-up', 'Bring a short timeline of dose changes, symptoms, and what makes daily life harder. Ask your care team to consider withdrawal alongside other possible causes and agree on follow-up.'],
+      ['What the BIND survey can tell us', 'Some researchers use BIND, short for benzodiazepine-induced neurological dysfunction, to describe enduring symptoms reported by some patients. A 2023 survey documented experiences from people who chose to respond. It could not establish how common those symptoms are or determine their cause for an individual.'],
+    ],
     links: [['ASAM Joint Clinical Practice Guideline', sources.guideline], ['FDA benzodiazepine boxed warning', sources.fda]],
   },
   {
@@ -152,6 +155,7 @@ export const LIBRARY_GUIDES = [
       ['Make a short menu for hard moments', 'Write down one familiar sensory comfort, one simple activity to occupy your attention, and one person you can ask for help. You can keep the list by your bed or in your Grounding Kit.'],
       ['CBT thought record', 'Write down what happened, the thought that showed up, and what supports or complicates it. End with a balanced possibility or one question to ask.'],
       ['CBT and CBT-I', 'ASAM recommends offering behavioral support tailored to the person, including CBT and CBT for insomnia. Bring a separate sleep record to a therapist and ask how they can coordinate with your prescriber. Record wake time, nighttime awakenings, and how you felt in the morning.'],
+      ['What studies have found about support', 'A 2025 review of people using benzodiazepines or related sleep medicines for insomnia found that patient education, medication reviews, and pharmacist-led education may help more people stop. The reviewers rated the evidence as uncertain. A separate trial in older adults compared two supervised tapers combined with behavioral support. Ask which kinds of support are available to you.'],
     ],
     links: [['VA dialectical behavior therapy program', 'https://www.va.gov/houston-health-care/programs/dialectical-behavior-therapy-program/'],
       ['NHS thought record exercise', 'https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/thought-record/'],

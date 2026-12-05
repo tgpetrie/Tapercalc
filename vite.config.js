@@ -11,6 +11,9 @@ export default defineConfig({
           if (id.endsWith('/src/data/resources.js') || id.endsWith('/src/compass/symptomExercises.js')) {
             return 'resources';
           }
+          if (id.endsWith('/src/compass/ClinicalGuide.jsx') || id.endsWith('/src/compass/clinicalGuides.js')) {
+            return 'clinical-guides';
+          }
         },
       },
     },

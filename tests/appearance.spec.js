@@ -316,3 +316,56 @@ test('symptom cards and dialogs fit phone and desktop in all three themes', asyn
     }
   }
 });
+
+const clinicalReferences = [
+  [/^NICE NG215/, 'What NICE NG215 Actually Says About Safe Tapering', 2, 'https://www.nice.org.uk/guidance/ng215'],
+  [/^ASAM Benzodiazepine Tapering Guideline/, 'A Benzodiazepine Taper That Fits the Person', 1, 'https://www.asam.org/quality-care/clinical-guidelines/benzodiazepine-tapering'],
+  [/^The Maudsley Deprescribing Guidelines/, 'Why Smaller Steps Can Matter at Lower Doses', 1, 'https://onlinelibrary.wiley.com/doi/book/10.1002/9781394291052'],
+  [/^The Ashton Manual/, 'Gradual Withdrawal and the Shape of Recovery', 1, 'https://www.benzoinfo.com/ashtonmanual/'],
+];
+
+for (const width of [375, 1280]) {
+  test(`native clinical guides fit ${width}px in all three themes`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height: 812 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+    const process = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines' });
+    const article = page.locator('.clinical-guide');
+    for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      for (const [card, title, figureCount, source] of clinicalReferences) {
+        await process.getByRole('button', { name: card }).click();
+        const heading = article.getByRole('heading', { name: title });
+        await expect(heading).toBeFocused();
+        expect(await heading.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(30);
+        const figures = article.getByRole('img');
+        await expect(figures).toHaveCount(figureCount);
+        await expect(article).toHaveCSS('animation-name', 'none');
+        for (const figure of await figures.all()) {
+          await expect(figure).toHaveAttribute('stroke-width', '1.25');
+          const bounds = await figure.boundingBox();
+          expect(bounds.x).toBeGreaterThanOrEqual(0);
+          expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        await checkContrast(page, `${title} at ${width}px in ${theme}`);
+        if (figureCount === 2) {
+          await expect(article.getByRole('list', { name: 'Scope' }).getByRole('listitem')).toHaveCount(5);
+          await expect(article.getByText(/separate fixed-amount guidance for gabapentinoids/)).toBeVisible();
+        }
+        const official = article.getByRole('link', { name: 'Read official source ↗' });
+        await expect(official).toHaveAttribute('href', source);
+        await official.scrollIntoViewIfNeeded();
+        await expect(official).toBeInViewport();
+        const back = article.getByRole('button', { name: '← Back to Library' });
+        await expect(back).toBeInViewport();
+        expect((await back.boundingBox()).y).toBeGreaterThanOrEqual((await page.getByRole('banner').boundingBox()).height);
+        await back.click();
+        await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeFocused();
+      }
+      await preference(page, `Switch to ${next} mode`).click();
+    }
+  });
+}

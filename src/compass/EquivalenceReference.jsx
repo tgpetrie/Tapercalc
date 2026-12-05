@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ASAM_EQUIVALENTS, ASAM_EQUIVALENTS_URL, convertEquivalent, dailyTier } from './equivalents.js';
+import { SourceAttribution } from './ClinicalGuide.jsx';
 
 const format = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 5 });
 const range = (min, max) => min === max ? format.format(min) : `${format.format(min)}–${format.format(max)}`;
@@ -64,7 +65,6 @@ export default function EquivalenceReference({ onBack, onAdd, onOpenNotes }) {
     <button className="back-link" onClick={onBack}>← Back to Library</button>
     <h2>ASAM Dose-Equivalents Explorer</h2>
     <p><strong>A Map, Not a Calculator.</strong> Equivalent doses are approximate and vary by age, metabolism, and co-medications. When a crossover is appropriate, a prescriber may transition the dose over 1–2 weeks. Never switch on your own.</p>
-    <p><a href={ASAM_EQUIVALENTS_URL} target="_blank" rel="noreferrer">Official ASAM dose-equivalents table</a></p>
     {onAdd && <button className="door" onClick={onOpenNotes}>Clinic Review Notes</button>}
     <p role="status">{status}</p>
     <section className="reference-card">
@@ -100,5 +100,6 @@ export default function EquivalenceReference({ onBack, onAdd, onOpenNotes }) {
       </tr>)}</tbody>
     </table></div>
     <button className="door" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show five common medications' : 'Show all 12 medications'}</button>
+    <SourceAttribution links={[[ 'Official ASAM dose-equivalents table', ASAM_EQUIVALENTS_URL ]]} />
   </div>;
 }
