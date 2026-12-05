@@ -216,8 +216,13 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   // Percent steps never reach 0 mg alone. The calculator asks for a minimum measurable step before tracking.
   await marcus.tap(page.getByRole('button', { name: 'Review for tracking' }), 'Review for tracking (blocked: needs a minimum measurable step)');
   await expect(page.getByRole('alert')).toContainText('minimum measurable step');
-  marcus.note('Blocked once: "Enter a lower nonzero target or a pharmacist-verified minimum measurable step." The field sits inside Draft options, above the formulation he just set.');
-  await marcus.fill(page.getByRole('spinbutton', { name: 'Minimum measurable step' }), '0.01', 'Minimum measurable step');
+  const floor = page.getByRole('spinbutton', { name: 'Minimum measurable step' });
+  await expect(floor).toBeFocused();
+  await expect(floor).toBeInViewport();
+  await expect(floor).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Use 0.001 mg' })).toBeVisible();
+  marcus.note('Blocked once by design: the error focuses the blank minimum-measurable-step field beside "To 0 mg". His verified liquid offers "Use 0.001 mg" with a confirm-with-your-pharmacist note; he types his own value instead.');
+  await marcus.fill(floor, '0.01', 'Minimum measurable step');
   const syringe = page.locator('.syringe:visible').first();
   if (await syringe.isVisible().catch(() => false)) {
     expect(await syringe.locator('.syringe__major, .syringe__minor').count()).toBeGreaterThan(10);

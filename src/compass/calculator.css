@@ -296,6 +296,9 @@
 .draft-endpoint { margin: 16px 0 8px; }
 .draft-field-label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--ink); }
 .draft-endpoint__value { margin-top: 12px; }
+.calculator-floor { margin: 0 0 8px; max-width: 34rem; }
+.calculator-floor .calculator-field { width: min(100%, 18rem); }
+.calculator-floor input[aria-invalid="true"] { border-color: var(--accent-brass-ink, var(--color-hold)); }
 
 .calculator-advanced > summary {
   border: 1px solid var(--accent-brass-ink);

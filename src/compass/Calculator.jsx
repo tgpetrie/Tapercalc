@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { fmtDose, todayISO } from './model.js';
 import { FINAL_STEP_REVIEW, HORIZON_LABEL, MEASURABLE_FLOOR_REQUIRED, paceCaution, projectRoute, routeIssue, ROUTE_SHAPES,
   startingPercentToMg, strategyFromCalculator } from './route.js';
-import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
+import { formulationIssue, FORMULATION_REVIEW, incrementMg, measureDose, tidy } from './measurement.js';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
 import PlannerPreview, { DraftEndpoint, PaceSlider, SaveDraftButton } from './PlannerPreview.jsx';
 import ProjectionCalendar from './ProjectionCalendar.jsx';
@@ -48,7 +48,7 @@ function initialInputs(draft, record) {
 }
 
 function NumberField({ id, label, value, onChange, unit, min = DOSE_STEP, max, step = DOSE_STEP,
-  required = true, disabled = false, invalid = false, inputRef }) {
+  required = true, disabled = false, invalid = false, inputRef, hintId }) {
   return (
     <div className="calculator-field">
       <label htmlFor={id}>{label}</label>
@@ -67,7 +67,7 @@ function NumberField({ id, label, value, onChange, unit, min = DOSE_STEP, max, s
           inputMode={step === 1 ? 'numeric' : 'decimal'}
           placeholder="—"
           aria-invalid={invalid || undefined}
-          aria-describedby={unit ? `${id}-unit${invalid ? ' projection-error' : ''}` : undefined}
+          aria-describedby={[unit && `${id}-unit`, hintId, invalid && 'projection-error'].filter(Boolean).join(' ') || undefined}
         />
         {unit && <span id={`${id}-unit`}>{unit}</span>}
       </div>
@@ -187,6 +187,11 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
     : start > 0 ? strategy.amount * 100 / start : 0;
   const hasValidTarget = validDraftEndpoint(inputs.target);
   const targetRef = useRef(null);
+  const floorRef = useRef(null);
+  const needsFloor = inputs.shape === 'percent' && inputs.target === null;
+  // Only a pharmacist-verified formulation offers its own measuring increment, and only as a choice the person makes.
+  const rawIncrement = inputs.formulation?.verified ? incrementMg(inputs.formulation) : null;
+  const verifiedIncrement = rawIncrement ? tidy(rawIncrement) : null;
   const headingRef = useRef(null);
   const nextResultId = useRef(0);
   const update = (key, value) => {
@@ -225,6 +230,10 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
       ? formulationIssue(strategy, start) : routeProblem || formulationIssue(strategy, start);
     if (issue) {
       setError(issue);
+      if (issue === MEASURABLE_FLOOR_REQUIRED && floorRef.current) {
+        floorRef.current.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        floorRef.current.focus({ preventScroll: true });
+      }
       return;
     }
     if (review) {
@@ -325,6 +334,22 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
           </div>
           <DraftEndpoint value={inputs.target} onChange={value => update('target', value)} compact
             invalid={Boolean(error) && Number(inputs.target) >= start} inputRef={targetRef} errorId="projection-error" />
+          {needsFloor && <div className="calculator-floor">
+            <NumberField id="projection-measurement-floor" label="Minimum measurable step" unit="mg" inputRef={floorRef}
+              value={inputs.minStepFloor ?? ''} onChange={value => update('minStepFloor', value)} step="any" required={false}
+              invalid={error === MEASURABLE_FLOOR_REQUIRED} hintId="projection-measurement-floor-hint" />
+            <p className="calculator-hint" id="projection-measurement-floor-hint">
+              A percent draft that ends at 0 mg needs the smallest dose change you can measure accurately.
+              Compass leaves this blank. Enter the amount your pharmacist or prescriber confirms.
+            </p>
+            {verifiedIncrement && Number(inputs.minStepFloor) !== verifiedIncrement && <p className="calculator-hint">
+              Your verified formulation measures in steps of <span className="num">{fmtDose(verifiedIncrement)}</span>.{' '}
+              <button type="button" className="margin-link" onClick={() => update('minStepFloor', String(verifiedIncrement))}>
+                Use {fmtDose(verifiedIncrement)}
+              </button>{' '}
+              Confirm with your pharmacist or prescriber that this is the smallest step you should take.
+            </p>}
+          </div>}
           {error && <p className="calculator-error" id="projection-error" role="alert">{error}</p>}
 
           <details className="calculator-options calculator-advanced">
@@ -368,9 +393,6 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
                   </div>
               </details>
               {inputs.shape === 'percent' && <CompoundingExplanation />}
-              {inputs.shape === 'percent' && inputs.target === null &&
-                <NumberField id="projection-measurement-floor" label="Minimum measurable step" unit="mg"
-                  value={inputs.minStepFloor ?? ''} onChange={value => update('minStepFloor', value)} step="any" required={false} />}
               <details className="calculator-options">
                 <summary>What is a hyperbolic taper?</summary>
                 <p className="calculator-hint">
