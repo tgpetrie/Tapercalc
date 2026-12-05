@@ -20,7 +20,7 @@ test('verdict pills filter cards and the vaccine evidence drawer is keyboard acc
   await openMythBuster(page);
   const filters = page.getByRole('group', { name: 'Filter by verdict' });
   const cards = page.locator('.myth-card');
-  for (const [name, count] of [['All', 8], ['Myth', 6], ['Partly True', 1], ['Actually True', 1], ['All', 8]]) {
+  for (const [name, count] of [['All', 20], ['Myth', 13], ['Partly True', 5], ['Actually True', 2], ['All', 20]]) {
     const pill = filters.getByRole('button', { name, exact: true });
     await pill.click();
     await expect(pill).toHaveAttribute('aria-pressed', 'true');
@@ -38,6 +38,9 @@ test('verdict pills filter cards and the vaccine evidence drawer is keyboard acc
   await toggle.focus();
   await toggle.press('Enter');
   await expect(guidance).toBeVisible();
+  await expect(drawer.getByText(/alprazolam \(Xanax\).*gabapentinoids.*stimulants/)).toBeVisible();
+  await expect(drawer.getByText(/high fever.*CYP1A2/)).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'CDC RSV vaccine guidance for adults' })).toBeVisible();
   await expect(drawer.getByRole('heading', { name: 'Questions for your prescriber' })).toBeVisible();
   const source = drawer.getByRole('link', { name: 'CDC COVID-19 vaccine screening' });
   await expect(source).toHaveAttribute('href', /^https:\/\/www\.cdc\.gov\//);
@@ -50,8 +53,11 @@ test('verdict pills filter cards and the vaccine evidence drawer is keyboard acc
 test('all requested searches surface the native guide first and Back restores the results', async ({ page }) => {
   await openLibrary(page);
   const search = page.getByRole('searchbox', { name: 'Search the Library' });
-  for (const keyword of ['myth', 'urban legend', 'vaccine', 'covid', 'flu', 'diazepam', 'cipro',
-    'fluoroquinolone', 'every other day', 'addiction', 'clozapine']) {
+  for (const keyword of ['myth', 'urban legend', 'vaccine', 'covid', 'flu', 'rsv', 'diazepam', 'xanax',
+    'klonopin', 'ativan', 'ssri', 'snri', 'antidepressant', 'magnesium', 'vitamin d', 'b vitamin', 'dentist',
+    'epinephrine', 'novocaine', 'protracted', 'permanent', 'grapefruit', 'detox', 'alcohol', 'prednisone',
+    'steroid', 'decongestant', 'caffeine', 'cold turkey', 'cipro', 'fluoroquinolone', 'every other day',
+    'addiction', 'clozapine']) {
     await search.fill(keyword);
     await expect(page.getByRole('region', { name: 'Search results' }).getByRole('button').first()).toHaveText(/Myth Buster/);
   }
@@ -67,9 +73,31 @@ test('the vaccination, interaction, and psychedelics guides link back to Myth Bu
   for (const name of ['Vaccination While Taking Benzodiazepines', 'Other Medicines, Alcohol & Interactions', /^Psychedelics,/]) {
     await page.getByRole('button', { name, exact: true }).first().click();
     await expect(page.getByRole('heading', { name })).toBeVisible();
+    if (name === 'Vaccination While Taking Benzodiazepines') {
+      await expect(page.getByText(/alprazolam \(Xanax\).*gabapentinoids.*stimulants/)).toBeVisible();
+      await expect(page.getByRole('link', { name: 'CDC RSV vaccine guidance for adults' })).toBeVisible();
+    }
     await page.getByRole('button', { name: /^Myth Buster/ }).click();
     await expect(page.getByRole('heading', { name: title })).toBeFocused();
   }
+});
+
+test('new evidence drawers expose medication-specific details and related guides', async ({ page }) => {
+  await openLibrary(page);
+  await openMythBuster(page);
+  const filters = page.getByRole('group', { name: 'Filter by verdict' });
+  await filters.getByRole('button', { name: 'Partly True' }).click();
+  const dental = page.locator('.myth-card').filter({ has: page.getByRole('heading', { name: /Dental numbing/ }) });
+  await dental.locator('summary').click();
+  await expect(dental.getByText(/plain mepivacaine or plain prilocaine/)).toBeVisible();
+  await expect(dental.getByRole('link', { name: /dental drug interactions/ })).toBeVisible();
+
+  await filters.getByRole('button', { name: 'Myth', exact: true }).click();
+  const washout = page.locator('.myth-card').filter({ has: page.getByRole('heading', { name: /rush off antidepressants/ }) });
+  await washout.locator('summary').click();
+  await expect(washout.getByRole('link', { name: 'Esketamine prescribing information' })).toBeVisible();
+  await washout.getByRole('button', { name: /^Psychedelics,/ }).click();
+  await expect(page.getByRole('heading', { name: /^Psychedelics,/ })).toBeFocused();
 });
 
 test('verdict pills, badges, and expanded evidence meet contrast in all three themes', async ({ page }) => {

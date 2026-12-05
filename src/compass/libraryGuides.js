@@ -1,4 +1,5 @@
 import { CLINICAL_RESOURCES as sources } from '../data/resources.js';
+import { vaccinationGuidance } from './vaccinationGuidance.js';
 
 export const LIBRARY_GUIDES = [
   {
@@ -60,17 +61,12 @@ export const LIBRARY_GUIDES = [
     id: 'benzodiazepine-vaccination',
     title: 'Vaccination While Taking Benzodiazepines',
     hint: 'what CDC screening guidance says and what to tell your provider',
+    intro: vaccinationGuidance.bottomLine,
     topics: [
-      ['Is taking a benzodiazepine a reason to skip a vaccine?', 'CDC’s general and adult vaccine screening tables do not list benzodiazepine use as a universal contraindication. A vaccination provider checks the specific vaccine and your health history. Tell them your medication, whether you are tapering, any current illness, and any past severe vaccine reaction.', [
-        ['CDC adult vaccine contraindications and precautions', 'https://www.cdc.gov/vaccines/hcp/imz-schedules/adult-appendix.html'],
-      ]],
-      ['What might change the decision?', 'Depending on the vaccine, a severe allergic reaction to a previous dose or ingredient can rule out that product. A moderate or severe acute illness can lead to postponement. Certain live vaccines have additional restrictions in pregnancy or severe immune suppression.', [
-        ['CDC vaccine screening guidance', 'https://www.cdc.gov/vaccines/hcp/imz-best-practices/contraindications-precautions.html'],
-      ]],
-      ['What to expect and how to prepare', 'Ask for the information sheet for the specific vaccine, including expected side effects and when to seek care. Discuss any change to your benzodiazepine with the prescriber. Stopping suddenly after regular use can cause serious withdrawal.', [
-        ['CDC Vaccine Information Statements', 'https://www.cdc.gov/vaccines/hcp/current-vis/'], ['FDA benzodiazepine boxed warning', sources.fda],
-      ]],
+      ...vaccinationGuidance.topics.map(([title, paragraphs, links]) => [title, paragraphs.join(' '), links]),
+      ['What to expect and how to prepare', vaccinationGuidance.timing, vaccinationGuidance.timingSources],
     ],
+    links: [['CDC Vaccine Information Statements', 'https://www.cdc.gov/vaccines/hcp/current-vis/'], ['FDA benzodiazepine boxed warning', sources.fda]],
   },
   {
     id: 'psychedelics-and-tapering',

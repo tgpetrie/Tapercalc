@@ -48,9 +48,5 @@ export default function MythBuster({ onBack, onOpen }) {
     <div className="myth-buster__cards">
       {cards.map(card => <FactCheck key={card.id} card={card} onOpen={onOpen} />)}
     </div>
-    <section className="myth-buster__related" aria-label="Related guide on psychedelics">
-      <h3>Considering psychedelics during a taper?</h3>
-      <RelatedGuide id="psychedelics-and-tapering" onOpen={onOpen} />
-    </section>
   </article>;
 }
