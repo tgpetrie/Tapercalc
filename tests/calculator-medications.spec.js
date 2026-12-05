@@ -1,25 +1,45 @@
 import { expect, test } from '@playwright/test';
 import { addDays, freshState, todayISO } from '../src/compass/model.js';
 
-test('specific medication chips set a gentle starting example and show equivalence and half-life', async ({ page }) => {
+test('the medication picker follows the selected class and updates the pace and reference', async ({ page }) => {
   await page.goto('/#calculator');
-  const lorazepam = page.getByRole('button', { name: 'Lorazepam (Ativan)' });
-  await lorazepam.click();
-  await expect(lorazepam).toHaveAttribute('aria-pressed', 'true');
+  const picker = page.getByRole('combobox', { name: 'Medication', exact: true });
+  await expect(picker).toHaveValue('');
+  await picker.selectOption({ label: 'Lorazepam (Ativan)' });
+  await expect(picker).toHaveValue('lorazepam');
   await expect(page.getByRole('status').filter({ hasText: /5% of the current dose every 4 weeks for Lorazepam/ })).toBeVisible();
   await page.getByRole('spinbutton', { name: 'Starting daily dose' }).fill('2');
   const strip = page.getByRole('region', { name: 'Lorazepam reference' });
   await expect(strip).toContainText('≈ 10–20 mg');
   await expect(strip).toContainText('10–20 h');
 
-  await page.getByRole('button', { name: 'Diazepam (Valium)' }).click();
+  await picker.selectOption({ label: 'Diazepam (Valium)' });
   await expect(page.getByRole('status').filter({ hasText: /10% of the current dose every 4 weeks for Diazepam/ })).toBeVisible();
 
   await page.getByRole('combobox', { name: 'Medication class' }).selectOption('antidepressant');
-  await expect(page.getByRole('button', { name: 'Paroxetine (Paxil)' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lorazepam (Ativan)' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Paroxetine (Paxil)' }).click();
+  await expect(picker).toHaveValue('');
+  await expect(picker.locator('option', { hasText: 'Lorazepam (Ativan)' })).toHaveCount(0);
+  await picker.selectOption({ label: 'Paroxetine (Paxil)' });
   await expect(page.getByRole('region', { name: 'Paroxetine reference' })).not.toContainText('Diazepam equivalent');
+});
+
+test('medication fields and full-width pace sliders stack in order on narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/#calculator');
+  const fields = [
+    page.getByRole('combobox', { name: 'Medication class' }),
+    page.getByRole('combobox', { name: 'Medication', exact: true }),
+    page.getByRole('spinbutton', { name: 'Starting daily dose' }),
+    page.getByRole('slider', { name: 'Percent reduction' }),
+    page.getByRole('slider', { name: 'Step length' }),
+  ];
+  for (const field of fields) await expect(field).toBeVisible();
+  const bounds = await Promise.all(fields.map(field => field.boundingBox()));
+  for (let i = 1; i < bounds.length; i++) {
+    expect(bounds[i].y).toBeGreaterThanOrEqual(bounds[i - 1].y + bounds[i - 1].height);
+    expect(bounds[i].width).toBeCloseTo(bounds[0].width, 0);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('what-if pills explain exactly what changed', async ({ page }) => {

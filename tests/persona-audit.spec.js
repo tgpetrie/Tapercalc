@@ -158,10 +158,11 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   arthur.mark('guest');
   // Guest entry lands on record setup, which offers a way to try numbers first.
   await arthur.tap(page.getByRole('button', { name: 'Explore the calculator without a record →' }), 'Explore the calculator without a record');
-  await expect(page.getByRole('button', { name: 'Lorazepam (Ativan)' })).toBeVisible();
+  const medicationPicker = page.getByRole('combobox', { name: 'Medication', exact: true });
+  await expect(medicationPicker).toBeVisible();
   await noHorizontalScroll(page, 'Arthur Calculator');
   await checkContrast(page, 'Arthur Calculator in Light');
-  await arthur.tap(page.getByRole('button', { name: 'Lorazepam (Ativan)' }), 'Medication chip: Lorazepam (Ativan)');
+  await arthur.select(medicationPicker, 'lorazepam', 'Medication dropdown: Lorazepam (Ativan)');
   await arthur.fill(page.getByRole('spinbutton', { name: 'Starting daily dose' }), '2', 'Starting daily dose');
   await expect(page.getByRole('region', { name: 'Lorazepam reference' })).toContainText('≈ 10–20 mg');
   await arthur.tap(page.getByRole('button', { name: 'Steady' }), 'What-if: Steady');

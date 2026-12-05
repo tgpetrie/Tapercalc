@@ -2,7 +2,7 @@ import { devices, expect, test } from '@playwright/test';
 import { checkContrast } from './contrast-helper.js';
 import { openLibraryCard } from './library-helpers.js';
 
-const copyright = '© 2026 ★ Tomstech.net ★ Tom Petrie';
+const copyright = '© 2026 ★ TomsTech ★ Tom Petrie';
 const footer = page => page.locator('footer.compass-footer');
 const back = page => page.getByRole('button', { name: '← Back to Library' });
 const nav = (page, name) => page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name, exact: true });

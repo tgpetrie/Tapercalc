@@ -1,15 +1,8 @@
-.calculator-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.9rem 1.5rem;
-  flex-wrap: wrap;
-}
-
 .calculator-header p {
   color: var(--ink-soft);
   margin: 0.65rem 0 0;
 }
+.calculator-sample { margin-inline-start: 0.25rem; }
 .calculator .calculator-class { margin: 0; }
 
 .calculator-actions {
@@ -127,6 +120,8 @@
 }
 .calculator-start { align-items: end; }
 .calculator-start select { width: 100%; }
+.calculator-start > * { min-width: 0; }
+.calculator-start:has(.calculator-med-picker) > .calculator-field { grid-column: 1 / -1; }
 .calculator-medication {
   display: flex;
   align-items: center;
@@ -338,6 +333,14 @@
 .draft-slider > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
 .draft-slider .num { color: var(--ink-soft); font-weight: 500; }
 .compass .draft-slider input { width: 100%; min-height: 26px; margin: 0; accent-color: var(--accent-brass, var(--control-focus)); }
+
+@media (max-width: 639px) {
+  .calculator .calculator-start, .calculator .draft-sliders {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+  .calculator .draft-slider { margin: 0; }
+}
 .draft-preview { border-top: 1px solid var(--hairline); margin: 16px 0 24px; scroll-margin-top: 74px; }
 .compass .page .draft-preview h2 { margin: 16px 0 12px; }
 .draft-first-step { padding: 14px 16px; border-radius: var(--radius-surface, 4px); background: var(--paper-raised); }
@@ -381,10 +384,6 @@
 
 .calculator-pace-details .welcome__field { max-width: 18rem; }
 
-/* Specific medications: quick-tap chips under the class, then a one-line reference strip. */
-.calculator-med-picker { margin-block: 4px 12px; }
-.calculator-meds { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
-.calculator-meds__chip { min-height: 36px; padding: 6px 10px; border-radius: 3px; font-size: 0.875rem; }
 .calculator-med-picker__notice { margin-block-start: 8px; }
 .calculator-med-strip {
   display: grid; gap: 6px; margin-block: 4px 16px; padding: 10px 12px;
@@ -398,6 +397,6 @@
 .calculator-med-strip__source { color: var(--callout-text); }
 .calculator-med-strip .margin-link { margin-inline-start: 8px; }
 .formulation-presets { margin-block: 4px 8px; }
-.calculator-meds__chip[aria-pressed='true'], .formulation-presets .chip[aria-pressed='true'] {
+.formulation-presets .chip[aria-pressed='true'] {
   border-color: var(--accent-brass); color: var(--accent-brass-ink); background: var(--accent-brass-wash);
 }

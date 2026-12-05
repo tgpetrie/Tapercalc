@@ -138,13 +138,19 @@ function Projection({ result, stale, headingRef }) {
 const equivalenceNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const DIAZEPAM = ASAM_EQUIVALENTS.find(entry => entry.id === 'diazepam');
 
-function MedicationChips({ drugClass, selected, onSelect }) {
+function MedicationPicker({ drugClass, selected, onSelect }) {
   const options = medicationsForClass(drugClass);
   if (!options.length) return null;
-  return <div className="calculator-meds" role="group" aria-label="Specific medication">
-    {options.map(entry => <button type="button" key={entry.id} className="chip calculator-meds__chip"
-      aria-pressed={selected?.id === entry.id} onClick={() => onSelect(entry)}>{entry.label}</button>)}
-  </div>;
+  return <label className="welcome__field calculator-med-picker">
+    Medication
+    <select value={selected?.id ?? ''} onChange={event => {
+      const entry = options.find(option => option.id === event.target.value);
+      if (entry) onSelect(entry);
+    }}>
+      <option value="" disabled>Choose a medication</option>
+      {options.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+    </select>
+  </label>;
 }
 
 /** One line of pharmacology and, for benzodiazepines, a live diazepam-equivalent range. */
@@ -278,22 +284,15 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
           {Object.entries(CLASSES).map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
         </select>
       </label>;
-  const medicationPicker = !medication && selectedClass && <div className="calculator-field calculator-med-picker">
-    <span className="calculator-field__label">Medication (tap one)</span>
-    <MedicationChips drugClass={selectedClass} selected={knownMedication} onSelect={pickMedication} />
-    {paceNotice && <p className="calculator-hint calculator-med-picker__notice" role="status">{paceNotice}</p>}
-  </div>;
-
   return (
     <main className="page calculator">
       <header className="calculator-header">
-        <div>
-          <h1>Taper calculator</h1>
-          <p>{medication
+        <h1>Taper calculator</h1>
+        <p>{medication
             ? selectedClass ? <>Explore a hypothetical taper for <strong>{medication}</strong>.</> : <strong>{medication}</strong>
-            : 'Explore a hypothetical taper using your numbers.'}</p>
-        </div>
-        {selectedClass && <button className="door" type="button" onClick={useSample}>Use sample numbers</button>}
+            : 'Explore a hypothetical taper.'}
+          {selectedClass && <> <button className="margin-link calculator-sample" type="button" onClick={useSample}>Use sample numbers</button></>}
+        </p>
       </header>
       {!selectedClass && <div className="calculator-record-only">
         {!medication && classField}
@@ -316,10 +315,11 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
           )}
           <div className="calculator-field-grid calculator-start">
             {classField}
+            {!medication && <MedicationPicker drugClass={selectedClass} selected={knownMedication} onSelect={pickMedication} />}
             <NumberField id="projection-start-dose" label="Starting daily dose" value={inputs.start}
               onChange={value => update('start', value)} unit="mg" />
           </div>
-          {medicationPicker}
+          {paceNotice && <p className="calculator-hint calculator-med-picker__notice" role="status">{paceNotice}</p>}
           <MedicationStrip medication={knownMedication} dose={start}
             onOpenEquivalents={selectedClass === 'benzodiazepine' ? onOpenEquivalents : undefined} />
           <div className="draft-sliders">

@@ -45,7 +45,7 @@ const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Calculator'],
 
 function CopyrightNotice() {
   return <p className="copyright-notice">
-    © 2026 <span aria-hidden="true">★</span> Tomstech.net <span aria-hidden="true">★</span> Tom Petrie
+    © 2026 <span aria-hidden="true">★</span> TomsTech <span aria-hidden="true">★</span> Tom Petrie
   </p>;
 }
 
