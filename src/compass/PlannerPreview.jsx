@@ -113,11 +113,13 @@ export default function PlannerPreview({ start, startDate, strategy, enabled = t
         onClick={() => {
           const before = strategy.shape === 'percent'
             ? `${paceNumber.format(strategy.percent)}% every ${paceNumber.format(strategy.intervalDays / 7)} weeks` : 'your previous pace';
+          const alreadySelected = strategy.shape === 'percent' && strategy.percent === example.percent && strategy.intervalDays === example.days;
           const name = example.label.split(' (')[0];
           const nextFirst = start > 0 ? start * (1 - example.percent / 100) : null;
           onPace(example);
-          setExplanation(`${name}: ${example.percent}% of the current dose every ${example.days / 7} weeks, changed from ${before}.` +
-            (nextFirst != null ? ` The first step is now ${dose.format(start)} → ${dose.format(nextFirst)} mg.` : ''));
+          setExplanation(`${name}: ${example.percent}% of the current dose every ${example.days / 7} weeks` +
+            (alreadySelected ? ' is already selected.' : `, changed from ${before}.`) +
+            (nextFirst != null ? ` The first step is ${alreadySelected ? '' : 'now '}${dose.format(start)} → ${dose.format(nextFirst)} mg.` : ''));
         }}>{compact ? example.label.split(' (')[0] : example.label}</button>)}
       <button type="button" className="chip" aria-pressed={previewRest}
         title={compact ? 'Preview a two-week Rest Point' : undefined} onClick={() => {

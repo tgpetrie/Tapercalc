@@ -1,4 +1,4 @@
-import { writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { checkContrast as strictContrast } from './contrast-helper.js';
 import { addDays, commitStrategy, freshState, todayISO } from '../src/compass/model.js';
@@ -9,19 +9,19 @@ import { addDays, commitStrategy, freshState, todayISO } from '../src/compass/mo
  * every field typed, every tap that needed a scroll first, and every tap
  * target smaller than 44 x 44 px, then fails only on hard problems:
  * page-level horizontal scroll, WCAG AA contrast, or a missing outcome.
- * Soft friction is written to test-results/persona-audit.json for the
- * report rather than asserted away.
+ * Each persona saves its action log and screenshots as test artifacts.
  */
 
-const AUDIT = {};
+const audits = new WeakMap();
 
 function auditor(page, persona) {
-  const log = { persona, taps: 0, fields: 0, scrolledTaps: 0, smallTargets: [], steps: [], milestones: {} };
-  AUDIT[persona] = log;
+  const log = { persona, taps: 0, selections: 0, fields: 0, scrolledTaps: 0, scrolledFields: 0, smallTargets: [], steps: [], milestones: {} };
+  audits.set(page, log);
   async function measure(locator) {
     await locator.waitFor({ state: 'visible' });
     return locator.evaluate(element => {
-      const box = element.getBoundingClientRect();
+      const target = element.labels?.[0] || element.closest('button, summary, a') || element;
+      const box = target.getBoundingClientRect();
       return { top: box.top, bottom: box.bottom, width: box.width, height: box.height, viewport: innerHeight };
     });
   }
@@ -38,19 +38,22 @@ function auditor(page, persona) {
     },
     async fill(locator, value, why) {
       const box = await measure(locator);
-      if (box.top < 0 || box.bottom > box.viewport) log.scrolledTaps++;
+      if (box.top < 0 || box.bottom > box.viewport) log.scrolledFields++;
       await locator.fill(value);
       log.fields++;
       log.steps.push(`   typed "${value}" into ${why}`);
     },
     async select(locator, value, why) {
-      await measure(locator);
+      const box = await measure(locator);
       await locator.selectOption(value);
-      log.taps++;
-      log.steps.push(`${log.taps}. ${why} (select)`);
+      log.selections++;
+      log.steps.push(`   selected ${why}${box.top < 0 || box.bottom > box.viewport ? ' [scroll first]' : ''}`);
     },
-    mark(name) {
-      log.milestones[name] = log.taps;
+    async mark(name) {
+      const order = Object.keys(log.milestones).length + 1;
+      const file = `${order}-${name.replaceAll(' ', '-')}.png`;
+      await page.screenshot({ path: test.info().outputPath(file), animations: 'disabled' });
+      log.milestones[name] = { clicks: log.taps, screenshot: file };
     },
     note(text) {
       log.steps.push(`   note: ${text}`);
@@ -74,10 +77,12 @@ async function checkContrast(page, context) {
 const nav = (page, name) => page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name, exact: true });
 const header = (page, name) => page.getByRole('banner').getByRole('button', { name });
 
-test.afterAll(async () => {
-  await mkdir('test-results', { recursive: true });
-  const previous = await import('node:fs/promises').then(fs => fs.readFile('test-results/persona-audit.json', 'utf8')).catch(() => '{}');
-  await writeFile('test-results/persona-audit.json', JSON.stringify({ ...JSON.parse(previous), ...AUDIT }, null, 2));
+test.afterEach(async ({ page }, testInfo) => {
+  const log = audits.get(page);
+  if (!log) return;
+  const path = testInfo.outputPath('persona-audit.json');
+  await writeFile(path, JSON.stringify(log, null, 2));
+  await testInfo.attach('persona audit', { path, contentType: 'application/json' });
 });
 
 test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise', async ({ page }) => {
@@ -100,7 +105,7 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   await elena.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Dark → Nightstand)');
   await expect(root).toHaveAttribute('data-theme', 'nightstand');
   await expect(page.getByRole('group', { name: 'Visual variation' })).toHaveCount(0);
-  elena.mark('nightstand');
+  await elena.mark('nightstand');
   await noHorizontalScroll(page, 'Elena Today');
   await checkContrast(page, 'Elena Today in Nightstand');
 
@@ -112,7 +117,8 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   await elena.tap(checkIn.getByRole('group', { name: 'Context (optional)' }).getByRole('button', { name: 'Poor Sleep' }), 'Context: Poor Sleep');
   await expect(checkIn.getByRole('group', { name: 'Context (optional)' }).getByRole('button', { name: 'Poor Sleep' }))
     .toHaveAttribute('aria-pressed', 'true');
-  elena.mark('rough + poor sleep logged');
+  await checkContrast(page, 'Elena expanded daily check-in in Nightstand');
+  await elena.mark('rough and poor sleep logged');
 
   await elena.tap(page.getByRole('button', { name: 'Having a hard day?' }), 'Having a hard day?');
   await expect(page.getByRole('heading', { name: 'A hard day.' })).toBeVisible();
@@ -122,8 +128,8 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   const openForm = restSection.getByRole('button', { name: /Rest Point/i }).first();
   await elena.tap(openForm, 'Open the Rest Point form');
   await elena.tap(page.getByRole('button', { name: 'Log Rest Point' }), 'Log Rest Point (14-day default)');
-  await expect(page.getByText(/Rest Point/).first()).toBeVisible();
-  elena.mark('rest point logged');
+  await expect(restSection.getByRole('status')).toHaveText('Rest Point logged.');
+  await elena.mark('rest point logged');
 
   await elena.tap(nav(page, 'Library'), 'Library tab');
   await noHorizontalScroll(page, 'Elena Library');
@@ -140,7 +146,7 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(375);
   await checkContrast(page, 'Elena exercise dialog in Nightstand');
-  elena.mark('exercise open');
+  await elena.mark('exercise open');
 });
 
 test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber worksheet', async ({ page }) => {
@@ -155,7 +161,7 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   await checkContrast(page, 'Arthur Home in Light');
   await arthur.tap(header(page, 'Sign in'), 'Sign in');
   await arthur.tap(page.getByRole('dialog').getByRole('button', { name: 'Continue as guest' }), 'Continue as guest');
-  arthur.mark('guest');
+  await arthur.mark('guest');
   // Guest entry lands on record setup, which offers a way to try numbers first.
   await arthur.tap(page.getByRole('button', { name: 'Explore the calculator without a record →' }), 'Explore the calculator without a record');
   const medicationPicker = page.getByRole('combobox', { name: 'Medication', exact: true });
@@ -165,10 +171,9 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   await arthur.select(medicationPicker, 'lorazepam', 'Medication dropdown: Lorazepam (Ativan)');
   await arthur.fill(page.getByRole('spinbutton', { name: 'Starting daily dose' }), '2', 'Starting daily dose');
   await expect(page.getByRole('region', { name: 'Lorazepam reference' })).toContainText('≈ 10–20 mg');
-  await arthur.tap(page.getByRole('button', { name: 'Steady' }), 'What-if: Steady');
   await arthur.tap(page.getByRole('button', { name: 'Gentler' }), 'What-if: Gentler');
-  await expect(page.getByRole('status').filter({ hasText: /^Gentler: 5%/ })).toBeVisible();
-  arthur.mark('gentler explained');
+  await expect(page.getByRole('status').filter({ hasText: /^Gentler: 5%/ })).toContainText('is already selected.');
+  await arthur.mark('gentler explained');
 
   await arthur.tap(nav(page, 'Library'), 'Library tab');
   await checkContrast(page, 'Arthur Library in Light');
@@ -177,7 +182,7 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   await expect(page.getByRole('heading', { name: 'What NICE NG215 Actually Says About Safe Tapering' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Source & Attribution' })).toBeVisible();
   await checkContrast(page, 'Arthur NICE guide in Light');
-  arthur.mark('NICE NG215');
+  await arthur.mark('NICE NG215');
 
   await arthur.tap(page.getByRole('button', { name: 'Open Prescriber Worksheet' }), 'Open Prescriber Worksheet (from the NICE guide)');
   const preview = page.getByRole('button', { name: /Preview & Customize Prescriber Worksheet/ });
@@ -186,10 +191,13 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   const sheet = page.locator('.printable-tool');
   await expect(sheet).toContainText('Plan lines come from your calculator draft');
   await expect(sheet.getByText(/^Medication Lorazepam \(Ativan\)/)).toBeVisible();
+  await expect(sheet.getByRole('textbox', { name: 'Current daily dose' })).toHaveValue('2 mg');
+  await expect(sheet.getByRole('textbox', { name: 'Taper pace' })).toHaveValue('5% of the current dose every 4 weeks (calculator draft)');
   await expect(sheet.getByText(/^Current taper pace 5% of the current dose every 4 weeks \(calculator draft\)/)).toBeVisible();
+  await expect(sheet.locator('p').filter({ hasText: /^Logged doses, last 30 days/ })).toHaveText(/^Logged doses, last 30 days _+$/);
   await noHorizontalScroll(page, 'Arthur worksheet');
   await checkContrast(page, 'Arthur worksheet preview in Light');
-  arthur.mark('worksheet preview');
+  await arthur.mark('worksheet preview');
 });
 
 test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar, backup', async ({ page }) => {
@@ -224,44 +232,50 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await expect(page.getByRole('button', { name: 'Use 0.001 mg' })).toBeVisible();
   marcus.note('Blocked once by design: the error focuses the blank minimum-measurable-step field beside "To 0 mg". His verified liquid offers "Use 0.001 mg" with a confirm-with-your-pharmacist note; he types his own value instead.');
   await marcus.fill(floor, '0.01', 'Minimum measurable step');
-  const syringe = page.locator('.syringe:visible').first();
-  if (await syringe.isVisible().catch(() => false)) {
-    expect(await syringe.locator('.syringe__major, .syringe__minor').count()).toBeGreaterThan(10);
-    await expect(page.getByRole('img', { name: /plunger at [\d.]+ mL/ }).first()).toBeVisible();
-    marcus.note(`Calculator shows a syringe: ${await page.getByRole('img', { name: /plunger at/ }).first().getAttribute('aria-label')}`);
-  } else {
-    marcus.note('No syringe drawing in the Calculator draft; it only appears on Today after the route is tracked.');
-  }
-  marcus.mark('liquid set');
+  const syringe = page.getByRole('img', { name: 'Daily total plunger at 4.5 mL on a 5 mL oral syringe with 0.01 mL graduations' });
+  await expect(syringe).toBeVisible();
+  await expect(syringe.locator('.syringe__major, .syringe__minor')).toHaveCount(501);
+  await expect(syringe.locator('.syringe__label')).toHaveText('4.5 mL');
+  expect(await syringe.locator('.syringe__plunger').first().evaluate(element =>
+    parseFloat(element.style.getPropertyValue('--plunger-travel')))).toBeCloseTo(138.6);
+  await syringe.scrollIntoViewIfNeeded();
+  await marcus.mark('liquid set');
   await marcus.tap(page.getByRole('button', { name: 'Review for tracking' }), 'Review for tracking');
   await marcus.tap(page.getByRole('button', { name: 'track this route', exact: true }), 'track this route');
   await marcus.tap(nav(page, 'Today'), 'Today tab (to see the syringe)');
   const plunger = page.getByRole('img', { name: /plunger at [\d.]+ mL/ }).first();
-  await expect(plunger).toBeVisible();
-  expect(await page.locator('.syringe:visible').first().locator('.syringe__major, .syringe__minor').count()).toBeGreaterThan(10);
+  await expect(plunger).toHaveAttribute('aria-label', 'Daily total plunger at 5 mL on a 5 mL oral syringe with 0.01 mL graduations');
+  await expect(plunger.locator('.syringe__major, .syringe__minor')).toHaveCount(501);
   marcus.note(`Today readout: ${await plunger.getAttribute('aria-label')}`);
-  marcus.mark('syringe readout');
+  await marcus.mark('syringe readout');
 
   await marcus.tap(nav(page, 'Path'), 'Path tab');
   await checkContrast(page, 'Marcus Path in Dark');
   const steps = page.getByRole('region', { name: 'Upcoming steps' });
   await marcus.tap(steps.getByRole('button', { name: /^Edit step 3 / }), 'Edit step 3');
-  await marcus.fill(steps.getByRole('spinbutton', { name: 'Hold at this dose (days)' }), '28', 'Hold at this dose (days)');
+  const hold = steps.getByRole('spinbutton', { name: 'Hold at this dose (days)' });
+  await expect(hold).toHaveValue('28');
+  await marcus.fill(hold, '35', 'Hold at this dose (days)');
   await marcus.tap(steps.getByRole('button', { name: 'Save step' }), 'Save step');
   await expect(steps.getByRole('status')).toHaveText('Step 3 saved. The rest of the route kept its doses.');
-  marcus.mark('step 3 hold edited');
+  await expect(steps.locator('.upcoming-step').nth(2)).toContainText('holds 35 days');
+  await marcus.mark('step 3 hold edited');
 
   await marcus.tap(page.getByRole('button', { name: 'Calendar', exact: true }), 'Timeline | Calendar: Calendar');
   await expect(page.locator('.calendar-cell').first()).toBeVisible();
   await checkContrast(page, 'Marcus Calendar in Dark');
-  marcus.mark('calendar');
+  await noHorizontalScroll(page, 'Marcus Calendar');
+  await marcus.mark('calendar');
 
   await marcus.tap(page.getByRole('banner').getByRole('button', { name: /Settings/ }), 'Settings');
   const exporting = page.waitForEvent('download');
   await marcus.tap(page.getByRole('button', { name: 'Export Local Backup (.json)' }), 'Export Local Backup (.json)');
   const download = await exporting;
   expect(download.suggestedFilename()).toMatch(/\.json$/);
+  const backup = JSON.parse(await readFile(await download.path(), 'utf8'));
+  const record = backup.plans.find(plan => plan.drugName === 'Clonazepam');
+  expect(Object.values(record.snapshot.stepEdits)).toEqual([expect.objectContaining({ holdShift: 7 })]);
   await expect(page.getByText('Your logs stay on this device—export a backup anytime')).toBeVisible();
   await checkContrast(page, 'Marcus Settings in Dark');
-  marcus.mark('backup exported');
+  await marcus.mark('backup exported');
 });
