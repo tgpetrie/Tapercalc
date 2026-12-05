@@ -17,6 +17,33 @@ test('the public calculator links directly to both ASAM comparison models and th
   await expect(page.getByRole('link', { name: '9-8-8 Suicide Crisis Helpline' })).toBeVisible();
 });
 
+test('the prescriber worksheet includes dated primary-medication logs in the selected print range', async ({ page }) => {
+  const today = todayISO();
+  const previous = addDays(today, -40);
+  const record = freshState({ medication: 'Diazepam', dose: 2, startDate: addDays(today, -50) });
+  record.doseLog = [
+    { id: 'older', medication: 'Diazepam', date: previous, time: '08:00', actual: 2 },
+    { id: 'recent', medication: 'Diazepam', date: today, time: '08:00', actual: 1.5 },
+    { id: 'other', medication: 'Example medicine', date: today, time: '12:00', actual: 300 },
+  ];
+  await page.addInitScript(state => {
+    localStorage.setItem('compass.mode.v2', 'guest');
+    localStorage.setItem('compass.guest.v2', JSON.stringify(state));
+  }, record);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await openLibraryCard(page, /Print Studio/);
+  await page.getByRole('button', { name: 'Preview & Customize Prescriber Worksheet' }).click();
+  const table = page.getByRole('table', { name: 'Recorded daily doses' });
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+  await expect(table.getByText('1.5 mg', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Dated dose history on this sheet' }).selectOption('90');
+  await page.emulateMedia({ media: 'print' });
+  await expect(table.locator('tbody tr')).toHaveCount(2);
+  await expect(table.locator(`time[datetime="${previous}"]`)).toBeVisible();
+  await expect(table).not.toContainText('300 mg');
+});
+
 test('medicines and saved questions reach the clinician header and all three sheets print', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start a taper record' }).click();

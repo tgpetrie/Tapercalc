@@ -54,21 +54,22 @@ function ReportLine({ label, value, fallback = BLANK }) {
   return <p><strong>{label}</strong> {Array.isArray(value) ? value.join(' · ') : value || fallback}</p>;
 }
 
-function AppointmentSheet({ medicine, dose, pace, symptoms, report, fromCalculator }) {
+function AppointmentSheet({ medicine, dose, pace, symptoms, report, fromCalculator, historyDays }) {
+  const doseHistory = report?.doseHistory[historyDays];
   return <>
-    {report ? <p className="printable-tool__source">Filled in from the record on this device through {prettyDate(todayISO())}. Edit any line above before printing.</p>
+    {report ? <p className="printable-tool__source">Filled in from the record on this device through {prettyDate(todayISO())}. Use the fields above to customize the worksheet before printing.</p>
       : fromCalculator ? <p className="printable-tool__source">Plan lines come from your calculator draft. It is a draft to discuss, not a record of doses taken. The record lines stay blank to fill in by hand.</p>
       : <p className="printable-tool__source">No record on this device yet. Fill in the lines by hand, or start a record to fill them automatically.</p>}
     <h3>Medication &amp; plan</h3>
     <ReportLine label="Medication" value={medicine} fallback="____________________" />
-    <ReportLine label="Current daily dose" value={dose || report?.dose} fallback="____________" />
-    <ReportLine label="Current taper pace" value={pace || report?.pace} fallback="____________________" />
+    <ReportLine label="Current daily dose" value={dose} fallback="____________" />
+    <ReportLine label="Current taper pace" value={pace} fallback="____________________" />
     <ReportLine label="Last dose change" value={report?.lastChange} fallback="____________" />
     <h3>What the record shows</h3>
     <ReportLine label="Logged doses, last 30 days" value={report?.doses30} />
     <ReportLine label="Logged doses, last 90 days" value={report?.doses90} />
     <ReportLine label="Rest Points, last 90 days" value={report?.restPoints} />
-    <ReportLine label="Top symptoms, last 30 days" value={symptoms || report?.topSymptoms} />
+    <ReportLine label="Top symptoms, last 30 days" value={symptoms} />
     <ReportLine label="Sleep & context, last 30 days" value={report?.triggers} />
     {report?.sleepNotes && <ReportLine label="Poor-sleep notes" value={report.sleepNotes} />}
     <ReportLine label="Between-dose rises" value={report?.interdose} />
@@ -83,6 +84,16 @@ function AppointmentSheet({ medicine, dose, pace, symptoms, report, fromCalculat
     </ul>
     <p><strong>Decisions and next steps</strong> ___________________________________________________</p>
     <p>___________________________________________________________________________</p>
+    {doseHistory?.length > 0 && <>
+      <h3>Daily dose history · last {historyDays} days</h3>
+      <p>Recorded amounts for {report.medication}. Days without an amount are left out. A logged day may be incomplete.</p>
+      <table className="summary__table printable-dose-history" aria-label="Recorded daily doses">
+        <thead><tr><th scope="col">Date</th><th scope="col">Logged amount</th><th scope="col">Dose entries</th></tr></thead>
+        <tbody>{doseHistory.map(day => <tr key={day.date}>
+          <td><time dateTime={day.date}>{prettyDate(day.date)}</time></td><td>{fmtDose(day.total)}</td><td>{day.entries}</td>
+        </tr>)}</tbody>
+      </table>
+    </>}
   </>;
 }
 
@@ -93,8 +104,12 @@ export default function PrintableTools({ selected, state, calculatorDraft, onBac
   const draft = drafts[selected] || {};
   // With no record on this device, the public calculator's draft fills the plan lines.
   const fromCalculator = !state && calculatorDraft?.dose ? calculatorDraft : null;
+  const report = selected === 'print-appointment' ? visitReport(state, todayISO()) : null;
   const medicine = draft.medicine ?? state?.medication ?? fromCalculator?.medicine ?? '';
-  const dose = draft.dose ?? (state && state.baselineRecorded !== false && !state.doseSchedule.includes('as needed') ? fmtDose(currentDose(state)) : '');
+  const dose = draft.dose ?? report?.dose ?? fromCalculator?.dose ?? '';
+  const pace = draft.pace ?? report?.pace ?? fromCalculator?.pace ?? '';
+  const symptoms = draft.symptoms ?? report?.topSymptoms?.join(' · ') ?? '';
+  const [historyDays, setHistoryDays] = useState('30');
   useEffect(() => {
     if (!printNext || printNext !== selected) return;
     const frame = requestAnimationFrame(() => {
@@ -136,15 +151,20 @@ export default function PrintableTools({ selected, state, calculatorDraft, onBac
     <div className="printable-tool__controls print-customization">
       {field('medicine', 'Medication on this sheet', medicine)}
       {selected === 'print-appointment' && <>
-        {field('dose', 'Current daily dose', dose)}{field('pace', 'Taper pace')}{field('symptoms', 'Top symptoms')}
+        {field('dose', 'Current daily dose', dose)}{field('pace', 'Taper pace', pace)}{field('symptoms', 'Top symptoms', symptoms)}
+        {report?.doseHistory[90].length > 0 && <label className="welcome__field">Dated dose history on this sheet
+          <select value={historyDays} onChange={event => setHistoryDays(event.target.value)}>
+            <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+          </select>
+        </label>}
         <button type="button" className="door" onClick={onQuestions}>Questions to Ask Your Prescriber or Pharmacist</button>
       </>}
       {selected === 'print-micro' && field('concentration', 'Pharmacy-confirmed concentration (mg/mL)')}
     </div>
     {selected === 'print-pocket' ? <PocketCard state={state} heading={heading} medicine={medicine} />
       : <>{heading}{selected === 'print-appointment'
-        ? <AppointmentSheet medicine={medicine} dose={draft.dose || fromCalculator?.dose} pace={draft.pace || fromCalculator?.pace}
-            symptoms={draft.symptoms} report={visitReport(state, todayISO())} fromCalculator={Boolean(fromCalculator)} />
+        ? <AppointmentSheet medicine={medicine} dose={dose} pace={pace} symptoms={symptoms}
+            report={report} fromCalculator={Boolean(fromCalculator)} historyDays={historyDays} />
         : <DoseLogSheet micro={selected === 'print-micro'} medicine={medicine} value={draft.concentration} />}</>}
   </article>;
 }

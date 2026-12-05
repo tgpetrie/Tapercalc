@@ -4,18 +4,26 @@ import { formatClockTime } from './journalDisplay.js';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-function doseWindow(state, from, to) {
-  const taken = (state.doseLog || []).filter(entry => entry.actual != null && entry.date >= from && entry.date <= to);
-  if (!taken.length) return null;
-  const byDay = {};
-  for (const entry of taken) byDay[entry.date] = (byDay[entry.date] || 0) + entry.actual;
-  const totals = Object.values(byDay);
-  return { days: totals.length, low: Math.min(...totals), high: Math.max(...totals) };
+function doseHistory(state, from, to) {
+  const key = name => name?.trim().toLowerCase();
+  const byDay = new Map();
+  for (const entry of state.doseLog || []) {
+    if (entry.actual == null || entry.date < from || entry.date > to || key(entry.medication) !== key(state.medication)) continue;
+    const day = byDay.get(entry.date) ?? { date: entry.date, total: 0, entries: 0 };
+    day.total += entry.actual;
+    day.entries++;
+    byDay.set(entry.date, day);
+  }
+  return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-const describeDoses = window => !window ? null
-  : `${plural(window.days, 'day')} logged · daily total ${window.low === window.high
-    ? fmtDose(window.low) : `${fmtDose(window.low)}–${fmtDose(window.high)}`}`;
+function describeDoses(history) {
+  if (!history.length) return null;
+  const amounts = history.map(day => day.total);
+  const low = fmtDose(Math.min(...amounts));
+  const high = fmtDose(Math.max(...amounts));
+  return `${plural(history.length, 'day')} logged · recorded daily total ${low === high ? low : `${low}–${high}`}`;
+}
 
 /**
  * Everything the Prescriber Discussion Worksheet can fill in from this
@@ -26,7 +34,10 @@ export function visitReport(state, today) {
   if (!state) return null;
   const from30 = addDays(today, -29);
   const from90 = addDays(today, -89);
-  const logs = Object.values(state.dailyLogs || {}).filter(log => log.date >= from30 && log.date <= today);
+  const logs = Object.values(state.dailyLogs || {}).filter(log => log.date >= from30 && log.date <= today)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const doses90 = doseHistory(state, from90, today);
+  const doses30 = doses90.filter(day => day.date >= from30);
 
   const symptomCounts = new Map();
   const triggerCounts = new Map();
@@ -49,15 +60,17 @@ export function visitReport(state, today) {
   const windows = logs.filter(log => log.window === true).length;
   const sleepNotes = logs.filter(log => (log.triggerIds || []).includes('poor-sleep') && log.note).slice(-3)
     .map(log => `${prettyDate(log.date)}: ${log.note}`);
-  const lastSpike = logs.flatMap(log => (log.interdose || []).map(spike => ({ ...spike, date: log.date }))).at(-1);
+  const lastSpike = logs.flatMap(log => [...(log.interdose || [])].sort((a, b) => a.time.localeCompare(b.time))
+    .map(spike => ({ ...spike, date: log.date }))).at(-1);
 
   return {
     medication: state.medication,
     dose: state.baselineRecorded === false || state.doseSchedule?.includes('as needed') ? null : fmtDose(currentDose(state, today)),
     pace: state.routePlanned && !state.pausedSince ? paceSentence(state, state.strategy) : null,
     lastChange: lastCut ? prettyDate(lastCut) : null,
-    doses30: describeDoses(doseWindow(state, from30, today)),
-    doses90: describeDoses(doseWindow(state, from90, today)),
+    doses30: describeDoses(doses30),
+    doses90: describeDoses(doses90),
+    doseHistory: { 30: doses30, 90: doses90 },
     restPoints: restPoints.length ? restPoints : null,
     topSymptoms: topSymptoms.length ? topSymptoms : null,
     triggers: triggers.length ? triggers : null,

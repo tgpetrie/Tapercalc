@@ -1690,6 +1690,7 @@ fieldset.clinical-fields, .rest-point-form fieldset {
     font-size: 10pt;
   }
   .printable-tool__header, .pocket-card { break-inside: avoid; }
+  .printable-dose-history tr { break-inside: avoid; }
   .printable-tool--pocket .printable-tool__header h2 { font-size: 14pt; }
   .printable-tool .pocket-card, .printable-tool .pattern-sheet thead {
     background: var(--color-paper);

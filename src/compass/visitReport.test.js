@@ -35,3 +35,22 @@ test('the worksheet fills symptoms, context, Rest Points and between-dose rises 
   assert.match(report.restPoints[0], /7 days/);
   assert.match(report.days, /^2 check-ins/);
 });
+
+test('dated dose history includes only actual entries for the primary medication within each window', () => {
+  const state = freshState({ medication: 'Clonazepam', dose: 0.5, startDate: '2026-08-01' });
+  state.doseLog = [
+    { date: '2026-12-02', medication: 'Clonazepam', actual: 0.125 },
+    { date: '2026-12-02', medication: ' clonazepam ', actual: 0.25 },
+    { date: '2026-12-02', medication: 'Gabapentin', actual: 300 },
+    { date: '2026-12-01', medication: 'Clonazepam', actual: null, planned: 0.5 },
+    { date: '2026-10-01', medication: 'Clonazepam', actual: 0.5 },
+    { date: '2026-09-04', medication: 'Clonazepam', actual: 1 },
+    { date: '2026-12-04', medication: 'Clonazepam', actual: 1 },
+  ];
+  const report = visitReport(state, TODAY);
+  const recent = { date: '2026-12-02', total: 0.375, entries: 2 };
+  assert.deepEqual(report.doseHistory[30], [recent]);
+  assert.deepEqual(report.doseHistory[90], [{ date: '2026-10-01', total: 0.5, entries: 1 }, recent]);
+  assert.match(report.doses30, /^1 day logged .*0.375 mg/);
+  assert.match(report.doses90, /^2 days logged .*0\.375 mg–0\.5 mg$/);
+});
