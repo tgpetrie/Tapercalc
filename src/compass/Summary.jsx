@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { DISCUSSION_DRAFT, activeHold, addDays, dayNumber, daysBetween, fmtDose, currentDose, prettyDate,
   projectFuture, scheduleRows, exportSchedule, todayISO } from './model.js';
 import { FINAL_STEP_REVIEW, GENTLE_PACES, normalizeStrategy } from './route.js';
-import { FORMULATION_REVIEW, SLOTS, incrementMg, isLiquid, measureDose, tidy } from './measurement.js';
+import { FORMULATION_REVIEW, SLOTS, incrementMg, isHybrid, isLiquid, measureDose, tidy } from './measurement.js';
 import { symptomLabels } from './safetyData.js';
 import { ConcurrentMedicationList } from './ConcurrentMedications.jsx';
 import { RecentPatterns } from './PatternStats.jsx';
@@ -32,7 +32,8 @@ function dispenseEstimate(state, strategy, today, baseline) {
   if (!incrementMg(form) || state.baselineRecorded === false || state.doseSchedule.includes('as needed')) return 'Review with pharmacist';
   const future = projectFuture(state, today);
   let dose = future.plannedDose ?? currentDose(state, today);
-  let quantity = 0;
+  let tablets = 0;
+  let ml = 0;
   const steps = new Map(future.steps.map(step => [step.date, step]));
   for (let day = 0; day < 30; day++) {
     const step = steps.get(addDays(today, day));
@@ -40,9 +41,12 @@ function dispenseEstimate(state, strategy, today, baseline) {
     const measurement = measureDose(next, dose, strategy, baseline);
     if (measurement.review || step?.finalReview) return 'Review measurement flags with pharmacist';
     dose = next;
-    quantity += isLiquid(form) ? measurement.ml : measurement.rounded / form.strength;
+    ml += measurement.ml ?? 0;
+    if (isHybrid(form)) tablets += measurement.tabletMg / form.strength;
+    if (form.type === 'tablet') tablets += measurement.rounded / form.strength;
   }
-  return `${tidy(quantity)} ${isLiquid(form) ? 'mL' : 'tablets'}`;
+  if (isHybrid(form)) return `${tidy(tablets)} tablets + ${tidy(ml)} mL liquid`;
+  return isLiquid(form) ? `${tidy(ml)} mL` : `${tidy(tablets)} tablets`;
 }
 
 function formula(strategy) {
@@ -201,7 +205,8 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
                   <> · <time dateTime={row.time}>{formatClockTime(row.time, state.timeFormat)}</time></>}</td>
                 <td>{row.planned == null ? '—' : fmtDose(row.planned)}</td>
                 <td>{row.measurement?.rounded == null ? '—' : fmtDose(row.measurement.rounded)}
-                  {row.measurement?.ml != null && ` · ${row.measurement.ml} mL`}
+                  {row.measurement?.tabletMg != null && ` · ${row.measurement.tabletMg} mg from tablet`}
+                  {row.measurement?.ml != null && ` · ${row.measurement.ml} mL liquid`}
                   {row.measurement?.review && <div className="review-flag">{FORMULATION_REVIEW}</div>}
                   {row.finalReview && <div className="review-flag">{FINAL_STEP_REVIEW}</div>}
                 </td>

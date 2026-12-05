@@ -53,6 +53,24 @@ test('what-if pills explain exactly what changed', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: /every later step shifts two weeks/ })).toBeVisible();
 });
 
+test('the live hybrid draft draws the tablet portion and graduated liquid remainder', async ({ page }) => {
+  await page.goto('/#calculator');
+  await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('clonazepam');
+  await page.getByRole('spinbutton', { name: 'Starting daily dose' }).fill('0.5');
+  await page.locator('.calculator-advanced > summary').click();
+  await page.getByText('Formulation and dose slots', { exact: true }).click();
+  await page.getByRole('radio', { name: 'Tablet + oral liquid' }).check();
+  await page.getByRole('button', { name: '0.5 mg', exact: true }).click();
+  await page.getByRole('radio', { name: 'Scored halves (0.5)' }).check();
+  await page.getByRole('button', { name: '0.1 mg/mL', exact: true }).click();
+  const sandbox = page.getByRole('region', { name: 'Live sandbox' });
+  await expect(sandbox.getByText('0.25 mg from tablet · 2 mL liquid')).toBeVisible();
+  await expect(sandbox.locator('.tablet-portions__icons')).toBeVisible();
+  await expect(sandbox.getByRole('img', { name: /^Liquid portion plunger at 2 mL / })).toBeVisible();
+  await page.getByRole('button', { name: 'See projection' }).click();
+  await expect(page.getByRole('table', { name: 'Projected daily doses by date' }).getByText(/0.25 mg from tablet · 2 mL liquid/)).toBeVisible();
+});
+
 test('the minimum measurable step sits beside "To 0 mg", starts blank, and the review error focuses it', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript(record => {

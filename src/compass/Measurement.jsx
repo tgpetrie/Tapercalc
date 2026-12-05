@@ -1,7 +1,7 @@
 import React from 'react';
-import { FORMULATION_REVIEW, SLOTS, SYRINGE_GRADUATIONS, SYRINGE_SIZES, incrementMg, isLiquid, measureDose, tidy } from './measurement.js';
+import { FORMULATION_REVIEW, SLOTS, SYRINGE_GRADUATIONS, SYRINGE_SIZES, incrementMg, isHybrid, isLiquid, measureDose, tidy } from './measurement.js';
 
-const TYPES = [['', 'Unspecified'], ['tablet', 'Tablet'], ['liquid', 'Oral liquid'], ['compounded', 'Compounded oral liquid']];
+const TYPES = [['', 'Unspecified'], ['tablet', 'Tablet'], ['liquid', 'Oral liquid'], ['compounded', 'Compounded oral liquid'], ['hybrid', 'Tablet + oral liquid']];
 
 function MeasurementChoice({ cards, label, value, options, onChange, required }) {
   if (!cards) return <label className="welcome__field">{label}
@@ -45,7 +45,8 @@ export function FormulationFields({ value = {}, onChange, cards = false, strengt
   return <div className="clinical-fields">
     <MeasurementChoice cards={cards} label="Formulation" value={value.type || ''} options={TYPES}
       onChange={type => onChange({ type, syringeSize: 1, graduation: 0.01 })} />
-    {value.type === 'tablet' && <>
+    {isHybrid(value) && <p className="draft-preview__note">The draft uses permitted tablet portions first and measures the remainder as liquid. Confirm that your pharmacist or prescriber has approved using these two formulations together.</p>}
+    {(value.type === 'tablet' || isHybrid(value)) && <>
       {presets('strength', strengths.length ? strengths : DEFAULT_STRENGTHS, 'mg', 'Common tablet strengths')}
       {number('strength', 'Tablet strength (mg)')}
       <MeasurementChoice cards={cards} label="Scoring" required value={value.scoring || ''}
@@ -88,7 +89,7 @@ const BARREL_WIDTH = 154;
 function Syringe({ ml, size, graduation, label }) {
   const travel = BARREL_WIDTH * ml / size;
   const count = Math.round(size / graduation);
-  const major = count / 10;
+  const major = Math.max(1, Math.round(count / 10));
   const scaleX = index => BARREL_START + BARREL_WIDTH * index / count;
   return <svg className="syringe" viewBox="0 0 352 74" role="img"
     aria-label={`${label} plunger at ${ml} mL on a ${size} mL oral syringe with ${graduation} mL graduations`}>
@@ -169,6 +170,7 @@ export function DailyMeasurement({ strategy, baseline, dose, previousDose = dose
   if (result.rounded == null && !result.slots) return null;
   const form = strategy.formulation;
   const tablet = form?.type === 'tablet' && incrementMg(form) != null;
+  const hybrid = result.tabletMg != null;
   const cut = tidy(previousDose - dose);
   const amounts = result.slots ? Object.values(result.slots) : [dose];
   const offScore = tablet && amounts.some(amount =>
@@ -176,16 +178,22 @@ export function DailyMeasurement({ strategy, baseline, dose, previousDose = dose
   const syringe = (ml, label) => ml <= form.syringeSize
     ? <Syringe ml={ml} size={form.syringeSize} graduation={form.graduation} label={label} />
     : <p className="draft-preview__note">This volume exceeds the selected syringe size. Ask your pharmacist how to measure it.</p>;
+  const combination = (tabletMg, ml, label) => <>
+    <span>{tabletMg} mg from tablet · {ml} mL liquid</span>
+    {tabletMg > 0 && <TabletPortions amount={tabletMg} form={form} />}
+    {ml > 0 && syringe(ml, label)}
+  </>;
   return <div className="measurement num">
-    <div className="measurement__volume">{result.ml != null ? `${result.ml} mL` : `${dose} mg`}</div>
+    {!hybrid && <div className="measurement__volume">{result.ml != null ? `${result.ml} mL` : `${dose} mg`}</div>}
     {result.rounded != null && <div>{result.rounded} mg measurable · {dose} mg nominal</div>}
     {result.slots ? <dl className={result.slotsMl ? 'slot-grid slot-grid--liquid' : 'slot-grid'}>{SLOTS.map(slot =>
       <div key={slot}><dt>{slot}</dt><dd>{result.slots[slot]} mg nominal
-        {result.slotsMl && <><br />{result.slotsMl[slot]} mL {syringe(result.slotsMl[slot], slot)}</>}
+        {hybrid ? <><br />{combination(result.slotsTabletMg[slot], result.slotsMl[slot], slot)}</>
+          : result.slotsMl && <><br />{result.slotsMl[slot]} mL {syringe(result.slotsMl[slot], slot)}</>}
         {tablet && <TabletPortions amount={result.slots[slot]} form={form}
           cut={slot === strategy.targetSlot ? cut : 0} />}
-      </dd></div>)}</dl> : result.ml != null ? syringe(result.ml, 'Daily total')
-      : tablet && <TabletPortions amount={dose} form={form} cut={cut} />}
+      </dd></div>)}</dl> : hybrid ? combination(result.tabletMg, result.ml, 'Liquid portion')
+      : result.ml != null ? syringe(result.ml, 'Daily total') : tablet && <TabletPortions amount={dose} form={form} cut={cut} />}
     {(result.review || offScore) && <p className="caution">{FORMULATION_REVIEW}</p>}
   </div>;
 }

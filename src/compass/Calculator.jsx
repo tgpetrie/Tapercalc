@@ -114,7 +114,8 @@ function Projection({ result, stale, headingRef }) {
                 <td>{formatDose(step.dose)}</td>
                 {measurements && <td>
                   {step.measurement.rounded != null && formatDose(step.measurement.rounded)}
-                  {step.measurement.ml != null && ` · ${step.measurement.ml} mL`}
+                  {step.measurement.tabletMg != null && ` · ${step.measurement.tabletMg} mg from tablet`}
+                  {step.measurement.ml != null && ` · ${step.measurement.ml} mL liquid`}
                   {step.measurement.slots && <div>{Object.entries(step.measurement.slots).map(([name, dose]) => `${name} ${dose} mg`).join(' · ')}</div>}
                   {step.measurement.review && <div className="review-flag">{FORMULATION_REVIEW}</div>}
                   {step.finalReview && <div className="review-flag">{FINAL_STEP_REVIEW}</div>}

@@ -11,7 +11,7 @@
 import {
   projectRoute, normalizeStrategy, GENTLE_PACES, HORIZON_DAYS, routeIssue,
 } from './route.js';
-import { FORMULATION_REVIEW, isLiquid, measureDose, slotAmounts } from './measurement.js';
+import { FORMULATION_REVIEW, isHybrid, isLiquid, measureDose, slotAmounts } from './measurement.js';
 import { symptomLabels } from './safetyData.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { cleanDossier } from './dossier.js';
@@ -731,7 +731,7 @@ export function scheduleCsv(state) {
   const header = [DISCUSSION_DRAFT, 'plan_status', 'drug_name', 'formulation_unit', 'math_mode',
     'step_date_or_relative', 'nominal_mg', 'rounded_measurable_dose', 'syringe_ml', 'slot_breakdown',
     'is_open_ended_pause', 'symptom_trigger', 'patient_note', 'time', 'actual_mg', 'record_type', 'review_flag',
-    'logged_symptoms', 'prn_medications', 'daily_activities'];
+    'logged_symptoms', 'prn_medications', 'daily_activities', 'tablet_component_mg', 'hybrid_slot_breakdown'];
   const rests = state.events.filter(event => event.kind === 'hold').map(event => ({
     date: event.date, medication: state.medication, kind: 'Rest Point', planned: event.dose, event,
   }));
@@ -743,7 +743,9 @@ export function scheduleCsv(state) {
     const labels = row.log ? checkInLabels(state, row.log) : null;
     const form = strategy?.formulation;
     const mathMode = strategy?.distribution === 'micro' ? 'microtaper' : strategy?.shape === 'percent' ? 'proportional' : strategy?.shape || '';
-    return [DISCUSSION_DRAFT, 'UNREVIEWED_DRAFT', row.medication, isLiquid(form) ? 'mL' : 'mg', mathMode, row.date || row.relative,
+    const hybridSlots = measurement?.slotsTabletMg && Object.fromEntries(Object.entries(measurement.slotsTabletMg)
+      .map(([slot, tabletMg]) => [slot, { tabletMg, liquidMl: measurement.slotsMl[slot] }]));
+    return [DISCUSSION_DRAFT, 'UNREVIEWED_DRAFT', row.medication, isHybrid(form) ? 'mg + mL' : isLiquid(form) ? 'mL' : 'mg', mathMode, row.date || row.relative,
       row.planned, measurement?.rounded, measurement?.ml, measurement?.slots ? JSON.stringify(measurement.slots) : '',
       Boolean(row.relative || event?.isOpenEnded),
       [...symptomLabels(event?.symptomTags), ...(labels?.symptoms.filter(tag => tag.isUrgent).map(tag => tag.label) || [])].join(' · '),
@@ -752,7 +754,7 @@ export function scheduleCsv(state) {
       [measurement?.review && FORMULATION_REVIEW, row.finalReview && 'Final step to zero requires prescriber review.'].filter(Boolean).join(' · '),
       labels?.symptoms.map(tag => tag.label).join(' · '),
       labels?.medications.map(med => med.doseNote ? `${med.label} (${med.doseNote})` : med.label).join(' · '),
-      labels?.activities.map(tag => tag.label).join(' · ')];
+      labels?.activities.map(tag => tag.label).join(' · '), measurement?.tabletMg, hybridSlots ? JSON.stringify(hybridSlots) : ''];
   });
   if (!rows.length) rows.push([DISCUSSION_DRAFT, 'UNREVIEWED_DRAFT', state.medication, ...Array(header.length - 3).fill('')]);
   return [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');

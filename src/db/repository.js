@@ -62,7 +62,7 @@ function cleanBackup(backup) {
           (entry.recordedAt === undefined || typeof entry.recordedAt === 'string' && Number.isFinite(Date.parse(entry.recordedAt))))) &&
         (!snapshot.routeHistory || Array.isArray(snapshot.routeHistory) && snapshot.routeHistory.every(route =>
           object(route) && object(route.strategy) && (!route.anchor || date(route.anchor.date) && amount(route.anchor.dose)))) &&
-        [null, 'tablet', 'liquid', 'compounded'].includes(row.formulationType);
+        [null, 'tablet', 'liquid', 'compounded', 'hybrid'].includes(row.formulationType);
       if (valid) knownPlans.add(row.id);
       return valid;
     },

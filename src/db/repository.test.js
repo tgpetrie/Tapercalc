@@ -33,9 +33,10 @@ test('versioned backup round trip keeps plans, routes, rests, clinic notes and r
   t.after(async () => { await sourceDb.delete(); await targetDb.delete(); });
   const source = createRepository(sourceDb);
   const target = createRepository(targetDb);
+  const formulation = { type: 'hybrid', strength: 2, scoring: 0.5, concentration: 1, syringeSize: 3, graduation: 0.1, verified: true };
   const original = addRestPoint(freshState({ medication: 'Example', dose: 10, routePlanned: true,
     concurrentMedications: [{ name: ' Example medicine ', purposeOrNotes: ' Evening only ', isDependenceForming: true }],
-    strategy: { shape: 'linear', amount: 0.5, targetDose: 8, intervalDays: 14 } }),
+    strategy: { shape: 'linear', amount: 0.5, targetDose: 8, intervalDays: 14, formulation } }),
   { lengthDays: null, symptomTags: ['seizure'], note: 'Discuss at appointment' });
   original.clinicNotes = [{ id: 'note', source: 'manual', content: 'Can the pharmacy review the measurements?', createdAt: new Date().toISOString() }];
   await source.save('source', 'plan', original);
@@ -47,6 +48,7 @@ test('versioned backup round trip keeps plans, routes, rests, clinic notes and r
   const [planId] = await target.importBackup('target', backup);
   const restored = await target.load('target', planId);
   assert.equal(restored.medication, original.medication);
+  assert.deepEqual(restored.strategy.formulation, formulation);
   assert.deepEqual(restored.concurrentMedications, original.concurrentMedications);
   assert.equal(restored.events[1].endsOn, null);
   assert.equal(restored.events[1].note, original.events[1].note);

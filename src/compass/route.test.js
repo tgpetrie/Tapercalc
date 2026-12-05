@@ -137,6 +137,28 @@ test('targeting one dose slot leaves the others intact and checks its available 
   assert.deepEqual(measureDose(3, 4, strategy, 4).slots, { Morning: 1, Midday: 0, Evening: 0, Bedtime: 2 });
 });
 
+test('hybrid formulations round the liquid remainder, preserve tablet portions and check syringe capacity per slot', () => {
+  const formulation = { type: 'hybrid', strength: 0.5, scoring: 0.5, concentration: 0.1, syringeSize: 1, graduation: 0.05 };
+  const strategy = { formulation, targetDose: 0.25 };
+  assert.match(formulationIssue({ ...strategy, formulation: { ...formulation, scoring: null } }, 0.5), /Complete the formulation/);
+  const draft = measureDose(0.328, 0.5, strategy, 0.5);
+  assert.equal(draft.tabletMg, 0.25);
+  assert.equal(draft.ml, 0.8);
+  assert.equal(draft.rounded, 0.33);
+  assert.equal(draft.review, false);
+  const atTablet = measureDose(0.498, 0.6, strategy, 0.6);
+  assert.equal(atTablet.tabletMg, 0.5);
+  assert.equal(atTablet.ml, 0);
+  const split = measureDose(0.62, 0.85, {
+    ...strategy, slots: { Morning: 0.5, Bedtime: 0.35 }, targetSlot: 'Morning',
+  }, 0.85);
+  assert.equal(split.slotsTabletMg.Morning, 0.25);
+  assert.equal(split.slotsMl.Morning, 0.2);
+  assert.equal(split.slotsMl.Bedtime, 1);
+  assert.equal(split.overCapacity, false);
+  assert.equal(measureDose(0.42, 0.5, strategy, 0.5).overCapacity, true);
+});
+
 test('open-ended rest hides downstream calendars and exports symptom and relative step labels', () => {
   const record = freshState({ medication: 'Example', dose: 10, startDate: todayISO(), routePlanned: true,
     strategy: { ...linear, formulation: { type: 'tablet', strength: 2, scoring: 1 } } });
