@@ -46,7 +46,7 @@ const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Calculator'],
 
 function CopyrightNotice() {
   return <p className="copyright-notice">
-    © 2026 <span aria-hidden="true">★</span> TomsTech <span aria-hidden="true">★</span> Tom Petrie
+    <span aria-hidden="true">☆</span> © 2026 Tom's Tech <span aria-hidden="true">☆</span>
   </p>;
 }
 
@@ -369,6 +369,7 @@ function CompassGate({ theme, onTheme }) {
   const [calculatorDraft, setCalculatorDraft] = useState(null);
   const [notice, setNotice] = useState('');
   const [accountMode, setAccountMode] = useState(null);
+  const startingTaper = useRef(false);
   const [publicView, setPublicView] = useState(() => window.location.hash === '#calculator' ? 'calculator' : null);
 
   function openSavedRecord(owner, id, record) {
@@ -438,9 +439,12 @@ function CompassGate({ theme, onTheme }) {
       setProfiles(plans);
       if (record) onTheme(record.theme);
       openSavedRecord(user.userId, planId, record);
+      if (startingTaper.current) setPhase('setup');
+      startingTaper.current = false;
     } catch {
       if (!isCurrent()) return;
       setNotice('Compass could not open this browser’s storage. Check your site storage settings and reload.');
+      startingTaper.current = false;
       setState(null);
       setProfileId(null);
       setIdentity(user);
@@ -578,6 +582,7 @@ function CompassGate({ theme, onTheme }) {
 
   // Leaving for good (sign out, leave a sample): the route is let go of.
   const leaveToWelcome = () => {
+    startingTaper.current = false;
     setGuestMode(false);
     setState(null); setIdentity(null); setNotice('');
     setProfileId(null); setProfiles([]);
@@ -600,17 +605,32 @@ function CompassGate({ theme, onTheme }) {
   }
 
   function continueAsGuest() {
+    const start = startingTaper.current;
+    startingTaper.current = false;
     setAccountMode(null);
     // An open local record or its setup remains exactly where the guest left it.
-    if (identity?.kind === 'guest' && phase !== 'welcome') return;
+    if (identity?.kind === 'guest' && phase !== 'welcome') {
+      if (start) setPhase('setup');
+      return;
+    }
     closePublic();
     if (resumeKind === 'guest') setPhase('app');
     else enterGuest();
   }
 
+  function startTaper() {
+    if (accountOwner) {
+      setPhase('setup');
+      return;
+    }
+    startingTaper.current = true;
+    setAccountMode('start');
+  }
+
   const openSignIn = identity?.kind === 'user' ? undefined : () => setAccountMode('signin');
   const accountDialog = accountMode && <SignInDialog key={accountMode} initialMode={accountMode}
-    onClose={() => setAccountMode(null)} onGuest={continueAsGuest} footer={<CopyrightNotice />} />;
+    onClose={() => { startingTaper.current = false; setAccountMode(null); }}
+    onGuest={continueAsGuest} footer={<CopyrightNotice />} />;
   const publicHeader = <ShellHeader theme={theme} onTheme={onTheme} onHome={goHome} onSignIn={openSignIn} />;
 
   async function switchProfile(id) {
@@ -672,11 +692,10 @@ function CompassGate({ theme, onTheme }) {
           resume={resumeKind}
           onResume={() => setPhase('app')}
           notice={notice}
-          onCalculator={() => setPublicView('calculator')}
+          onStart={startTaper}
           onExplore={setPublicView}
           onSignOut={accountOwner ? exitAccount : undefined}
           onCreateAccount={cloudAvailable && identity?.kind !== 'user' ? () => setAccountMode('signup') : undefined}
-          onGuest={() => accountOwner ? setPhase('setup') : resumeKind === 'guest' ? setPhase('app') : enterGuest()}
           onSample={accountOwner ? undefined : () => {
             setGuestMode(false);
             setIdentity({ kind: 'sample' });
@@ -724,7 +743,7 @@ function CompassGate({ theme, onTheme }) {
       cloudError={cloudError}
       onRetrySync={syncNow}
       onSwitchProfile={switchProfile}
-      onNewProfile={() => setPhase('setup')}
+      onNewProfile={startTaper}
       onAccount={identity.kind === 'sample' ? leaveToWelcome : cloudAvailable ? openSignIn : undefined}
       onHome={goHome}
       onSignIn={identity.kind === 'sample' ? leaveToWelcome : openSignIn}

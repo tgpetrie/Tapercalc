@@ -64,7 +64,7 @@ export default function Setup({ onDone, identity, onExploreCalculator, backupToo
       </div>}
       <header className="welcome__intro">
         <p className="editorial-kicker">Record setup</p>
-        <h1 className="welcome__title editorial-display">Where are you setting out from?</h1>
+        <h1 className="welcome__title editorial-display">Set up your taper</h1>
         <p className="welcome__lede">
           Start with the medication you take now. You can change these details later.
         </p>

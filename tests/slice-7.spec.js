@@ -55,7 +55,8 @@ test('the prescriber worksheet includes dated primary-medication logs in the sel
 
 test('medicines and saved questions reach the clinician header and all three sheets print', async ({ page }, testInfo) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start a taper record' }).click();
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Start a taper' }).getByRole('button', { name: 'Continue as guest' }).click();
   await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton', { name: 'Total daily dose, in mg' }).fill('10');
   await page.getByRole('button', { name: 'Add concurrent medication' }).click();

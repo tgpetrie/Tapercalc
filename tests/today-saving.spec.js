@@ -6,7 +6,8 @@ test.use({ timezoneId: 'America/Los_Angeles' });
 async function startToday(page) {
   await page.clock.setFixedTime(new Date('2026-12-04T22:35:00.000Z'));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start a taper record' }).click();
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Start a taper' }).getByRole('button', { name: 'Continue as guest' }).click();
   await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton', { name: 'Total daily dose, in mg' }).fill('4');
   await page.getByRole('button', { name: 'Continue to my record' }).click();

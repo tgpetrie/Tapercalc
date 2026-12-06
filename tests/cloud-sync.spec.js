@@ -38,7 +38,44 @@ test('a guest-only build offers local records without sending any Supabase reque
   await expect(page.getByLabel('Current profile').locator('option')).toHaveCount(2);
   await page.reload();
   await expect(settings(page)).toBeVisible();
+  await settings(page).click();
+  await page.getByRole('button', { name: 'Add profile' }).click();
+  const entry = page.getByRole('dialog', { name: 'Start a taper' });
+  await expect(entry.getByRole('button', { name: 'Create account' })).toHaveCount(0);
+  await entry.getByRole('button', { name: 'Continue as guest' }).click();
+  await expect(page.getByRole('heading', { name: 'Set up your taper' })).toBeVisible();
+  await page.getByRole('button', { name: 'Return to current profile' }).click();
+  await expect(settings(page)).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+test('the start choice promotes accounts and opens setup after signing in with an existing taper', async ({ page }) => {
+  test.skip(!process.env.COMPASS_TEST_CLOUD, 'Requires a cloud-configured test build');
+  await page.route(/\/auth\/v1\/token\?grant_type=password/, route => route.fulfill({
+    json: { access_token: 'test-session', refresh_token: 'test-refresh', expires_in: 3600, user },
+  }));
+  await page.route(/\/rest\/v1\/compass_profiles(?:\?|$)/, route => route.fulfill({
+    json: [{ profile_id: 'eaac7461-37ef-45c5-aec9-1aca2beb411f', revision: '89c99f77-01d0-46a6-8510-f79849e74b1a',
+      state: freshState({ medication: 'Diazepam', dose: 4 }) }],
+  }));
+  await page.goto('/');
+  await page.getByRole('main').getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('dialog', { name: 'Create your account' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  const choice = page.getByRole('dialog', { name: 'Start a taper' });
+  await expect(choice.getByRole('button', { name: 'Create account' })).toHaveClass(/door--primary/);
+  await expect(choice.getByRole('button', { name: 'Continue as guest' })).toBeVisible();
+  await choice.getByRole('button', { name: 'Create account' }).click();
+  const signup = page.getByRole('dialog', { name: 'Create your account' });
+  await signup.getByRole('button', { name: 'Already have an account? Sign in' }).click();
+  const signin = page.getByRole('dialog', { name: 'Welcome back' });
+  await signin.getByLabel('Email').fill(user.email);
+  await signin.getByLabel('Password', { exact: true }).fill('fixture-password');
+  await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Set up your taper' })).toBeVisible();
+  await page.getByRole('button', { name: 'Return to current profile' }).click();
+  await expect(settings(page)).toBeVisible();
 });
 
 test('account profiles hydrate on another browser and offline edits survive reload and retry', async ({ page, browser }) => {
@@ -102,9 +139,9 @@ test('account profiles hydrate on another browser and offline edits survive relo
   await page.getByRole('button', { name: 'Sync now' }).click();
   await expect.poll(() => remote.get(profile).state.profileLabel).toBe('Offline rename');
   await page.getByRole('button', { name: 'sign out', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Start a taper record' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start a taper' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Start a taper record' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start a taper' })).toBeVisible();
   expect(logoutCalls).toBe(1);
 
   const other = await browser.newPage();

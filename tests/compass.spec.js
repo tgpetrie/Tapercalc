@@ -3,7 +3,8 @@ import { openLibraryCard } from './library-helpers.js';
 
 async function newGuest(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start a taper record' }).click();
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Start a taper' }).getByRole('button', { name: 'Continue as guest' }).click();
   await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton').first().fill('10');
   await page.getByRole('button', { name: 'Continue to my record' }).click();

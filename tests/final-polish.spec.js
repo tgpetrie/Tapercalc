@@ -6,11 +6,12 @@ import { freshState } from '../src/compass/model.js';
 test('the mobile landing prioritizes local entry and the Library offers direct access to the curated videos', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Start a taper record' })).toHaveClass(/door--primary/);
-  await expect(page.getByText(/stored privately on this device/)).toBeVisible();
-  await page.getByRole('button', { name: 'Open taper calculator' }).click();
-  await page.getByRole('button', { name: 'Taper support' }).click();
-  await page.getByRole('button', { name: '← Back to Library' }).click();
+  await expect(page.getByRole('button', { name: 'Start a taper' })).toHaveClass(/door--primary/);
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  const entry = page.getByRole('dialog', { name: 'Start a taper' });
+  await expect(entry.getByText(/Guest records stay in this browser/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
 
   for (const title of ['Tapering Foundations & Clinical Guidelines', 'Body, Symptoms & Nervous System',
     'Support, Therapies & Prescriber Tools', 'Curated Video Library']) {
@@ -129,7 +130,7 @@ test('public Home rotates Library picks and keeps Print Studio in the Library', 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.clock.setFixedTime(new Date('2026-12-06T18:00:00Z'));
   await page.goto('/');
-  const explore = page.getByRole('region', { name: 'Explore Resources to Help Along the Way' });
+  const explore = page.getByRole('region', { name: 'Resources for your taper' });
   const rail = explore.locator('.editorial-rail');
   await expect(rail.getByRole('button')).toHaveCount(8);
   await expect(explore.getByRole('button', { name: /printables|print studio/i })).toHaveCount(0);

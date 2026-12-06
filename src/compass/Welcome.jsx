@@ -79,7 +79,7 @@ function CompassDial() {
   </div>;
 }
 
-export default function Welcome({ resume, onResume, onGuest, onSample, onCalculator, onExplore, onCreateAccount, onSignOut, notice }) {
+export default function Welcome({ resume, onResume, onStart, onSample, onExplore, onCreateAccount, onSignOut, notice }) {
   const [reading] = useState(() => {
     const date = new Date();
     const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
@@ -91,39 +91,31 @@ export default function Welcome({ resume, onResume, onGuest, onSample, onCalcula
       <section className="landing__hero">
         <div className="landing__hero-copy">
           <div className="welcome__intro">
-            <p className="editorial-kicker">Taper record &amp; calculator</p>
-            <h1 className="welcome__title editorial-display">A quiet place to keep a taper.</h1>
+            <h1 className="welcome__title editorial-display">Plan and track your taper.</h1>
             <p className="welcome__lede">
-              Mark each day, watch the path take shape, and redraw the road ahead whenever you
-              need to. The past always stays as written.
+              Draft a taper to discuss with your prescriber, then log the doses you take and how you feel.
             </p>
           </div>
           <div className="welcome__actions">
-            <button className="door door--primary" type="button" onClick={resume ? onResume : onGuest}>
-              {resume ? 'Continue your route' : 'Start a taper record'}
+            <button className="door door--primary" type="button" onClick={resume ? onResume : onStart}>
+              {resume ? 'Continue your taper' : 'Start a taper'}
             </button>
-            <button className="door" type="button" onClick={onCalculator}>Open taper calculator</button>
+            {onCreateAccount && <button className="door" type="button" onClick={onCreateAccount}>Create account</button>}
           </div>
-          <p className="welcome__fine--plain">{onSignOut
-            ? 'Your account profiles are saved on this device and synced to Supabase.'
-            : 'Your guest workspace is stored privately on this device. Use a Compass backup to move it between devices.'}</p>
         </div>
         <CompassDial />
       </section>
 
       <section aria-labelledby="explore-home">
-        <h2 id="explore-home" className="section-heading">Explore Resources to Help Along the Way</h2>
+        <div className="landing__resources-heading">
+          <h2 id="explore-home" className="section-heading">Resources for your taper</h2>
+          <button className="door" type="button" onClick={() => onExplore('library')}>Browse Field Guide &amp; Library</button>
+        </div>
         <DoorGrid items={reading} onOpen={onExplore} label="resources" wrap />
-        <button className="margin-link" type="button" onClick={() => onExplore('library')}>Browse Field Guide &amp; Library</button>
       </section>
 
-      <div className="landing__account">
-        {onSignOut && <button className="margin-link" type="button" onClick={onSignOut}>Sign out</button>}
-        {onCreateAccount && <div className="welcome__account-links">
-          <button className="margin-link" type="button" onClick={onCreateAccount}>Create an account</button>
-        </div>}
-        {notice && <p className="welcome__error" role="alert">{notice}</p>}
-      </div>
+      {onSignOut && <button className="margin-link" type="button" onClick={onSignOut}>Sign out</button>}
+      {notice && <p className="welcome__error" role="alert">{notice}</p>}
 
       <footer className="welcome__fine">
         <p>
@@ -157,7 +149,7 @@ export function SignInDialog({ initialMode = 'signin', onClose, onGuest, footer 
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="sign-in-dialog__panel">
-      <button className="sign-in-dialog__close chip" type="button" aria-label="Close sign-in" onClick={onClose}>×</button>
+      <button className="sign-in-dialog__close chip" type="button" aria-label={initialMode === 'start' ? 'Close taper setup options' : 'Close sign-in'} onClick={onClose}>×</button>
       <AccountForm initialMode={initialMode} titleId={title} onGuest={onGuest} />
       <footer>{footer}</footer>
     </div>
@@ -205,6 +197,20 @@ export function AccountForm({ initialMode, titleId, onGuest, onPasswordSaved }) 
   const showEmail = mode !== 'reset';
   const showPassword = mode !== 'forgot';
   const Title = titleId ? 'h2' : 'h1';
+
+  if (mode === 'start') return <div className="taper-entry">
+    <Title className="welcome__title" id={titleId}>Start a taper</Title>
+    <p>{cloudAvailable
+      ? 'Create an account to sync your taper and check-ins across devices. Guest records stay in this browser.'
+      : 'Guest records stay in this browser. You can export a backup from Settings.'}</p>
+    <div className="taper-entry__actions">
+      {cloudAvailable && <>
+        <button className="door door--primary" type="button" onClick={() => go('signup')}>Create account</button>
+        <button className="door" type="button" onClick={() => go('signin')}>Sign in</button>
+      </>}
+      <button className={cloudAvailable ? 'margin-link' : 'door door--primary'} type="button" onClick={onGuest}>Continue as guest</button>
+    </div>
+  </div>;
 
   if (!cloudAvailable) return <>
     <Title className="welcome__title" id={titleId}>{c.title}</Title>

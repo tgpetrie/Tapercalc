@@ -184,6 +184,10 @@
 .sign-in-dialog__panel .welcome__links { gap: 0; }
 .sign-in-dialog__close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; }
 .sign-in-dialog__guest { width: 100%; justify-content: center; text-align: center; }
+.taper-entry { display: grid; gap: 0.8rem; }
+.taper-entry p { margin: 0; max-width: 39ch; color: var(--ink-soft); }
+.taper-entry__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
+.taper-entry__actions .margin-link { min-height: 44px; }
 .theme-choices { display: flex; flex-wrap: wrap; gap: 6px; }
 .theme-choices .chip { display: inline-flex; gap: 6px; align-items: center; }
 .theme-choices .chip[aria-pressed='true'] {

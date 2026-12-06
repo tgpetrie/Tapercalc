@@ -61,7 +61,8 @@ test('the calculator starts at zero and updates the dose, syringe, and curve whi
 
 test('setup drafts start at zero and can be sealed without tracking a what-if Rest Point', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start a taper record' }).click();
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Start a taper' }).getByRole('button', { name: 'Continue as guest' }).click();
   await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton').first().fill('4');
   await page.getByRole('radio', { name: /Build my own draft/ }).check();

@@ -4,7 +4,8 @@ import { freshState } from '../src/compass/model.js';
 
 test('setup offers four taper classes and blocks excluded medications entered by hand', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start a taper record' }).click();
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Start a taper' }).getByRole('button', { name: 'Continue as guest' }).click();
   const picker = page.getByRole('combobox', { name: 'Medication', exact: true });
   await expect(picker).toBeVisible();
   expect(await picker.locator('optgroup').evaluateAll(groups => groups.map(group => group.label)))

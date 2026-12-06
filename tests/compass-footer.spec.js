@@ -2,7 +2,7 @@ import { devices, expect, test } from '@playwright/test';
 import { checkContrast } from './contrast-helper.js';
 import { openLibraryCard } from './library-helpers.js';
 
-const copyright = '© 2026 ★ TomsTech ★ Tom Petrie';
+const copyright = "☆ © 2026 Tom's Tech ☆";
 const footer = page => page.locator('footer.compass-footer');
 const back = page => page.getByRole('button', { name: '← Back to Library' });
 const nav = (page, name) => page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name, exact: true });
@@ -11,7 +11,11 @@ async function checkFooter(page, container = footer(page)) {
   const notice = container.locator('.copyright-notice');
   await expect(notice).toBeVisible();
   await expect(notice).toHaveText(copyright);
-  await expect(notice.locator('span[aria-hidden="true"]')).toHaveText(['★', '★']);
+  const stars = notice.locator('span[aria-hidden="true"]');
+  await expect(stars).toHaveText(['☆', '☆']);
+  const distinct = await stars.first().evaluate(star =>
+    matchMedia('print').matches || getComputedStyle(star).color !== getComputedStyle(star.parentElement).color);
+  expect(distinct).toBe(true);
   const viewport = await page.evaluate(() => document.documentElement.clientWidth);
   expect(viewport).toBe(page.viewportSize().width);
   const { x, width } = await notice.boundingBox();
@@ -29,7 +33,7 @@ for (const [theme, width] of [['dark', 393], ['nightstand', 320], ['light', 320]
     test('copyright fits the main public views and meets theme contrast', async ({ page }) => {
       await page.addInitScript(value => localStorage.setItem('compass.theme.v1', value), theme);
       await page.goto('/');
-      await expect(page.getByRole('heading', { name: 'A quiet place to keep a taper.' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Plan and track your taper.' })).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await checkFooter(page);
       await page.getByRole('button', { name: /Field Guide & Library/ }).click();
@@ -44,15 +48,14 @@ for (const [theme, width] of [['dark', 393], ['nightstand', 320], ['light', 320]
       await expect(page.getByRole('heading', { name: /^Psychedelics,/ })).toBeVisible();
       await checkFooter(page);
 
-      await page.getByRole('button', { name: 'Compass home' }).click();
-      await page.getByRole('button', { name: 'Open taper calculator' }).click();
+      await nav(page, 'Calculator').click();
       await expect(page.getByRole('heading', { name: 'Taper calculator' })).toBeVisible();
       await checkFooter(page);
       await nav(page, 'Sign in').click();
       const signIn = page.getByRole('dialog', { name: 'Welcome back' });
       await checkFooter(page, signIn.locator('footer'));
       await signIn.getByRole('button', { name: 'Continue as guest' }).click();
-      await expect(page.getByRole('heading', { name: 'Where are you setting out from?' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Set up your taper' })).toBeVisible();
       await checkFooter(page);
     });
   });

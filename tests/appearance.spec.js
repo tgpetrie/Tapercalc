@@ -16,7 +16,7 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   const root = page.locator('html');
   const variants = page.getByRole('group', { name: 'Visual variation' });
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  const homeRail = page.getByRole('region', { name: 'Explore Resources to Help Along the Way' }).locator('.editorial-rail');
+  const homeRail = page.getByRole('region', { name: 'Resources for your taper' }).locator('.editorial-rail');
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 });
     await expect(homeRail).toBeVisible();
@@ -34,7 +34,8 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   await page.reload();
   await expect(variants.getByRole('button', { name: 'B: Swiss Monograph' })).toHaveAttribute('aria-pressed', 'true');
   await expect(root).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'Open taper calculator' }).click();
+  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await nav(page, 'Calculator').click();
   await preference(page, 'Switch to dark mode').click();
   await preference(page, 'Switch to nightstand mode').click();
   await expect(root).toHaveAttribute('data-theme', 'nightstand');
@@ -109,7 +110,7 @@ test('archival Light ink, focus and control boundaries contrast across all three
       expect(Math.min(labels, muted, brass)).toBeGreaterThanOrEqual(4.5);
       expect(Math.min(border, focus)).toBeGreaterThanOrEqual(3);
     }
-    const primary = page.getByRole('button', { name: 'Start a taper record' });
+    const primary = page.getByRole('button', { name: 'Start a taper' });
     await expect(primary).toHaveCSS('background-color', 'rgb(20, 33, 43)');
     await expect(primary).toHaveCSS('color', 'rgb(245, 242, 235)');
     await primary.hover();
@@ -122,7 +123,8 @@ test('initial mobile setup fits its card, alternate action, backup, and footer i
   await page.setViewportSize({ width: 393, height: 852 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?design=0');
-  await page.getByRole('button', { name: 'Start a taper record' }).click();
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Start a taper' }).getByRole('button', { name: 'Continue as guest' }).click();
   const setup = page.getByRole('main');
   const card = setup.locator('.setup__card');
   const medication = card.getByRole('combobox', { name: 'Medication', exact: true });
@@ -130,7 +132,7 @@ test('initial mobile setup fits its card, alternate action, backup, and footer i
   const explore = setup.getByRole('button', { name: 'Open Taper Calculator' });
   const backup = setup.getByRole('button', { name: 'Restore Backup' });
   const copyright = page.locator('.compass-footer .copyright-notice');
-  await expect(setup.getByRole('heading', { name: 'Where are you setting out from?' })).toBeVisible();
+  await expect(setup.getByRole('heading', { name: 'Set up your taper' })).toBeVisible();
   await expect(setup.locator('.welcome__brand')).toHaveCount(0);
   await expect(card.getByText(/Saved on this device only/)).toBeVisible();
   await expect(card).toHaveCSS('border-radius', '6px');
@@ -199,11 +201,11 @@ test('page and guide headings share Raleway with lining numerals', async ({ page
     expect(tracking).toBeCloseTo(-0.01, 3);
   }
 
-  await checkHeading('A quiet place to keep a taper.');
-  await expect(page.locator('.editorial-kicker')).toHaveCSS('font-family', /^"IBM Plex Mono"/);
+  await checkHeading('Plan and track your taper.');
   await expect(page.locator('.landing .welcome__lede')).toHaveCSS('font-family', /^"Red Hat Display"/);
-  await page.getByRole('button', { name: 'Start a taper record' }).click();
-  await checkHeading('Where are you setting out from?');
+  await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Start a taper' }).getByRole('button', { name: 'Continue as guest' }).click();
+  await checkHeading('Set up your taper');
   await page.getByRole('button', { name: 'Open Taper Calculator' }).click();
   await checkHeading('Taper calculator');
   await nav(page, 'Library').click();
@@ -216,12 +218,12 @@ test('page and guide headings share Raleway with lining numerals', async ({ page
 test('home and library distinguish headings, actions, and illustrated video covers at phone and desktop widths', async ({ page }) => {
   await page.goto('/');
   const home = page.getByRole('button', { name: 'Compass home' });
-  const heading = page.getByRole('heading', { name: 'Explore Resources to Help Along the Way' });
+  const heading = page.getByRole('heading', { name: 'Resources for your taper' });
   const hero = page.locator('.landing__hero-art');
   const needle = hero.locator('.landing__dial-needle');
   const sheen = hero.locator('.landing__dial-sheen');
-  const primary = page.getByRole('button', { name: 'Start a taper record' });
-  const secondary = page.getByRole('button', { name: 'Open taper calculator' });
+  const primary = page.getByRole('button', { name: 'Start a taper' });
+  const secondary = page.getByRole('button', { name: /Field Guide & Library/ });
   const sectionTitles = ['Tapering Foundations & Clinical Guidelines', 'Body, Symptoms & Nervous System', 'Support, Therapies & Prescriber Tools', 'Curated Video Library'];
 
   for (const width of [375, 1280]) {
@@ -235,7 +237,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(needle).toHaveCSS('animation-name', 'none');
     await expect(sheen).toHaveCSS('animation-name', 'none');
-    await expect(heading).toHaveCSS('border-bottom-width', '1px');
+    await expect(heading.locator('..')).toHaveCSS('border-bottom-width', '1px');
     await expect(heading).toHaveCSS('border-top-width', '0px');
     await expect(primary).toHaveCSS('border-radius', '4px');
     await expect(primary).toHaveCSS('background-color', 'rgb(201, 162, 91)');

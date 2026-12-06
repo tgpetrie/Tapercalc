@@ -220,7 +220,8 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   const marcus = auditor(page, 'Marcus');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-  await marcus.tap(page.getByRole('button', { name: 'Start a taper record' }), 'Start a taper record');
+  await marcus.tap(page.getByRole('button', { name: 'Start a taper' }), 'Start a taper');
+  await marcus.tap(page.getByRole('button', { name: 'Continue as guest' }), 'Continue as guest');
   await marcus.select(page.getByRole('combobox', { name: 'Medication', exact: true }), 'Clonazepam', 'Medication dropdown: Clonazepam');
   await marcus.fill(page.getByRole('spinbutton').first(), '0.5', 'Current daily dose');
   await marcus.tap(page.getByRole('button', { name: 'Continue to my record' }), 'Continue to my record');
@@ -295,6 +296,6 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await expect(page.getByText('Your logs stay on this device—export a backup anytime')).toBeVisible();
   await checkContrast(page, 'Marcus Settings in Dark');
   await marcus.mark('backup exported');
-  expect(marcus.log.taps).toBeLessThan(18);
+  expect(marcus.log.taps).toBeLessThan(19);
   expect(marcus.log.scrolledTaps).toBeLessThan(9);
 });

@@ -36,8 +36,19 @@
 .landing .welcome__intro { gap: 2px; }
 .landing .welcome__actions { flex-direction: row; flex-wrap: wrap; }
 .compass .page.landing h2 { margin: 6px 0 12px; }
-.landing__account { display: grid; gap: 4px; }
-.landing__account .welcome__fine--plain { color: var(--ink-soft); }
+.landing__resources-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.25rem;
+  margin-block-end: 0.85rem;
+  border-block-end: 1px solid var(--hairline);
+  padding-block-end: 0.65rem;
+}
+.compass .page.landing .landing__resources-heading h2 { margin: 0; padding-block: 0; border: 0; }
+@media (min-width: 900px) {
+  .landing__resources-heading { padding-inline-end: 6rem; }
+}
 
 .library-search {
   display: flex;
