@@ -5,6 +5,7 @@
 
 .compass .page.landing {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: var(--workspace-max);
   gap: clamp(24px, 4vw, 56px);
 }
@@ -47,6 +48,7 @@
   isolation: isolate;
   display: grid;
   place-items: center;
+  perspective: 760px;
 }
 .landing__hero-art::before {
   content: '';
@@ -58,10 +60,10 @@
   z-index: -1;
   pointer-events: none;
 }
-.landing__dial { display: block; width: min(100%, 380px); height: auto; }
+.landing__dial { display: block; width: min(100%, 380px); height: auto; pointer-events: none; }
 .landing__dial-guides { stroke: var(--hairline); opacity: 0.65; }
 .landing__dial-ink { stroke: var(--ink-soft); }
-.landing__dial-needle, .landing__dial-sheen { transform-origin: 160px 130px; }
+.landing__dial-bearing, .landing__dial-needle, .landing__dial-sheen { transform-origin: 160px 130px; }
 .landing__dial-needle { stroke: var(--accent-brass); transform: rotate(0deg); }
 .landing__dial-needle-face { fill: var(--accent-brass-wash); }
 .landing__dial-needle circle { fill: var(--accent-brass); }
@@ -104,7 +106,16 @@
 .setup-backup { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .setup-backup .door { min-height: 44px; }
 @media (prefers-reduced-motion: no-preference) {
+  .landing__dial {
+    transform: rotateX(var(--dial-tilt-x, 0deg)) rotateY(var(--dial-tilt-y, 0deg));
+    transition: transform 220ms ease-out;
+  }
+  .landing__dial-bearing {
+    transform: rotate(var(--dial-bearing, 0deg));
+    transition: transform 240ms ease-out;
+  }
   .landing__dial-needle { animation: compass-needle-drift 7.5s ease-in-out infinite; }
+  .landing__hero-art[data-tracking] .landing__dial-needle { animation: none; }
   .landing__dial-sheen { animation: compass-ring-sweep 20s linear infinite; }
 }
 @keyframes compass-needle-drift {
@@ -148,6 +159,13 @@
 .editorial-rail.video-list li + li { margin-top: 0; }
 .editorial-rail.video-list .video-card { height: 100%; }
 .editorial-rail-controls { display: none; }
+.editorial-rail-frame--wrap > .editorial-rail-controls {
+  display: flex;
+  justify-content: end;
+  gap: 6px;
+  margin-block-end: 4px;
+}
+.editorial-rail-frame--wrap .editorial-rail-controls .chip { padding: 0; width: 36px; height: 36px; }
 .library-guides-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
 .library-guides-grid .library-entry { margin: 0; border-radius: var(--radius-surface); }
 .library-guides-grid .library-entry__toggle { border-radius: var(--radius-surface); }

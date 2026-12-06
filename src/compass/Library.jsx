@@ -536,6 +536,19 @@ const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
   url: video.url, topic: 'support', icon: 'video', evidence: videoEvidence(video),
 }));
 
+const HOME_READING_IDS = [
+  'waves', 'guide-nice-ng215', 'behavioral-tools', 'dependence-and-addiction',
+  'nervous-system', 'how-compass-calculates', 'persistent-symptoms',
+];
+const homeVideo = CURATED_VIDEOS.find(video => video.id === 'asam-faq');
+export const HOME_READING = [
+  ...HOME_READING_IDS.map(id => {
+    const { icon, title, hint } = GUIDE_ENTRIES.find(entry => entry.id === id);
+    return { id, icon, title, description: hint };
+  }),
+  { id: `video/${homeVideo.id}`, icon: 'video', title: homeVideo.title, description: homeVideo.source },
+];
+
 export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents, calculatorDraft }) {
   const section = SECTIONS.find(s => s.id === (openSection === 'what-to-expect' ? 'waves' : openSection));
   const clinical = CLINICAL_GUIDE_BY_ID[openSection];
@@ -545,6 +558,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
   const [notesOpen, setNotesOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('all');
+  const [printDrafts, setPrintDrafts] = useState({});
   const pageRef = useRef(null);
   const entries = [
     MYTH_BUSTER_ENTRY,
@@ -608,7 +622,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
           notes={state?.clinicNotes} onOpenNotes={() => setNotesOpen(true)} />
       ) : openSection === 'printables' || PRINTABLE_TOOLS.some(item => item.id === openSection) ? (
         <PrintableTools selected={openSection} state={state} calculatorDraft={calculatorDraft} onBack={returnToLibrary} onOpen={onOpenSection}
-          onQuestions={() => onOpenSection('questions')} />
+          drafts={printDrafts} setDrafts={setPrintDrafts} onQuestions={() => onOpenSection('questions')} />
       ) : openSection === MYTH_BUSTER_ID ? (
         <MythBuster onBack={() => onOpenSection(null)} onOpen={onOpenSection} />
       ) : clinical ? (

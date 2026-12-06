@@ -21,7 +21,7 @@ const LIBRARY_SECTIONS = [
   { id: 'body', number: '02', title: 'Body, Symptoms & Nervous System', lead: 'nervous-system',
     priority: ['waves', 'persistent-symptoms', 'vision-and-sensory-symptoms'] },
   { id: 'support', number: '03', title: 'Support, Therapies & Prescriber Tools', lead: 'behavioral-tools',
-    priority: ['prescriber', 'printables', 'people', 'support', 'taper-support', 'caregivers', 'summary', 'notes', 'journal'] },
+    priority: ['prescriber', 'people', 'support', 'taper-support', 'caregivers', 'summary', 'notes', 'journal', 'printables'] },
 ];
 const SECTION_IDS = Object.fromEntries(LIBRARY_SECTIONS.flatMap(section => [section.lead, ...section.priority,
   ...(section.subgroup?.ids || [])].map(id => [id, section.id])));

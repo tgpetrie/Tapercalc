@@ -42,6 +42,15 @@ test('the prescriber worksheet includes dated primary-medication logs in the sel
   await expect(table.locator('tbody tr')).toHaveCount(2);
   await expect(table.locator(`time[datetime="${previous}"]`)).toBeVisible();
   await expect(table).not.toContainText('300 mg');
+  await page.emulateMedia({ media: 'screen' });
+  const history = page.getByRole('combobox', { name: 'Dated dose history on this sheet' });
+  await history.selectOption('omit');
+  await page.getByLabel('Appointment date', { exact: true }).fill('2026-12-18');
+  await page.getByLabel('What I want to discuss', { exact: true }).fill('Bring my questions about the next visit.');
+  await page.emulateMedia({ media: 'print' });
+  await expect(table).toHaveCount(0);
+  await expect(page.locator('.print-visit-agenda')).toContainText('Bring my questions about the next visit.');
+  await expect(page.getByText(/Appointment date.*Dec.*18/)).toBeVisible();
 });
 
 test('medicines and saved questions reach the clinician header and all three sheets print', async ({ page }, testInfo) => {
@@ -86,6 +95,16 @@ test('medicines and saved questions reach the clinician header and all three she
   ]) {
     await page.getByRole('button', { name: `Preview & Customize ${label}`, exact: true }).click();
     await expect(page.getByText(requiredText, { exact: false })).toBeVisible();
+    if (label === '30-Day Journal Sheet' || label === 'Micro-Taper Log') {
+      await page.getByLabel('First log date').fill('2026-12-01');
+      const dates = page.locator('.pattern-sheet tbody time');
+      await expect(dates.first()).toHaveAttribute('datetime', '2026-12-01');
+      await expect(dates.last()).toHaveAttribute('datetime', label === '30-Day Journal Sheet' ? '2026-12-30' : '2026-12-07');
+    }
+    if (label === 'Prescriber Worksheet') {
+      await page.getByRole('checkbox', { name: 'Include my saved questions' }).check();
+      await expect(page.getByRole('heading', { name: 'My saved questions' })).toBeVisible();
+    }
     await page.evaluate(() => { window.print = () => document.body.setAttribute('data-print-requested', 'yes'); });
     await page.getByRole('button', { name: 'Print / Save PDF', exact: true }).click();
     await expect(page.locator('body')).toHaveAttribute('data-print-requested', 'yes');

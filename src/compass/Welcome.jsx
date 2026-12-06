@@ -1,18 +1,12 @@
 import { DoorGrid } from './CompassIcons.jsx';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { cloudAvailable, signUp, signIn, sendReset, setNewPassword, friendly } from './auth.js';
+import { HOME_READING } from './Library.jsx';
 
 /**
  * Welcome — the front door. No route is shown here; nothing about anyone's
  * taper appears until they've chosen how to come in.
  */
-
-const EXPLORE_DOORS = [
-  { id: 'library', icon: 'book', title: 'Field Guide & Library', description: 'Plain-language guides on symptoms, dysregulation, supplements, and recovery.' },
-  { id: 'equivalents', icon: 'balance', title: 'Dose Equivalents Explorer', description: 'Compare VA/DoD and Ashton benzodiazepine equivalents side by side.' },
-  { id: 'printables', icon: 'sheet', title: 'Doctor Visit & Printables', description: 'Pocket interaction card, pattern logs, and prescriber questions.' },
-  { id: 'videos', icon: 'video', title: 'Curated Videos & Support', description: 'Topic-sorted clinician talks and human-led peer directories.' },
-];
 
 const COPY = {
   signup: { title: 'Create your account', cta: 'Create account' },
@@ -23,36 +17,75 @@ const COPY = {
 
 function CompassDial() {
   const sheen = useId();
-  return <svg className="landing__dial" viewBox="0 0 320 260" fill="none" aria-hidden="true">
-    <defs>
-      <linearGradient id={sheen} x1="0%" y1="100%" x2="100%" y2="0%">
-        <stop offset="35%" stopColor="currentColor" stopOpacity="0" />
-        <stop offset="58%" stopColor="currentColor" />
-        <stop offset="76%" stopColor="currentColor" stopOpacity="0" />
-      </linearGradient>
-    </defs>
-    <g className="landing__dial-guides" strokeWidth="1">
-      <path d="M24 130h272M160 16v228M67 37l186 186M67 223 253 37" />
-      <circle cx="160" cy="130" r="112" />
-      <circle cx="160" cy="130" r="80" />
-      <circle cx="160" cy="130" r="47" />
-    </g>
-    <g className="landing__dial-ink" strokeWidth="1.25">
-      <circle cx="160" cy="130" r="97" />
-      <path d="M160 31v12m0 174v12M61 130h12m174 0h12" />
-      <circle cx="160" cy="130" r="10" />
-    </g>
-    <circle className="landing__dial-sheen" cx="160" cy="130" r="97" stroke={`url(#${sheen})`} strokeWidth="1.75" />
-    <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round">
-      <path className="landing__dial-needle-face" d="M160 53l16 77h-16z" />
-      <path d="m160 53 16 77-16 77-16-77z" />
-      <path d="M144 130h32m-16-77v154" />
-      <circle cx="160" cy="130" r="3" />
-    </g>
-  </svg>;
+  const bearing = useRef(0);
+
+  function move(event) {
+    if (event.pointerType === 'touch') return;
+    const face = event.currentTarget;
+    const bounds = face.getBoundingClientRect();
+    const x = event.clientX - (bounds.left + bounds.width / 2);
+    const y = event.clientY - (bounds.top + bounds.height / 2);
+    // Keep the bearing continuous when the pointer passes south.
+    if (Math.hypot(x, y) > 8) {
+      const next = Math.atan2(x, -y) * 180 / Math.PI;
+      bearing.current = next + 360 * Math.round((bearing.current - next) / 360);
+    }
+    face.style.setProperty('--dial-bearing', `${bearing.current}deg`);
+    face.style.setProperty('--dial-tilt-x', `${y / bounds.height * 24}deg`);
+    face.style.setProperty('--dial-tilt-y', `${-x / bounds.width * 36}deg`);
+    face.dataset.tracking = 'true';
+  }
+
+  function center(event) {
+    const face = event.currentTarget;
+    bearing.current = Math.round(bearing.current / 360) * 360;
+    face.style.setProperty('--dial-bearing', `${bearing.current}deg`);
+    face.style.removeProperty('--dial-tilt-x');
+    face.style.removeProperty('--dial-tilt-y');
+    delete face.dataset.tracking;
+  }
+
+  return <div className="landing__hero-art" aria-hidden="true"
+    onPointerMove={move} onPointerLeave={center} onPointerCancel={center}>
+    <svg className="landing__dial" viewBox="0 0 320 260" fill="none">
+      <defs>
+        <linearGradient id={sheen} x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="35%" stopColor="currentColor" stopOpacity="0" />
+          <stop offset="58%" stopColor="currentColor" />
+          <stop offset="76%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g className="landing__dial-guides" strokeWidth="1">
+        <path d="M24 130h272M160 16v228M67 37l186 186M67 223 253 37" />
+        <circle cx="160" cy="130" r="112" />
+        <circle cx="160" cy="130" r="80" />
+        <circle cx="160" cy="130" r="47" />
+      </g>
+      <g className="landing__dial-ink" strokeWidth="1.25">
+        <circle cx="160" cy="130" r="97" />
+        <path d="M160 31v12m0 174v12M61 130h12m174 0h12" />
+        <circle cx="160" cy="130" r="10" />
+      </g>
+      <circle className="landing__dial-sheen" cx="160" cy="130" r="97" stroke={`url(#${sheen})`} strokeWidth="1.75" />
+      <g className="landing__dial-bearing">
+        <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round">
+          <path className="landing__dial-needle-face" d="M160 53l16 77h-16z" />
+          <path d="m160 53 16 77-16 77-16-77z" />
+          <path d="M144 130h32m-16-77v154" />
+          <circle cx="160" cy="130" r="3" />
+        </g>
+      </g>
+    </svg>
+  </div>;
 }
 
 export default function Welcome({ resume, onResume, onGuest, onSample, onCalculator, onExplore, onCreateAccount, onSignOut, notice }) {
+  const [reading] = useState(() => {
+    const date = new Date();
+    const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
+    const start = day % HOME_READING.length;
+    return [...HOME_READING.slice(start), ...HOME_READING.slice(0, start)];
+  });
   return (
     <main className="page welcome landing">
       <section className="landing__hero">
@@ -75,12 +108,13 @@ export default function Welcome({ resume, onResume, onGuest, onSample, onCalcula
             ? 'Your account profiles are saved on this device and synced to Supabase.'
             : 'Your guest workspace is stored privately on this device. Use a Compass backup to move it between devices.'}</p>
         </div>
-        <div className="landing__hero-art"><CompassDial /></div>
+        <CompassDial />
       </section>
 
       <section aria-labelledby="explore-home">
         <h2 id="explore-home" className="section-heading">Explore Resources to Help Along the Way</h2>
-        <DoorGrid items={EXPLORE_DOORS} onOpen={onExplore} label="exploration doors" />
+        <DoorGrid items={reading} onOpen={onExplore} label="resources" wrap />
+        <button className="margin-link" type="button" onClick={() => onExplore('library')}>Browse Field Guide &amp; Library</button>
       </section>
 
       <div className="landing__account">

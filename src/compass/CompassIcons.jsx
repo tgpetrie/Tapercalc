@@ -29,7 +29,7 @@ export function CompassIcon({ name, size = 22 }) {
   </svg>;
 }
 
-export function EditorialRail({ children, as: List = 'div', className = '', label }) {
+export function EditorialRail({ children, as: List = 'div', className = '', label, wrap = false }) {
   const rail = useRef(null);
   const id = useId();
   const [edges, setEdges] = useState({ start: true, end: false });
@@ -52,19 +52,25 @@ export function EditorialRail({ children, as: List = 'div', className = '', labe
   }, [children]);
 
   function scroll(direction) {
-    const first = rail.current.firstElementChild;
+    const element = rail.current;
+    const atEdge = direction < 0 ? edges.start : edges.end;
+    if (atEdge) {
+      if (wrap) element.scrollTo({ left: direction < 0 ? element.scrollWidth - element.clientWidth : 0 });
+      return;
+    }
+    const first = element.firstElementChild;
     if (first) {
-      const gap = parseFloat(getComputedStyle(rail.current).columnGap) || 0;
-      rail.current.scrollBy({ left: direction * (first.getBoundingClientRect().width + gap) });
+      const gap = parseFloat(getComputedStyle(element).columnGap) || 0;
+      element.scrollBy({ left: direction * (first.getBoundingClientRect().width + gap) });
     }
   }
 
-  return <div className="editorial-rail-frame">
+  return <div className={`editorial-rail-frame${wrap ? ' editorial-rail-frame--wrap' : ''}`}>
     <div className="editorial-rail-controls" role="group" aria-label={`${label} controls`}>
       <button className="chip" type="button" aria-controls={id} aria-label={`Previous ${label}`}
-        aria-disabled={edges.start} onClick={() => !edges.start && scroll(-1)}>‹</button>
+        aria-disabled={!wrap && edges.start} onClick={() => scroll(-1)}>‹</button>
       <button className="chip" type="button" aria-controls={id} aria-label={`Next ${label}`}
-        aria-disabled={edges.end} onClick={() => !edges.end && scroll(1)}>›</button>
+        aria-disabled={!wrap && edges.end} onClick={() => scroll(1)}>›</button>
     </div>
     <List ref={rail} id={id} className={`editorial-rail ${className}`}>
       {children}
@@ -72,8 +78,8 @@ export function EditorialRail({ children, as: List = 'div', className = '', labe
   </div>;
 }
 
-export function DoorGrid({ items, onOpen, label }) {
-  return <EditorialRail className="explore-grid" label={label}>
+export function DoorGrid({ items, onOpen, label, wrap }) {
+  return <EditorialRail className="explore-grid" label={label} wrap={wrap}>
     {items.map(({ id, icon, title, description }) => <button className="explore-door" key={id} type="button" onClick={() => onOpen(id)}>
       <span className="explore-door__art"><CompassIcon name={icon} size={25} /><CompassIcon name="arrow" size={16} /></span>
       <span className="explore-door__title">{title}</span>

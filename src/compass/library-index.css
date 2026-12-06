@@ -306,16 +306,12 @@
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px;
 }
 .print-studio-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   padding: 16px; border: 1px solid var(--hairline); border-radius: var(--radius-surface); background: var(--bg-surface);
 }
-.print-studio-card h3 { margin: 9px 0 4px; }
+.print-studio-card :is(h3, p) { margin: 0; }
+.print-studio-card .settings__actions { margin-block-start: auto; padding-block-start: 4px; }
 .print-studio-format { font-size: 0.75rem; color: var(--ink-soft); }
-.print-studio-thumbnail {
-  display: grid; align-content: start; gap: 6px; box-sizing: border-box; width: 72px; height: 92px;
-  margin-bottom: 10px; padding: 13px 9px; background: var(--bg-canvas); border: 1px solid var(--action-border); border-radius: 2px;
-}
-.print-studio-thumbnail span { height: 1px; background: var(--ink-soft); }
-.print-studio-thumbnail span:first-child { width: 75%; height: 3px; background: var(--accent-brass-ink); }
 .print-customization { margin: 12px 0; align-items: end; }
 .print-customization :is(.welcome__field, textarea) { min-width: 0; }
 .print-customization textarea {
@@ -327,6 +323,7 @@
   overflow-wrap: anywhere;
 }
 .printable-tool :is(p, td) { white-space: normal; overflow-wrap: anywhere; }
+.printable-tool .print-visit-agenda { white-space: pre-wrap; }
 @media print {
   .print-customization { display: none !important; }
   .printable-tool--pocket .pocket-card { outline: 1px dashed currentColor; }

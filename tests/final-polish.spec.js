@@ -124,22 +124,26 @@ test('a saved profile shows both sensory starter tags in Today', async ({ page }
   }
 });
 
-test('public Home opens all four exploration doors without setting up a record', async ({ page }) => {
+test('public Home rotates Library picks and keeps Print Studio in the Library', async ({ page }) => {
+  page.setDefaultTimeout(8000);
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.clock.setFixedTime(new Date('2026-12-06T18:00:00Z'));
   await page.goto('/');
   const explore = page.getByRole('region', { name: 'Explore Resources to Help Along the Way' });
-  await expect(explore.getByRole('button')).toHaveCount(4);
-  for (const [door, title] of [
-    ['Field Guide & Library', 'Library'],
-    ['Dose Equivalents Explorer', 'ASAM Dose-Equivalents Explorer'],
-    ['Doctor Visit & Printables', 'Print Studio'],
-    ['Curated Videos & Support', 'Video Library'],
-  ]) {
-    await explore.getByRole('button', { name: new RegExp(door) }).click();
+  const rail = explore.locator('.editorial-rail');
+  await expect(rail.getByRole('button')).toHaveCount(8);
+  await expect(explore.getByRole('button', { name: /printables|print studio/i })).toHaveCount(0);
+  const first = await rail.getByRole('button').first().textContent();
+  await explore.getByRole('button', { name: 'Previous resources' }).click();
+  await expect.poll(() => rail.evaluate(node => node.scrollWidth - node.clientWidth - node.scrollLeft)).toBeLessThan(2);
+  await explore.getByRole('button', { name: 'Next resources' }).click();
+  await expect.poll(() => rail.evaluate(node => node.scrollLeft)).toBeLessThan(2);
+  await page.clock.setFixedTime(new Date('2026-12-07T18:00:00Z'));
+  await page.reload();
+  await expect(rail.getByRole('button').first()).not.toHaveText(first.trim());
+  for (const title of ['Windows, Waves & Typical Symptoms', 'Common Patient Questions About Benzodiazepine Tapering']) {
+    await rail.getByRole('button', { name: new RegExp(title) }).click();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    if (door === 'Doctor Visit & Printables') {
-      await expect(page.getByRole('button', { name: 'Preview & Customize Prescriber Worksheet' })).toBeVisible();
-    }
     await page.getByRole('button', { name: 'Compass home' }).click();
   }
 
