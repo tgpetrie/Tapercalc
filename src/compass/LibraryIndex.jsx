@@ -3,7 +3,7 @@ import { CompassIcon } from './CompassIcons.jsx';
 import './library-index.css';
 
 export const LIBRARY_TOPICS = {
-  all: 'All', foundations: '01 Foundations', body: '02 Body & Symptoms', support: '03 Support & Tools', videos: '04 Videos',
+  all: 'All', foundations: 'Foundations', body: 'Body & Symptoms', support: 'Support & Tools', videos: 'Videos',
 };
 
 export const EVIDENCE_LABELS = { guideline: 'CLINICAL GUIDELINE', experience: 'PATIENT EXPERIENCE' };
@@ -14,13 +14,13 @@ export function EvidenceBadge({ kind }) {
 }
 
 const LIBRARY_SECTIONS = [
-  { id: 'foundations', number: '01', title: 'Tapering Foundations & Clinical Guidelines', lead: 'descent',
+  { id: 'foundations', title: 'Tapering Foundations & Clinical Guidelines', lead: 'descent',
     priority: ['equivalents', 'liquid-supplies', 'how-compass-calculates', 'crossover-restoration', 'dependence-and-addiction',
       'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination', 'cbd-and-tapering', 'psychedelics-and-tapering', 'all'],
-    subgroup: { title: 'Native Reference Guides', ids: ['guide-nice-ng215', 'guide-asam-benzodiazepine', 'guide-maudsley-hyperbolic', 'guide-ashton-manual'] } },
-  { id: 'body', number: '02', title: 'Body, Symptoms & Nervous System', lead: 'nervous-system',
+    subgroup: { title: 'Reference guides', ids: ['guide-nice-ng215', 'guide-asam-benzodiazepine', 'guide-maudsley-hyperbolic', 'guide-ashton-manual'] } },
+  { id: 'body', title: 'Body, Symptoms & Nervous System', lead: 'nervous-system',
     priority: ['waves', 'persistent-symptoms', 'vision-and-sensory-symptoms'] },
-  { id: 'support', number: '03', title: 'Support, Therapies & Prescriber Tools', lead: 'behavioral-tools',
+  { id: 'support', title: 'Support, Therapies & Prescriber Tools', lead: 'behavioral-tools',
     priority: ['prescriber', 'people', 'support', 'taper-support', 'caregivers', 'summary', 'notes', 'journal', 'printables'] },
 ];
 const SECTION_IDS = Object.fromEntries(LIBRARY_SECTIONS.flatMap(section => [section.lead, ...section.priority,
@@ -74,16 +74,16 @@ function WaveCard({ onOpen }) {
   </section>;
 }
 
-function EntryCard({ entry, open, onToggle, onOpen, featured = false }) {
+function ResourceEntry({ entry, open, onToggle, onOpen }) {
   const id = useId();
-  return <article className={featured ? 'library-entry library-entry--featured' : 'library-entry'}>
+  return <article className="library-entry">
     <h3>
       <button className="library-entry__toggle" type="button" id={`${id}-button`}
         aria-expanded={entry.direct ? undefined : open} aria-controls={entry.direct ? undefined : id}
         onClick={entry.direct ? () => onOpen(entry.id) : onToggle}>
-        <span className="library-entry__icon"><CompassIcon name={entry.icon} size={featured ? 40 : 20} /></span>
-        <span><span className="library-entry__title">{entry.title}</span><span className="library-entry__teaser">{entry.hint}</span>
+        <span><span className="library-entry__title">{entry.title}</span>
           {entry.evidence && <EvidenceBadge kind={entry.evidence} />}</span>
+        <span className="library-entry__teaser">{entry.hint}</span>
         <CompassIcon name={entry.direct ? 'arrow' : 'down'} size={16} />
       </button>
     </h3>
@@ -102,18 +102,18 @@ function EntryCard({ entry, open, onToggle, onOpen, featured = false }) {
 
 function LibrarySection({ section, entries, renderEntry, children }) {
   const titleId = useId();
-  const featured = entries.find(entry => entry.id === section.lead);
+  const lead = entries.find(entry => entry.id === section.lead);
   const grouped = section.subgroup ? section.subgroup.ids.map(id => entries.find(entry => entry.id === id)).filter(Boolean) : [];
-  const rows = entries.filter(entry => entry !== featured && !grouped.includes(entry));
+  const rows = entries.filter(entry => entry !== lead && !grouped.includes(entry));
   const ordered = [
     ...section.priority.map(id => rows.find(entry => entry.id === id)).filter(Boolean),
     ...rows.filter(entry => !section.priority.includes(entry.id)),
   ];
   return <section className="library-section" aria-labelledby={titleId}>
     <h2 className="section-heading library-section__heading" id={titleId}>
-      <span className="library-section__number num" aria-hidden="true">{section.number} //</span> {section.title}
+      {section.title}
     </h2>
-    {featured && renderEntry(featured, true)}
+    {lead && renderEntry(lead)}
     {children}
     {grouped.length > 0 && <div className="library-subgroup">
       <h3 className="library-subgroup__title">{section.subgroup.title}</h3>
@@ -132,8 +132,8 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
     (topic === 'all' || sectionFor(entry) === topic) &&
     words.every(word => `${entry.title} ${entry.hint} ${entry.search || ''}`.toLowerCase().includes(word)));
   const quickDoors = overview ? matching.filter(entry => entry.quick) : [];
-  const renderEntry = (entry, featured = false) => <EntryCard key={entry.id} entry={entry}
-    featured={featured} open={expanded === entry.id} onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
+  const renderEntry = entry => <ResourceEntry key={entry.id} entry={entry}
+    open={expanded === entry.id} onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
     onOpen={onOpen} />;
   return <>
     <h1 tabIndex={-1}>Library</h1>
@@ -148,7 +148,7 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
     </div>
     {overview && <>
       {quickDoors.length > 0 && <section className="library-section library-section--quick" aria-labelledby="library-quick-doors-title">
-        <h2 id="library-quick-doors-title" className="section-heading library-section__heading">Quick Doors</h2>
+        <h2 id="library-quick-doors-title" className="section-heading library-section__heading">Fact checks</h2>
         {quickDoors.map(entry => renderEntry(entry))}
       </section>}
       {LIBRARY_SECTIONS.map(section => <LibrarySection key={section.id} section={section}
@@ -159,13 +159,13 @@ export default function LibraryIndex({ entries, videos, videoRail, showEquivalen
     {!overview && <section className="library-entries" aria-labelledby="library-entries-title">
       <h2 id="library-entries-title" className="section-heading">{rawSearch ? 'Search results' : LIBRARY_TOPICS[topic]}</h2>
       <p className="library-result-count num" role="status">{matching.length} {matching.length === 1 ? 'result' : 'results'}</p>
-      <div className="library-guides-grid">
+      <div className="library-section__rows">
         {matching.map(entry => renderEntry(entry))}
       </div>
     </section>}
     {overview && <section className="library-section library-video-rail" aria-labelledby="library-video-rail-title">
       <h2 id="library-video-rail-title" className="section-heading library-section__heading">
-        <span className="library-section__number num" aria-hidden="true">04 //</span> Curated Video Library
+        Curated Video Library
       </h2>
       {videoRail}
       <button className="margin-link" type="button" onClick={() => onOpen('videos')}>Browse video topics</button>

@@ -49,7 +49,7 @@ test('the public Library provides three evidence-linked benzodiazepine guides', 
   await expect(classes.locator('option')).toHaveCount(4);
   await page.getByRole('button', { name: 'Taper support' }).click();
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  await page.getByRole('button', { name: '01 Foundations', exact: true }).click();
+  await page.getByRole('button', { name: 'Foundations', exact: true }).click();
   for (const [title, source, host] of [
     ['Vitamins & Supplements While Taking Benzodiazepines', 'NCCIH on kava', 'nccih.nih.gov'],
     ['Vaccination While Taking Benzodiazepines', 'CDC adult vaccine contraindications and precautions', 'cdc.gov'],
@@ -68,8 +68,8 @@ test('the psychedelics guide opens from its shelf and matches the requested Libr
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library' }).click();
   const guideName = "Psychedelics, 'How to Change Your Mind' & Tapering";
   const guideCard = libraryCard(page, new RegExp(guideName));
-  await page.getByRole('button', { name: '01 Foundations', exact: true }).click();
-  await expect(guideCard).toHaveCSS('background-color', 'rgb(24, 27, 31)');
+  await page.getByRole('button', { name: 'Foundations', exact: true }).click();
+  await expect(guideCard).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await openLibraryCard(page, new RegExp(guideName));
   await expect(page.getByRole('heading', { name: guideName, exact: true })).toBeVisible();
   const boundary = page.getByRole('complementary', { name: 'Research & Educational Context — Not a Taper Treatment' });

@@ -288,7 +288,7 @@ const MORNING_STEPS = [
 
 function MorningExercise() {
   const [step, setStep] = useState(0);
-  return <section className="caution" aria-label="Choose a first step">
+  return <section className="morning-exercise" aria-label="Choose a first step">
     <h3>Try one small start</h3>
     <div className="draft-pills" role="group" aria-label="Morning exercise">
       {MORNING_STEPS.map(([label], index) => <button type="button" className="chip" key={label}
@@ -482,11 +482,13 @@ function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
       <button className="door" type="button" onClick={() => onOpen('support')}>Urgent warning signs &amp; crisis support</button>
     </div>
     <div className="video-topics" role="group" aria-label="Video topic">
-      {VIDEO_TOPICS.map(({ id, label }) => <button className="check-in-chip" type="button" key={id}
+      {VIDEO_TOPICS.map(({ id, label }) => <button className="chip" type="button" key={id}
         aria-pressed={topic === id} onClick={() => setTopic(id)}>{label}</button>)}
     </div>
     <p className="video-count num" role="status">{entries.length} {entries.length === 1 ? 'link' : 'links'}</p>
-    <CuratedVideoRail videos={entries} />
+    <ul className="library-video-directory">
+      {entries.map(video => <li key={video.id}><VideoCard video={video} /></li>)}
+    </ul>
   </div>;
 }
 

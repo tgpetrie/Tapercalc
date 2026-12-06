@@ -1,4 +1,3 @@
-import { EvidenceBadge } from './LibraryIndex.jsx';
 import React from 'react';
 import './clinical-guide.css';
 
@@ -129,9 +128,9 @@ function ClinicalFigure({ name }) {
   </figure>;
 }
 
-export function SourceAttribution({ source, links = [], heading: Heading = 'h3' }) {
+export function SourceAttribution({ source, links = [], heading: Heading = 'h3', id }) {
   if (!source && !links.length) return null;
-  return <footer className="clinical-sources">
+  return <footer className="clinical-sources" id={id}>
     <Heading>Source &amp; Attribution</Heading>
     {source && <>
       <p className="clinical-sources__title"><cite>{source.title}</cite></p>
@@ -144,24 +143,33 @@ export function SourceAttribution({ source, links = [], heading: Heading = 'h3' 
 }
 
 export default function ClinicalGuide({ guide, onBack, onOpen, showEquivalents, sources }) {
+  const appointmentHeading = guide.appointmentHeading || 'Bring This to Your Prescriber';
+  const sections = [
+    ['figures', 'Diagrams'],
+    ['principles', 'Core principles'],
+    ['appointment', appointmentHeading],
+    ['sources', 'Source & Attribution'],
+  ];
   return <article className="clinical-guide">
     <div className="clinical-guide__navigation">
-      <button type="button" className="door" onClick={onBack}>← Back to Library</button>
+      <button type="button" className="back-link" onClick={onBack}>← Back to Library</button>
     </div>
     <header className="clinical-guide__hero">
       <p className="clinical-guide__kicker">{guide.kicker}</p>
       <h2 tabIndex={-1}>{guide.heading}</h2>
-      <EvidenceBadge kind="guideline" />
       <p>{guide.intro}</p>
       <ul className="clinical-guide__scope" aria-label="Scope">
         {guide.scope.map(label => <li key={label}>{label}</li>)}
       </ul>
     </header>
-    <div className="clinical-guide__figures">
+    <nav className="clinical-guide__contents" aria-label="On this page">
+      {sections.map(([id, label]) => <a key={id} href={`#${guide.id}-${id}`}>{label}</a>)}
+    </nav>
+    <section className="clinical-guide__figures" id={`${guide.id}-figures`}>
       {guide.figures.map(name => <ClinicalFigure key={name} name={name} />)}
-    </div>
-    <section className="clinical-guide__principles">
-      <h3 className="section-heading">Core principles</h3>
+    </section>
+    <section className="clinical-guide__principles" id={`${guide.id}-principles`}>
+      <h3>Core principles</h3>
       <div className="clinical-guide__takeaways">
         {guide.takeaways.map(([title, copy]) => <section key={title}>
           <h4>{title}</h4>
@@ -171,11 +179,11 @@ export default function ClinicalGuide({ guide, onBack, onOpen, showEquivalents, 
       {guide.id === 'guide-asam-benzodiazepine' && showEquivalents &&
         <button type="button" className="door" onClick={() => onOpen('equivalents')}>Open ASAM Dose-Equivalents Explorer</button>}
     </section>
-    <section className="clinical-guide__appointment">
-      <h3>{guide.appointmentHeading || 'Bring This to Your Prescriber'}</h3>
+    <section className="clinical-guide__appointment" id={`${guide.id}-appointment`}>
+      <h3>{appointmentHeading}</h3>
       <ul>{guide.questions.map(question => <li key={question}>“{question}”</li>)}</ul>
       <button type="button" className="door" onClick={() => onOpen('print-appointment')}>Open Prescriber Worksheet</button>
     </section>
-    <SourceAttribution source={guide.source} links={sources} />
+    <SourceAttribution source={guide.source} links={sources} id={`${guide.id}-sources`} />
   </article>;
 }

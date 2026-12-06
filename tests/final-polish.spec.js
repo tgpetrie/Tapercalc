@@ -16,16 +16,16 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
     'Support, Therapies & Prescriber Tools', 'Curated Video Library']) {
     await expect(page.getByRole('region', { name: title, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('region', { name: 'Quick Doors' }).getByRole('button', { name: /^Myth Buster/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Fact checks' }).getByRole('button', { name: /^Myth Buster/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Wave or Something Else?' })).toBeVisible();
-  await page.getByRole('button', { name: '02 Body & Symptoms', exact: true }).click();
+  await page.getByRole('button', { name: 'Body & Symptoms', exact: true }).click();
   const doctorTab = page.getByRole('tab', { name: 'When to Call a Doctor' });
   await expect(doctorTab).toHaveCount(0);
   await openLibraryCard(page, /Vision, Agoraphobia & Surprising Sensory Symptoms/);
   await expect(page.getByRole('heading', { name: 'When vision changes are urgent' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'National Eye Institute on retinal detachment' })).toBeVisible();
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  await page.getByRole('button', { name: '03 Support & Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Support & Tools', exact: true }).click();
   await page.getByRole('button', { name: /^Video Library Clinical talks/ }).click();
   const videos = page.getByRole('link', { name: /Open on YouTube/ });
   await expect(videos).toHaveCount(19);
@@ -54,14 +54,14 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
 test('coping exercises and persistent symptoms are in separate Library categories', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Field Guide & Library/ }).click();
-  await page.getByRole('button', { name: '03 Support & Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Support & Tools', exact: true }).click();
   await openLibraryCard(page, /Evidence-Backed Support & Therapies/);
   const exercise = page.getByRole('region', { name: 'Choose a first step' });
   await exercise.getByRole('button', { name: 'Freshen up' }).click();
   await expect(exercise.getByRole('status')).toContainText('washcloth at the bedside');
   await page.getByRole('button', { name: '← Back to Library' }).click();
   await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: '02 Body & Symptoms', exact: true }).click();
+  await page.getByRole('button', { name: 'Body & Symptoms', exact: true }).click();
   await openLibraryCard(page, /Longer Recovery Windows/);
   await expect(page.getByRole('heading', { name: 'Longer Recovery Windows' })).toBeVisible();
   await expect(page.getByText(/only a subset of people/)).toBeVisible();

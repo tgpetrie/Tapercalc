@@ -35,7 +35,7 @@ for (const [theme, width] of [['dark', 393], ['nightstand', 320], ['light', 320]
       await page.getByRole('button', { name: /Field Guide & Library/ }).click();
       await expect(page.getByRole('searchbox', { name: 'Search the Library' })).toBeVisible();
       await checkFooter(page);
-      await page.getByRole('region', { name: 'Quick Doors' }).getByRole('button', { name: /^Myth Buster/ }).click();
+      await page.getByRole('region', { name: 'Fact checks' }).getByRole('button', { name: /^Myth Buster/ }).click();
       await page.locator('.myth-card summary').first().click();
       await expect(page.getByRole('heading', { name: 'What clinical guidance says' })).toBeVisible();
       await checkFooter(page);

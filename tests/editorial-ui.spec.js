@@ -86,7 +86,7 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await waveTab.click();
   await expect(page.getByRole('tabpanel', { name: 'Nervous System Overload' })).toBeVisible();
   await expect(page.getByRole('tabpanel', { name: 'Nervous System Overload' })).toHaveCSS('transition-duration', '0s');
-  await page.getByRole('button', { name: '01 Foundations', exact: true }).click();
+  await page.getByRole('button', { name: 'Foundations', exact: true }).click();
   const guide = page.locator('.library-entry').filter({ hasText: 'Vaccination While Taking Benzodiazepines' });
   await guide.getByRole('button', { name: /Vaccination While Taking Benzodiazepines/ }).click();
   await expect(guide.locator('.editorial-disclosure')).toHaveCSS('transition-duration', '0s');

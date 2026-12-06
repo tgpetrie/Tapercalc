@@ -10,7 +10,7 @@ function RelatedGuide({ id, onOpen }) {
 }
 
 function FactCheck({ card, onOpen }) {
-  return <article className="myth-card" data-featured={card.id === 'vaccination'}>
+  return <article className="myth-card">
     <h3>{card.title}</h3>
     <span className="myth-verdict" data-verdict={card.verdict}>{VERDICT_LABELS[card.verdict]}</span>
     {card.claim && <p className="myth-card__claim">{card.claim}</p>}
@@ -34,7 +34,7 @@ export default function MythBuster({ onBack, onOpen }) {
 
   return <article className="clinical-guide myth-buster">
     <div className="clinical-guide__navigation">
-      <button className="door" type="button" onClick={onBack}>← Back to Library</button>
+      <button className="back-link" type="button" onClick={onBack}>← Back to Library</button>
     </div>
     <header className="clinical-guide__hero">
       <h2 tabIndex={-1}>{MYTH_BUSTER_TITLE}</h2>

@@ -11,7 +11,7 @@ async function openLibrary(page) {
 }
 
 async function openMythBuster(page) {
-  await page.getByRole('region', { name: 'Quick Doors' }).getByRole('button', { name: /^Myth Buster/ }).click();
+  await page.getByRole('region', { name: 'Fact checks' }).getByRole('button', { name: /^Myth Buster/ }).click();
   await expect(page.getByRole('heading', { name: title })).toBeFocused();
 }
 
@@ -45,7 +45,7 @@ test('verdict pills filter cards and the vaccine evidence drawer is keyboard acc
   const source = drawer.getByRole('link', { name: 'CDC COVID-19 vaccine screening' });
   await expect(source).toHaveAttribute('href', /^https:\/\/www\.cdc\.gov\//);
   await source.scrollIntoViewIfNeeded();
-  await expect(back(page)).toBeInViewport();
+  await expect(source).toBeInViewport();
   await toggle.press('Enter');
   await expect(guidance).toBeHidden();
 });

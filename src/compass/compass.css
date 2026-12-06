@@ -949,10 +949,8 @@ body {
 }
 
 .taper-support-steps li {
-  background: var(--paper-raised);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-surface);
-  padding: 0.8rem 1rem;
+  border-block-start: 1px solid var(--hairline);
+  padding-block: 0.8rem;
 }
 
 .taper-support-steps h3,
@@ -1884,17 +1882,17 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 .editorial-disclosure__inner { min-height: 0; overflow: clip; }
 .library button.field-guide-card {
   width: 100%;
-  margin: 8px 0;
-  padding: 12px 14px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-surface);
-  background: var(--paper-raised);
+  margin: 0;
+  padding: 0.75rem 0;
+  border: 0;
+  border-block-end: 1px solid var(--hairline);
+  background: transparent;
   color: var(--ink);
   font: 0.875rem/1.45 var(--sans);
   text-align: left;
   cursor: pointer;
 }
-.library button.field-guide-card:hover { border-color: var(--action-border); }
+.library button.field-guide-card:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
 .field-guide-card .shelf__hint { display: block; margin-top: 4px; }
 .field-guide-boundary h3 { margin-top: 0; }
 .reading .field-guide-boundary p { margin: 0; }
@@ -2139,11 +2137,11 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   background-size: 140px 140px;
   pointer-events: none;
 }
-[data-variant='c'] .compass :is(.today-instrument, .library-entry--featured) {
+[data-variant='c'] .compass .today-instrument {
   background-image: linear-gradient(var(--bg-surface), var(--bg-surface-hover));
 }
 .compass :is(.today-instrument, .calculator-live, .calendar-day-card, .explore-door, .video-card,
-  .library-entry--featured, .print-studio-card, .clinical-dialog, .sign-in-dialog) {
+  .clinical-dialog, .sign-in-dialog) {
   box-shadow: var(--raised-depth);
 }
 .compass :is(.draft-curve__plot, .path-view-choice) {

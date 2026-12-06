@@ -258,7 +258,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
       await expect(categoryHeading).toHaveCSS('border-bottom-width', '1px');
       if (index > 0) expect(boxes[index].top - boxes[index - 1].bottom, `${title} at ${width}px`).toBeGreaterThanOrEqual(56);
       if (title !== sectionTitles.at(-1)) {
-        await expect(category.locator('.library-entry--featured')).toHaveCount(1);
+        await expect(category.locator('.library-entry').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await expect(category.locator('.library-section__rows > article').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       }
     }
@@ -272,8 +272,8 @@ test('home and library distinguish headings, actions, and illustrated video cove
     expect(new Set(motifs).size).toBe(await covers.count());
     await expect(videos.getByRole('button', { name: /Play Common Patient Questions/ })).toBeVisible();
     const discovery = page.getByRole('group', { name: 'Filter Library by topic' }).getByRole('button', { name: 'All', exact: true });
-    await expect(discovery).toHaveCSS('font-size', '11px');
-    await expect(discovery).toHaveCSS('border-radius', '4px');
+    await expect(discovery).toHaveCSS('font-size', '14px');
+    await expect(discovery).toHaveCSS('border-radius', '0px');
     const viewport = await page.evaluate(() => ({ visible: document.documentElement.clientWidth, scrollable: document.documentElement.scrollWidth }));
     expect(viewport.scrollable).toBe(viewport.visible);
     await home.click();
@@ -430,15 +430,15 @@ test('symptom cards and dialogs fit phone and desktop in all three themes', asyn
       const cards = await page.locator('.symptom-exercise-card').evaluateAll(items => items.map(item => {
         const card = item.getBoundingClientRect();
         const button = item.querySelector('button').getBoundingClientRect();
-        return { top: card.top, bottom: button.bottom, inset: card.bottom - button.bottom };
+        return { top: card.top, bottom: card.bottom, buttonTop: button.top, buttonBottom: button.bottom };
       }));
-      expect(Math.max(...cards.map(card => card.inset)) - Math.min(...cards.map(card => card.inset))).toBeLessThan(1);
-      for (const row of new Set(cards.map(card => card.top))) {
-        const bottoms = cards.filter(card => card.top === row).map(card => card.bottom);
-        expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThan(1);
+      for (const [index, card] of cards.entries()) {
+        expect(card.buttonTop).toBeGreaterThan(card.top);
+        expect(card.buttonBottom).toBeLessThan(card.bottom);
+        if (index > 0) expect(card.top).toBeGreaterThanOrEqual(cards[index - 1].bottom);
       }
       const trigger = panic.getByRole('button', { name: 'Exercise →' });
-      await expect(trigger).toHaveCSS('border-radius', '3px');
+      await expect(trigger).toHaveCSS('border-radius', '4px');
       await trigger.click();
       const modal = page.getByRole('dialog', { name: 'Panic & air hunger' });
       const { x, width: dialogWidth } = await modal.boundingBox();
@@ -499,11 +499,13 @@ for (const width of [375, 1280]) {
         }
         const official = article.getByRole('link', { name: 'Read official source ↗' });
         await expect(official).toHaveAttribute('href', source);
+        await article.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Core principles' }).click();
+        await expect(article.getByRole('heading', { name: 'Core principles' })).toBeInViewport();
+        await expect(article.locator('.clinical-guide__takeaways > section').first()).toHaveCSS('border-left-width', '0px');
         await official.scrollIntoViewIfNeeded();
         await expect(official).toBeInViewport();
         const back = article.getByRole('button', { name: '← Back to Library' });
-        await expect(back).toBeInViewport();
-        expect((await back.boundingBox()).y).toBeGreaterThanOrEqual((await page.getByRole('banner').boundingBox()).height);
+        await expect(back).not.toBeInViewport();
         await back.click();
         await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeFocused();
       }
