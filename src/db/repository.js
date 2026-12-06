@@ -8,6 +8,7 @@ const savedIndex = row => Number(String(row.id).split(':').at(-1)) || 0;
 
 export const SCHEMA_VERSION = 2;
 export const LOCAL_OWNER = 'guest';
+export const needsCloudSync = plan => !plan.syncedRevision || plan.revision !== plan.syncedRevision;
 const id = () => globalThis.crypto.randomUUID();
 const encoded = (value, fallback) => JSON.stringify(value ?? fallback);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -140,10 +141,11 @@ export function createRepository(db = createCompassDb()) {
   return {
     list: owner => db.plans.where('owner').equals(owner).reverse().sortBy('updatedAt'),
 
-    async load(owner, planId) {
+    async load(owner, planId, expected) {
       return db.transaction('r', tables, async () => {
         const plan = await db.plans.get(planId);
         if (!plan || plan.owner !== owner) return null;
+        if (expected && plan.revision !== expected.revision) return null;
         const [rests, notes, revisions, symptoms, supports, logs] = await Promise.all(['restPoints', 'clinicNotes', 'revisionHistory', ...CHECK_IN_TABLES]
           .map(name => db[name].where('planId').equals(planId).toArray()));
         const events = [...plan.snapshot.events, ...rests.map(rest => ({
@@ -162,7 +164,7 @@ export function createRepository(db = createCompassDb()) {
       });
     },
 
-    async save(owner, planId, state) {
+    async save(owner, planId, state, { cloudRevision } = {}) {
       const timestamp = new Date().toISOString();
       const form = state.strategy.formulation;
       const { clinicNotes = [], revisionHistory = [], concurrentMedications = [], profileLabel, events,
@@ -192,6 +194,11 @@ export function createRepository(db = createCompassDb()) {
       return db.transaction('rw', tables, async () => {
         const existing = await db.plans.get(planId);
         if (existing && existing.owner !== owner) throw new Error('This profile belongs to another workspace.');
+        if (cloudRevision && existing && (needsCloudSync(existing) || existing.syncedRevision === cloudRevision)) return;
+        const sync = owner === LOCAL_OWNER ? {} : {
+          revision: cloudRevision || id(),
+          syncedRevision: cloudRevision || existing?.syncedRevision,
+        };
         const oldRoutes = await db.routes.where('planId').equals(planId).toArray();
         const oldCreated = new Map(oldRoutes.map(route => [route.id, route.createdAt]));
         await Promise.all(related.map(name => db[name].where('planId').equals(planId).delete()));
@@ -200,7 +207,7 @@ export function createRepository(db = createCompassDb()) {
             concurrentMedications,
             formulationType: form?.type || null, concentrationMgPerMl: form?.concentration ?? null,
             syringeSizeMl: form?.syringeSize ?? null, syringeGradMl: form?.graduation ?? null,
-            targetDoseMg: state.strategy.targetDose, updatedAt: timestamp, snapshot }),
+            targetDoseMg: state.strategy.targetDose, updatedAt: timestamp, snapshot, ...sync }),
           db.routes.bulkPut(routes.map(route => ({ ...route, createdAt: oldCreated.get(route.id) ?? route.createdAt }))),
           db.restPoints.bulkPut(rests),
           db.clinicNotes.bulkPut(clinicNotes.map(note => ({ ...note, planId }))),
@@ -220,6 +227,24 @@ export function createRepository(db = createCompassDb()) {
       });
     },
 
+    async markSynced(owner, planId, savedRevision, cloudRevision) {
+      await db.transaction('rw', db.plans, async () => {
+        const plan = await db.plans.get(planId);
+        if (plan?.owner === owner && plan.revision === savedRevision) {
+          await db.plans.update(planId, { revision: cloudRevision, syncedRevision: cloudRevision });
+        }
+      });
+    },
+
+    async removeSyncedProfile(owner, planId, revision) {
+      await db.transaction('rw', tables, async () => {
+        const plan = await db.plans.get(planId);
+        if (!plan || plan.owner !== owner || plan.revision !== revision || needsCloudSync(plan)) return;
+        await Promise.all(related.map(name => db[name].where('planId').equals(planId).delete()));
+        await db.plans.delete(planId);
+      });
+    },
+
     async erase(owner) {
       return db.transaction('rw', tables, async () => {
         const ids = await db.plans.where('owner').equals(owner).primaryKeys();
@@ -230,7 +255,8 @@ export function createRepository(db = createCompassDb()) {
 
     async exportBackup(owner) {
       return db.transaction('r', tables, async () => {
-        const plans = (await db.plans.where('owner').equals(owner).toArray()).map(({ owner, ...plan }) => plan);
+        const plans = (await db.plans.where('owner').equals(owner).toArray())
+          .map(({ owner, revision, syncedRevision, ...plan }) => plan);
         const ids = plans.map(plan => plan.id);
         const children = await Promise.all(related.map(name => db[name].where('planId').anyOf(ids).toArray()));
         return { schemaVersion: SCHEMA_VERSION, plans, ...Object.fromEntries(related.map((name, index) => [name, children[index]])) };
@@ -241,7 +267,8 @@ export function createRepository(db = createCompassDb()) {
       const backup = cleanBackup(rawBackup);
       const ids = new Map(backup.plans.map(plan => [plan.id, id()]));
       await db.transaction('rw', tables, async () => {
-        await db.plans.bulkAdd(backup.plans.map(plan => ({ ...plan, id: ids.get(plan.id), owner })));
+        await db.plans.bulkAdd(backup.plans.map(({ revision, syncedRevision, ...plan }) =>
+          ({ ...plan, id: ids.get(plan.id), owner, ...(owner === LOCAL_OWNER ? {} : { revision: id() }) })));
         await Promise.all(related.map(name => db[name].bulkAdd(backup[name].map(row =>
           ({ ...row, planId: ids.get(row.planId), id: name === 'routes' ? `${ids.get(row.planId)}:${row.status}`
             : CHECK_IN_TABLES.includes(name) ? row.id

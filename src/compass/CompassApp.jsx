@@ -6,7 +6,7 @@ import {
   adjustDoseToday, addRestPoint, pauseRoute, resumeRoute, restoreRoute,
   addClinicQuestion, setConcurrentMedications,
   saveDoseEntry, removeDoseEntry, editStep, clearStepEdit,
-  todayISO, migrate, currentDose,
+  todayISO, currentDose,
 } from './model.js';
 import Today from './Today.jsx';
 import Profile from './Profile.jsx';
@@ -29,8 +29,9 @@ import { THEMES, VARIANTS, applyAppearance, designReviewEnabled, preferredTheme,
 import { SafetyAccess } from './Safety.jsx';
 import { BackupImport } from './BackupControls.jsx';
 import {
-  getSession, onAuthChange, signOut, loadCloudState, deleteCloudState,
+  cloudAvailable, getSession, onAuthChange, signOut, deleteCloudState,
 } from './auth.js';
+import { downloadProfiles, uploadProfiles, withCloudWorkspace } from './cloudSync.js';
 import { repository, LOCAL_OWNER } from '../db/repository.js';
 import './compass.css';
 import './editorial-shell.css';
@@ -98,7 +99,7 @@ function applyTextSize(size) {
  * guests persist to this device, accounts to the cloud (debounced).
  */
 function Compass({ state, recordedState, setState, persistChange, calculatorDraft, identity, onAccount, onSignOut, onEraseAll, onHome, onSignIn,
-  storageError, profiles, profileId, onSwitchProfile, onNewProfile, theme, onTheme, children }) {
+  storageError, cloudError, onRetrySync, profiles, profileId, onSwitchProfile, onNewProfile, theme, onTheme, children }) {
   const [today, setToday] = useState(todayISO);
   const [hardDayOpen, setHardDayOpen] = useState(false);
   const [tab, setTab] = useState(calculatorDraft ? 'plan' : 'today');
@@ -261,7 +262,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   } else if (settingsOpen) {
     surface = <Settings state={state} actions={actions} identity={identity} profileId={profileId}
         profiles={profiles} onSwitchProfile={onSwitchProfile} onNewProfile={onNewProfile}
-        onAccount={onAccount} onSignOut={onSignOut} onEraseAll={onEraseAll}
+        onAccount={onAccount} onSignOut={onSignOut} onEraseAll={onEraseAll} onRetrySync={onRetrySync}
         onClose={() => setSettingsOpen(false)} onOpenProfile={() => setProfileView('dossier')}
         focusConcurrent={focusConcurrent} theme={theme} onTheme={selectTheme} />;
   } else if (tab === 'today') {
@@ -290,6 +291,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
         onProfile={() => setProfileView('dossier')} profileOpen={Boolean(profileView)}
         onSettings={() => openSettings()} settingsOpen={settingsOpen} />
       {storageError && <p className="storage-error caution" role="alert">{storageError}</p>}
+      {cloudError && <p className="storage-error caution" role="status">{cloudError}</p>}
       {surface}
       <div hidden={!showCalculator}>
         <Calculator initialDraft={state.calculatorDraft || calculatorDraft} medication={state.medication}
@@ -352,93 +354,166 @@ function CompassGate({ theme, onTheme }) {
   const [savedRecord, setSavedRecord] = useState(null);
   const nextReceipt = useRef(0);
   const pendingWrites = useRef(new Map());
+  const openedRecord = useRef(null);
+  const localWrite = useRef(Promise.resolve());
+  const authWorkspace = useRef(null);
+  const syncPaused = useRef(false);
   const setState = useCallback(update => setRecord(current => ({
     ...current, state: typeof update === 'function' ? update(current.state) : update,
   })), []);
   const [profiles, setProfiles] = useState([]);
   const [profileId, setProfileId] = useState(null);
   const [storageError, setStorageError] = useState('');
+  const [cloudReadError, setCloudReadError] = useState(false);
+  const [cloudWriteError, setCloudWriteError] = useState(false);
   const [calculatorDraft, setCalculatorDraft] = useState(null);
   const [notice, setNotice] = useState('');
   const [accountMode, setAccountMode] = useState(null);
   const [publicView, setPublicView] = useState(() => window.location.hash === '#calculator' ? 'calculator' : null);
 
-  const enterGuest = async () => {
+  function openSavedRecord(owner, id, record) {
+    const saved = record ? { state: record, owner, profileId: id } : null;
+    openedRecord.current = saved;
+    setSavedRecord(saved);
+    setProfileId(record ? id : null);
+    setState(record);
+    setPhase(record ? 'app' : 'setup');
+  }
+
+  const enterGuest = async (isCurrent = () => !authWorkspace.current) => {
     setGuestMode(true);
     setIdentity({ kind: 'guest' });
+    setPhase('loading');
     try {
       const plans = await repository.list(LOCAL_OWNER);
+      if (!isCurrent()) return;
       if (plans.length) {
         const planId = plans[0].id;
-        setState(await repository.load(LOCAL_OWNER, planId));
-        setProfileId(planId);
+        const record = await repository.load(LOCAL_OWNER, planId);
+        if (!isCurrent()) return;
         setProfiles(plans);
-        setPhase('app');
+        openSavedRecord(LOCAL_OWNER, planId, record);
         return;
       }
       const legacy = loadGuestState();
       if (legacy) {
         const planId = crypto.randomUUID();
         await repository.save(LOCAL_OWNER, planId, legacy);
-        setProfileId(planId);
-        setState(legacy);
-        setPhase('app');
+        if (!isCurrent()) return;
+        setProfiles(await repository.list(LOCAL_OWNER));
+        if (isCurrent()) openSavedRecord(LOCAL_OWNER, planId, legacy);
         return;
       }
-      setPhase('setup');
+      if (isCurrent()) openSavedRecord(LOCAL_OWNER, null, null);
     } catch {
+      if (!isCurrent()) return;
       setNotice('Compass could not open local storage. Check whether your browser allows site storage.');
       setPhase('welcome');
     }
   };
 
-  const enterUser = async (session) => {
+  const enterUser = async (session, workspace) => {
     const user = { kind: 'user', userId: session.user.id, email: session.user.email };
+    const isCurrent = () => authWorkspace.current === workspace;
+    setPhase('loading');
+    setAccountMode(null);
+    setNotice('');
+    setCalculatorDraft(null);
+    setStorageError('');
+    setCloudWriteError(false);
+    closePublic();
+    let readFailed = false;
+    try {
+      await withCloudWorkspace(user.userId, () => downloadProfiles(user.userId, isCurrent));
+    } catch {
+      readFailed = true;
+    }
     try {
       const plans = await repository.list(user.userId);
-      const planId = plans[0]?.id || crypto.randomUUID();
-      const cloud = plans.length ? await repository.load(user.userId, planId) : await loadCloudState(user.userId);
-      if (cloud && !plans.length) await repository.save(user.userId, planId, migrate(cloud));
-      setGuestMode(false);
+      const planId = plans[0]?.id;
+      const record = planId ? await repository.load(user.userId, planId) : null;
+      if (!isCurrent()) return;
       setIdentity(user);
-      setAccountMode(null);
-      closePublic();
+      setCloudReadError(readFailed);
       setProfiles(plans);
-      setProfileId(cloud ? planId : null);
-      if (cloud) { setState(migrate(cloud)); setPhase('app'); } else { setPhase('setup'); }
+      if (record) onTheme(record.theme);
+      openSavedRecord(user.userId, planId, record);
     } catch {
-      setNotice('We couldn’t load your route just now. Check your connection and sign in again.');
-      await signOut();
+      if (!isCurrent()) return;
+      setNotice('Compass could not open this browser’s storage. Check your site storage settings and reload.');
+      setState(null);
+      setProfileId(null);
+      setIdentity(user);
       setPhase('welcome');
     }
   };
 
   useEffect(() => {
     let alive = true;
-    let handled = null;
-    const take = (session) => {
-      if (!alive || !session || handled === session.user.id) return;
-      handled = session.user.id;
-      setTimeout(() => { if (alive) enterUser(session); }, 0);
-    };
-    const off = onAuthChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') { handled = null; setPhase('recovery'); return; }
-      if (event === 'SIGNED_OUT') { handled = null; return; }
-      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') take(session);
-    });
-    getSession().then((session) => {
-      if (!alive) return;
-      if (session) take(session);
-      else if (getGuestMode()) enterGuest();
+    const openLocal = () => {
+      if (getGuestMode()) enterGuest(() => alive && !authWorkspace.current);
       else setPhase('welcome');
+    };
+    if (!cloudAvailable) {
+      openLocal();
+      return () => { alive = false; };
+    }
+    const off = onAuthChange((event, session) => {
+      if (!alive) return;
+      if (event === 'SIGNED_OUT') {
+        if (authWorkspace.current) {
+          authWorkspace.current = null;
+          leaveToWelcome();
+        }
+        return;
+      }
+      if (event === 'INITIAL_SESSION' && !session && !authWorkspace.current) {
+        openLocal();
+        return;
+      }
+      if (event === 'PASSWORD_RECOVERY' && session) {
+        authWorkspace.current = { userId: session.user.id };
+        setAccountMode(null);
+        setPhase('recovery');
+        return;
+      }
+      if (!session || !['SIGNED_IN', 'INITIAL_SESSION'].includes(event) ||
+          authWorkspace.current?.userId === session.user.id) return;
+      const workspace = { userId: session.user.id };
+      authWorkspace.current = workspace;
+      // Supabase dispatches auth events while it holds its session lock.
+      setTimeout(() => {
+        if (alive && authWorkspace.current === workspace) enterUser(session, workspace);
+      }, 0);
     });
-    return () => { alive = false; off(); };
+    return () => { alive = false; authWorkspace.current = null; off(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => { window.scrollTo(0, 0); }, [phase]);
 
   const owner = identity?.kind === 'user' ? identity.userId : LOCAL_OWNER;
+  const accountOwner = identity?.kind === 'user' ? owner : null;
+
+  const syncNow = useCallback(async () => {
+    const workspace = authWorkspace.current;
+    const isCurrent = () => Boolean(accountOwner && workspace?.userId === accountOwner &&
+      authWorkspace.current === workspace && !syncPaused.current);
+    if (!isCurrent()) return;
+    try {
+      await withCloudWorkspace(accountOwner, () => uploadProfiles(accountOwner, isCurrent));
+      if (isCurrent()) setCloudWriteError(false);
+    } catch {
+      if (isCurrent()) setCloudWriteError(true);
+    }
+  }, [accountOwner]);
+
+  useEffect(() => {
+    if (!accountOwner || phase === 'loading' || phase === 'recovery') return undefined;
+    const timer = setTimeout(syncNow, 450);
+    window.addEventListener('online', syncNow);
+    return () => { clearTimeout(timer); window.removeEventListener('online', syncNow); };
+  }, [accountOwner, phase, savedRecord, syncNow]);
 
   function persistChange(update) {
     if (identity?.kind === 'sample') {
@@ -455,6 +530,8 @@ function CompassGate({ theme, onTheme }) {
 
   useEffect(() => {
     if (!state || !profileId || !identity || identity.kind === 'sample') return undefined;
+    if (openedRecord.current?.state === state && openedRecord.current?.profileId === profileId &&
+        openedRecord.current?.owner === owner) return undefined;
     let active = true;
     const settle = error => {
       for (const [id, request] of pendingWrites.current) {
@@ -464,7 +541,9 @@ function CompassGate({ theme, onTheme }) {
         else request.resolve();
       }
     };
-    repository.save(owner, profileId, state).then(() => {
+    const write = repository.save(owner, profileId, state);
+    localWrite.current = write;
+    write.then(() => {
       if (active) setSavedRecord({ state, owner, profileId });
       settle();
       if (!active) return;
@@ -503,6 +582,10 @@ function CompassGate({ theme, onTheme }) {
     setState(null); setIdentity(null); setNotice('');
     setProfileId(null); setProfiles([]);
     setCalculatorDraft(null);
+    setSavedRecord(null);
+    setStorageError('');
+    setCloudReadError(false);
+    setCloudWriteError(false);
     setAccountMode(null);
     setPhase('welcome');
   };
@@ -531,22 +614,46 @@ function CompassGate({ theme, onTheme }) {
   const publicHeader = <ShellHeader theme={theme} onTheme={onTheme} onHome={goHome} onSignIn={openSignIn} />;
 
   async function switchProfile(id) {
-    if (state && profileId) await repository.save(owner, profileId, state);
+    const workspace = authWorkspace.current;
+    if (state && profileId) await localWrite.current;
     const record = await repository.load(owner, id);
     if (!record) throw new Error('Compass could not open that profile.');
+    const plans = await repository.list(owner);
+    if (authWorkspace.current !== workspace) return;
     setCalculatorDraft(null);
-    setState(record);
-    setProfileId(id);
-    setPhase('app');
+    setProfiles(plans);
+    if (accountOwner) onTheme(record.theme);
+    openSavedRecord(owner, id, record);
   }
+
+  async function exitAccount() {
+    try {
+      await localWrite.current.catch(() => {});
+      syncPaused.current = true;
+      await signOut();
+    } catch {
+      setStorageError('Compass could not sign out. Check your connection and try again.');
+    } finally { syncPaused.current = false; }
+  }
+
+  const cloudError = cloudReadError
+    ? 'Compass couldn’t load your cloud profiles. Reload when you have a connection to check for them.'
+    : cloudWriteError ? 'Cloud sync paused. Changes saved on this device will sync when you reconnect or retry in Settings.' : '';
 
   if (phase === 'loading') return <main className="page" aria-busy="true" />;
 
   if (phase === 'recovery') {
     return <>
-      {publicHeader}
-      <main className="page welcome welcome--sub"><AccountForm initialMode="reset" /></main>
-      {accountDialog}
+      <main className="page welcome welcome--sub">
+        <AccountForm initialMode="reset" onPasswordSaved={async () => {
+          const session = await getSession();
+          if (session && authWorkspace.current?.userId === session.user.id) {
+            await enterUser(session, authWorkspace.current);
+          }
+        }} />
+        <button className="door" onClick={exitAccount}>Cancel and sign out</button>
+        {storageError && <p role="alert">{storageError}</p>}
+      </main>
     </>;
   }
 
@@ -567,9 +674,10 @@ function CompassGate({ theme, onTheme }) {
           notice={notice}
           onCalculator={() => setPublicView('calculator')}
           onExplore={setPublicView}
-          onCreateAccount={identity?.kind === 'user' ? undefined : () => setAccountMode('signup')}
-          onGuest={() => resumeKind === 'guest' ? setPhase('app') : enterGuest()}
-          onSample={() => {
+          onSignOut={accountOwner ? exitAccount : undefined}
+          onCreateAccount={cloudAvailable && identity?.kind !== 'user' ? () => setAccountMode('signup') : undefined}
+          onGuest={() => accountOwner ? setPhase('setup') : resumeKind === 'guest' ? setPhase('app') : enterGuest()}
+          onSample={accountOwner ? undefined : () => {
             setGuestMode(false);
             setIdentity({ kind: 'sample' });
             setProfileId(null);
@@ -585,10 +693,13 @@ function CompassGate({ theme, onTheme }) {
   if (phase === 'setup') {
     return <>
       {publicHeader}
+      {cloudError && <p className="storage-error caution" role="status">{cloudError}</p>}
       <Setup identity={identity.kind} onDone={finishSetup} onExploreCalculator={() => setPublicView('calculator')}
         backupTools={<>
           <BackupImport owner={owner} onImported={id => switchProfile(id)} />
           {profileId && <button className="door" onClick={() => setPhase('app')}>Return to current profile</button>}
+          {accountOwner && <button className="door" onClick={exitAccount}>Sign out</button>}
+          {storageError && <p role="alert">{storageError}</p>}
         </>} />
       {accountDialog}
     </>;
@@ -610,21 +721,40 @@ function CompassGate({ theme, onTheme }) {
       profiles={profiles}
       profileId={profileId}
       storageError={storageError}
+      cloudError={cloudError}
+      onRetrySync={syncNow}
       onSwitchProfile={switchProfile}
       onNewProfile={() => setPhase('setup')}
-      onAccount={openSignIn}
+      onAccount={identity.kind === 'sample' ? leaveToWelcome : cloudAvailable ? openSignIn : undefined}
       onHome={goHome}
       onSignIn={identity.kind === 'sample' ? leaveToWelcome : openSignIn}
       theme={theme}
       onTheme={onTheme}
-      onSignOut={async () => { await signOut(); leaveToWelcome(); }}
+      onSignOut={exitAccount}
       onEraseAll={async () => {
+        syncPaused.current = true;
+        setPhase('loading');
         try {
-          if (identity.kind === 'user') await deleteCloudState(identity.userId);
+          await localWrite.current.catch(() => {});
+          if (identity.kind === 'user') {
+            await withCloudWorkspace(owner, async () => {
+              await deleteCloudState(owner);
+              await repository.erase(owner);
+            });
+            openSavedRecord(owner, null, null);
+            setProfiles([]);
+            setCloudReadError(false);
+            setCloudWriteError(false);
+            setStorageError('');
+            return;
+          }
           await repository.erase(owner);
           if (identity.kind === 'guest') eraseGuest();
           leaveToWelcome();
-        } catch { setStorageError('Compass could not finish deleting this workspace. Please try again.'); }
+        } catch {
+          setStorageError('Compass could not finish deleting this workspace. Please try again.');
+          if (authWorkspace.current?.userId === accountOwner || !accountOwner) setPhase('app');
+        } finally { syncPaused.current = false; }
       }}
     >
       {accountDialog}

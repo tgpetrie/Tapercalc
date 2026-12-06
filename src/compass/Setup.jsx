@@ -225,8 +225,8 @@ export default function Setup({ onDone, identity, onExploreCalculator, backupToo
         )}
         <p className="setup__privacy welcome__fine--plain">
           {identity === 'guest'
-            ? 'Saved on this device only. You can create an account later from Settings.'
-            : 'Saved in your local workspace on this device. You can export a backup from Settings.'}
+            ? 'Saved on this device only. You can export a backup from Settings.'
+            : 'Saved on this device and synced to your account when connected. You can export a backup from Settings.'}
         </p>
       </form>
 

@@ -54,12 +54,18 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
 });
 
 test('the signed-in header and Settings share the device theme', async ({ page }) => {
+  test.skip(!process.env.COMPASS_TEST_CLOUD, 'Requires a cloud-configured test build');
   const user = { id: 'eb1dc168-9600-4c68-b6fa-9cf3781bfa18', aud: 'authenticated', email: 'test@example.com' };
   const state = freshState({ medication: 'Diazepam', dose: 4 });
   await page.route(/\/auth\/v1\/token\?grant_type=password/, route => route.fulfill({
     json: { access_token: 'test-session', refresh_token: 'test-refresh', expires_in: 3600, user },
   }));
   await page.route(/\/rest\/v1\/routes(?:\?|$)/, route => route.fulfill({ json: [{ state }] }));
+  await page.route(/\/rest\/v1\/compass_profiles(?:\?|$)/, route => route.fulfill({
+    status: route.request().method() === 'GET' ? 200 : 201,
+    json: [],
+  }));
+  await page.route(/\/rest\/v1\/share_links(?:\?|$)/, route => route.fulfill({ json: [] }));
   await page.goto('/');
   await preference(page, 'Sign in').click();
   const dialog = page.getByRole('dialog', { name: 'Welcome back' });

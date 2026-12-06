@@ -6,7 +6,32 @@ import { cleanDossier } from '../compass/dossier.js';
 import { addRestPoint, freshState, saveDoseEntry, setNote } from '../compass/model.js';
 import { CORE_SYMPTOMS, STARTER_ACTIVITIES, saveCheckInTag, toggleCheckInTag, toggleCheckInWindow, updateCheckIn } from '../compass/dailyCheckIn.js';
 import { createCompassDb, LEGACY_TABLES } from './compassDb.js';
-import { createRepository } from './repository.js';
+import { createRepository, needsCloudSync } from './repository.js';
+
+test('a cloud pull and an older upload acknowledgment leave newer local edits queued', async t => {
+  const db = createCompassDb('compass-sync-queue-test');
+  t.after(() => db.delete());
+  const repository = createRepository(db);
+  const first = freshState({ medication: 'Diazepam', dose: 4 });
+  await repository.save('account', 'profile', first, { cloudRevision: 'remote-1' });
+  assert.equal(needsCloudSync((await repository.list('account'))[0]), false);
+
+  await repository.save('account', 'profile', { ...first, timeFormat: '24h' });
+  const [uploading] = await repository.list('account');
+  const latest = { ...first, timeFormat: '24h', profileLabel: 'Latest' };
+  await repository.save('account', 'profile', latest);
+  await repository.markSynced('account', 'profile', uploading.revision, uploading.revision);
+  await repository.save('account', 'profile', first, { cloudRevision: 'remote-2' });
+  await repository.removeSyncedProfile('account', 'profile', 'remote-1');
+
+  const [pending] = await repository.list('account');
+  assert.equal(needsCloudSync(pending), true);
+  assert.equal((await repository.load('account', 'profile')).profileLabel, 'Latest');
+  const backup = await repository.exportBackup('account');
+  assert.equal('syncedRevision' in backup.plans[0], false);
+  await repository.markSynced('account', 'profile', pending.revision, pending.revision);
+  assert.equal(needsCloudSync((await repository.list('account'))[0]), false);
+});
 
 test('upgrading an existing version-one database seeds check-in catalogs for saved profiles', async t => {
   const name = 'compass-v1-upgrade-test';

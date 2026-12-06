@@ -1,6 +1,6 @@
 import { DoorGrid } from './CompassIcons.jsx';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { signUp, signIn, sendReset, setNewPassword, friendly } from './auth.js';
+import { cloudAvailable, signUp, signIn, sendReset, setNewPassword, friendly } from './auth.js';
 
 /**
  * Welcome — the front door. No route is shown here; nothing about anyone's
@@ -52,7 +52,7 @@ function CompassDial() {
   </svg>;
 }
 
-export default function Welcome({ resume, onResume, onGuest, onSample, onCalculator, onExplore, onCreateAccount, notice }) {
+export default function Welcome({ resume, onResume, onGuest, onSample, onCalculator, onExplore, onCreateAccount, onSignOut, notice }) {
   return (
     <main className="page welcome landing">
       <section className="landing__hero">
@@ -71,7 +71,9 @@ export default function Welcome({ resume, onResume, onGuest, onSample, onCalcula
             </button>
             <button className="door" type="button" onClick={onCalculator}>Open taper calculator</button>
           </div>
-          <p className="welcome__fine--plain">Your workspace is stored privately on this device. Use a Compass backup to move it between devices.</p>
+          <p className="welcome__fine--plain">{onSignOut
+            ? 'Your account profiles are saved on this device and synced to Supabase.'
+            : 'Your guest workspace is stored privately on this device. Use a Compass backup to move it between devices.'}</p>
         </div>
         <div className="landing__hero-art"><CompassDial /></div>
       </section>
@@ -82,6 +84,7 @@ export default function Welcome({ resume, onResume, onGuest, onSample, onCalcula
       </section>
 
       <div className="landing__account">
+        {onSignOut && <button className="margin-link" type="button" onClick={onSignOut}>Sign out</button>}
         {onCreateAccount && <div className="welcome__account-links">
           <button className="margin-link" type="button" onClick={onCreateAccount}>Create an account</button>
         </div>}
@@ -127,7 +130,7 @@ export function SignInDialog({ initialMode = 'signin', onClose, onGuest, footer 
   </dialog>;
 }
 
-export function AccountForm({ initialMode, titleId, onGuest }) {
+export function AccountForm({ initialMode, titleId, onGuest, onPasswordSaved }) {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -155,6 +158,7 @@ export function AccountForm({ initialMode, titleId, onGuest }) {
       } else if (mode === 'reset') {
         await setNewPassword(password);
         setInfo('Password saved.');
+        await onPasswordSaved?.();
       }
     } catch (err) {
       setError(friendly(err));
@@ -168,6 +172,12 @@ export function AccountForm({ initialMode, titleId, onGuest }) {
   const showPassword = mode !== 'forgot';
   const Title = titleId ? 'h2' : 'h1';
 
+  if (!cloudAvailable) return <>
+    <Title className="welcome__title" id={titleId}>{c.title}</Title>
+    <p>Cloud accounts aren’t enabled here. You can keep your taper record on this device and export a JSON backup anytime.</p>
+    {onGuest && <button className="door sign-in-dialog__guest" type="button" onClick={onGuest}>Continue as guest</button>}
+  </>;
+
   return (
     <>
       <section className="welcome__intro">
@@ -175,6 +185,7 @@ export function AccountForm({ initialMode, titleId, onGuest }) {
       </section>
 
       <form className="welcome__form" onSubmit={submit}>
+        {mode === 'signup' && <p>Account profiles sync to Supabase. To move an existing guest profile into your account, export a JSON backup and restore it after signing in.</p>}
         {showEmail && (
           <label className="welcome__field">
             <span>Email</span>
@@ -185,7 +196,7 @@ export function AccountForm({ initialMode, titleId, onGuest }) {
         {showPassword && (
           <label className="welcome__field">
             <span>{mode === 'reset' ? 'New password' : 'Password'}</span>
-            <input type="password" required minLength={8}
+            <input type="password" required minLength={mode === 'signin' ? undefined : 8}
               autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
               value={password} onChange={(e) => setPassword(e.target.value)} />
             {mode !== 'signin' && <small>At least 8 characters.</small>}
@@ -210,7 +221,7 @@ export function AccountForm({ initialMode, titleId, onGuest }) {
         {mode === 'signup' && <button onClick={() => go('signin')}>Already have an account? Sign in</button>}
         {mode === 'forgot' && <button onClick={() => go('signin')}>Back to sign in</button>}
       </div>
-      {onGuest && <button className="door sign-in-dialog__guest" type="button" onClick={onGuest}>Continue as guest</button>}
+      {onGuest && <button className="door sign-in-dialog__guest" type="button" onClick={onGuest} disabled={busy}>Continue as guest</button>}
     </>
   );
 }

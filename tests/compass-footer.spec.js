@@ -85,8 +85,9 @@ test('the shared shell covers recorded views, clinical guides and the print layo
 });
 
 test('the standalone share link and its printable summary include the copyright', async ({ page }) => {
+  test.skip(!process.env.COMPASS_TEST_CLOUD, 'Requires a cloud-configured test build');
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.route('**/rest/v1/rpc/get_shared_summary', route => route.fulfill({
+  await page.route('**/rest/v1/rpc/get_compass_shared_summary', route => route.fulfill({
     json: { medication: 'Diazepam', startDate: '2026-10-26', events: [], journal: {} },
   }));
   await page.goto('/?share=test');

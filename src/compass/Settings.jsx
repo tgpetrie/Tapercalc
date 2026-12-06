@@ -1,7 +1,7 @@
 import { formatClockTime } from './journalDisplay.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { canPromptInstall, promptInstall, isStandalone, isIOS, downloadReminder } from './install.js';
-import { getShare, createShare, deleteShare, saveCloudState } from './auth.js';
+import { getShare, createShare, deleteShare, saveSharedSnapshot } from './auth.js';
 import { daysWalked, fmtDose, currentDose } from './model.js';
 import { BackupExport, BackupImport } from './BackupControls.jsx';
 import { LOCAL_OWNER } from '../db/repository.js';
@@ -55,14 +55,14 @@ function ShareRow({ userId, state }) {
     try { await fn(); } catch { setError('That didn’t work just now. Please try again.'); }
     setBusy(false);
   };
-  const saveSharedSnapshot = include => {
-    const { clinicNotes, revisionHistory, calculatorDraft, profileLabel, concurrentMedications,
-      dailyLogs, symptomCatalog, dailySupportCatalog, ...record } = state;
-    const events = record.events.map(({ symptomTags, note, ...event }) => ({ ...event,
-      ...(include && event.kind !== 'hold' && note ? { note } : {}) }));
-    const journal = Object.fromEntries(Object.entries(record.journal).map(([date, { note, ...entry }]) =>
-      [date, { ...entry, ...(include && note ? { note } : {}) }]));
-    return saveCloudState(userId, { ...record, events, journal });
+  const publish = include => {
+    const events = state.events.map(({ date, dose, kind, endsOn, lengthDays, isOpenEnded, note }) => ({
+      date, dose, kind, endsOn, lengthDays, isOpenEnded,
+      ...(include && kind !== 'hold' && note ? { note } : {}),
+    }));
+    const journal = Object.fromEntries(Object.entries(state.journal).map(([date, { marked, weather, note }]) =>
+      [date, { marked, weather, ...(include && note ? { note } : {}) }]));
+    return saveSharedSnapshot(userId, { medication: state.medication, startDate: state.startDate, events, journal });
   };
 
   return (
@@ -81,7 +81,7 @@ function ShareRow({ userId, state }) {
           </p>
           <div className="settings__actions">
             <button className="door" onClick={() => navigator.clipboard?.writeText(url)}>copy link</button>
-            <button className="door" disabled={busy} onClick={() => run(() => saveSharedSnapshot(share.include_notes))}>Update snapshot</button>
+            <button className="door" disabled={busy} onClick={() => run(() => publish(share.include_notes))}>Update snapshot</button>
             <button className="door" disabled={busy}
               onClick={() => run(async () => { await deleteShare(userId); setShare(null); })}>stop sharing</button>
           </div>
@@ -95,7 +95,7 @@ function ShareRow({ userId, state }) {
           <div className="settings__actions">
             <button className="door" disabled={busy}
               onClick={() => run(async () => {
-                await saveSharedSnapshot(includeNotes);
+                await publish(includeNotes);
                 setShare(await createShare(userId, includeNotes));
               })}>
               create a private link
@@ -109,7 +109,7 @@ function ShareRow({ userId, state }) {
 }
 
 export default function Settings({ state, actions, identity, profileId, profiles, onSwitchProfile, onNewProfile,
-  onAccount, onSignOut, onEraseAll, onClose, onOpenProfile, focusConcurrent, theme, onTheme }) {
+  onAccount, onSignOut, onEraseAll, onClose, onOpenProfile, onRetrySync, focusConcurrent, theme, onTheme }) {
   const [confirmErase, setConfirmErase] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [medicineDraft, setMedicineDraft] = useState(state.concurrentMedications || []);
@@ -136,6 +136,7 @@ export default function Settings({ state, actions, identity, profileId, profiles
           <span className="settings__value" style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
             {identity.email}
             <button className="door" onClick={onSignOut}>sign out</button>
+            <button className="door" onClick={onRetrySync}>Sync now</button>
           </span>
         ) : identity.kind === 'sample' ? (
           <span className="settings__value" style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -145,7 +146,7 @@ export default function Settings({ state, actions, identity, profileId, profiles
         ) : (
           <span className="settings__value" style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
             guest — saved on this device only
-            <button className="door" onClick={onAccount}>create account or sign in</button>
+            {onAccount && <button className="door" onClick={onAccount}>create account or sign in</button>}
           </span>
         )}
       </div>
@@ -172,7 +173,9 @@ export default function Settings({ state, actions, identity, profileId, profiles
 
       {identity.kind !== 'sample' && <section className="settings__block settings-backup" aria-labelledby="settings-backup-title">
         <h2 className="settings__label" id="settings-backup-title">Local backup</h2>
-        <p className="settings-backup__trust">Your logs stay on this device—export a backup anytime.</p>
+        <p className="settings-backup__trust">{identity.kind === 'user'
+          ? 'Your account logs are saved here and synced to Supabase. Export a copy anytime.'
+          : 'Your logs stay on this device—export a backup anytime.'}</p>
         <div className="settings__actions">
           <BackupExport owner={owner} />
           <BackupImport owner={owner} onImported={onSwitchProfile} />
