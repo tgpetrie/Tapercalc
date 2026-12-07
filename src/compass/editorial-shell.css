@@ -296,7 +296,6 @@
   .compass .page.landing { padding-block-start: 32px; }
   .compass .page.setup { gap: 12px; }
   .landing__hero { padding-block: 8px; }
-  .landing__dial { width: min(100%, 360px); }
 }
 @media (max-width: 420px) {
   .variant-switcher button[aria-pressed='false'] .variant-switcher__label { display: none; }
@@ -335,33 +334,16 @@
   30% { transform: rotate(-2.5deg); }
   65% { transform: rotate(2deg); }
 }
-/* One centred axis, like an instrument on a table: the words above, the
-   compass in the middle, the way in below. */
-.landing__hero { justify-items: center; text-align: center; gap: clamp(8px, 2vw, 24px); padding-block: clamp(4px, 1.5vw, 20px) 0; }
-.landing__hero-copy { display: contents; }
-.landing__hero-copy .welcome__intro { order: 1; align-items: center; }
-.landing__hero-art { order: 2; width: 100%; height: clamp(200px, min(25vw, 34vh), 400px); }
-.landing__hero-copy .welcome__actions { order: 3; justify-content: center; }
-.compass .page.landing h1 { max-width: 14ch; margin-inline: auto; }
-.landing .welcome__lede { margin-inline: auto; max-width: 40ch; }
-.landing .editorial-kicker { justify-content: center; white-space: nowrap; }
-.landing .editorial-kicker::before {
-  content: '';
-  flex: 0 1 6rem;
-  block-size: 6px;
-  border-block-end: 1px solid var(--accent-brass);
-  background: repeating-linear-gradient(90deg, var(--accent-brass) 0 1px, transparent 1px 9px);
-  opacity: 0.7;
-}
-.landing__dial { width: min(100%, 560px); }
+/* Words on the left, the instrument on the right; stacked on phones. */
+.landing__hero { padding-block: clamp(4px, 2vw, 32px); }
+.landing__hero-art { width: 100%; height: clamp(220px, 62vw, 360px); }
+.landing__dial { width: min(100%, 440px); }
 @media (min-width: 900px) {
-  .landing__dial { width: min(100%, 540px, 56vh); }
+  .landing__hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: min(64vh, 600px); }
+  .landing__hero-art { height: auto; }
+  .landing__dial { width: min(100%, 540px); }
 }
 @media (min-width: 1600px) {
-  .landing__dial { width: min(100%, 640px, 56vh); }
+  .landing__dial { width: min(100%, 640px); }
   .compass .page.landing .editorial-display { font-size: 5.5rem; }
-}
-.landing .editorial-kicker::before, .landing .editorial-kicker::after { flex: 0 0 4rem; }
-@media (max-width: 420px) {
-  .landing .editorial-kicker::before, .landing .editorial-kicker::after { flex-basis: 2rem; }
 }
