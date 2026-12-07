@@ -17,12 +17,17 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   const variants = page.getByRole('group', { name: 'Visual variation' });
   await expect(root).toHaveAttribute('data-theme', 'dark');
   const homeRail = page.getByRole('region', { name: 'Resources for your taper' }).locator('.editorial-rail');
-  for (const width of [375, 768, 1280]) {
+  const homeSection = page.getByRole('region', { name: 'Resources for your taper' });
+  for (const width of [375, 768, 1280, 2560]) {
     await page.setViewportSize({ width, height: 850 });
     await expect(homeRail).toBeVisible();
     const viewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
     const railBox = await homeRail.boundingBox();
-    expect(Math.abs(railBox.x + railBox.width - viewportWidth)).toBeLessThan(2);
+    // Narrow screens let the rail peek to the screen edge; once the page is a
+    // centred column the rail stops at the column edge.
+    const sectionBox = await homeSection.boundingBox();
+    const edge = width < 1200 ? viewportWidth : sectionBox.x + sectionBox.width;
+    expect(Math.abs(railBox.x + railBox.width - edge)).toBeLessThan(2);
     expect(await homeRail.evaluate(rail => rail.scrollWidth > rail.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewportWidth);
   }
