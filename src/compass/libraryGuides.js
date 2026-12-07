@@ -1,5 +1,6 @@
 import { CLINICAL_RESOURCES as sources } from '../data/resources.js';
 import { vaccinationGuidance } from './vaccinationGuidance.js';
+import { MYTH_BUSTER_ID } from './mythBuster.js';
 
 export const LIBRARY_GUIDES = [
   {
@@ -25,6 +26,7 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'dependence-and-addiction',
+    related: ['guide-asam-benzodiazepine'],
     title: 'Addiction vs. Physical Dependence',
     hint: 'what withdrawal, tolerance, and use disorder mean',
     topics: [
@@ -37,6 +39,7 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'benzodiazepine-supplements',
+    related: ['guide-asam-benzodiazepine'],
     title: 'Vitamins & Supplements While Taking Benzodiazepines',
     hint: 'documented interactions and what the evidence can tell us',
     topics: [
@@ -59,6 +62,7 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'benzodiazepine-vaccination',
+    related: [MYTH_BUSTER_ID],
     title: 'Vaccination While Taking Benzodiazepines',
     hint: 'what CDC screening guidance says and what to tell your provider',
     intro: vaccinationGuidance.bottomLine,
@@ -70,6 +74,7 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'psychedelics-and-tapering',
+    related: [MYTH_BUSTER_ID],
     title: "Psychedelics, 'How to Change Your Mind' & Tapering",
     hint: 'what the studies can tell us, medication interactions, and when to discuss timing',
     category: 'Medication / Taper Education',
@@ -102,6 +107,13 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'interactions',
+    related: ['guide-nice-ng215', MYTH_BUSTER_ID],
+    actions: [{ row: [
+      { open: 'summary', label: 'Clinician Printout', style: 'door', record: true },
+      { open: 'print-pocket', label: 'Open Pocket Card', style: 'door' },
+      { open: 'benzodiazepine-supplements', label: 'Vitamins & supplements' },
+      { open: 'benzodiazepine-vaccination', label: 'Vaccination' },
+    ] }],
     title: 'Other Medicines, Alcohol & Interactions',
     hint: 'bring your full medicine list to a review',
     topics: [
@@ -114,18 +126,8 @@ export const LIBRARY_GUIDES = [
       ['NICE NG215 withdrawal recommendations', sources.niceRecommendations], ['FDA ciprofloxacin prescribing information', sources.fluoroquinolones]],
   },
   {
-    id: 'what-to-expect',
-    title: 'What to Expect Along the Way',
-    hint: 'delayed withdrawal, rebound, and returning symptoms',
-    topics: [
-      ['Symptoms can arrive late', 'ASAM notes that symptoms after a reduction may take up to a week to appear and can become more noticeable near the end of a taper. NICE also recognizes delayed onset and symptoms that change over time. Record the date and what you noticed so you and your prescriber can look at the pattern together.'],
-      ['Withdrawal, rebound, or returning symptoms?', 'A surge in anxiety, restlessness, or insomnia after a reduction can reflect withdrawal or rebound. New symptoms or familiar symptoms that feel different can be clues. A single difficult day cannot tell you whether the original condition has returned or how long symptoms will last. Ask your care team to help assess the pattern and other causes.'],
-    ],
-    links: [['ASAM Patient Guide', sources.patient], ['FDA benzodiazepine boxed warning', sources.fda],
-      ['NICE NG215 withdrawal recommendations', sources.niceRecommendations]],
-  },
-  {
     id: 'persistent-symptoms',
+    related: ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
     title: 'Longer Recovery Windows',
     hint: 'when symptoms linger after a taper, for some people',
     evidence: 'guideline',
@@ -138,12 +140,21 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'behavioral-tools',
+    layout: 'grid',
+    smallStart: {
+      title: 'Try one small start',
+      label: 'Choose a first step',
+      steps: [
+        ['Start in bed', 'Shift into a comfortable position or sit up with support. Pause and decide whether to stay there.'],
+        ['Move to a seat', 'If you feel steady, place your feet on the floor, pause, and move to a nearby seat with help if needed.'],
+        ['Freshen up', 'Pick one option: a washcloth at the bedside, a wash at the sink, or a short rinse if that feels safe.'],
+      ],
+      note: 'You can stop at any point.',
+    },
     title: 'Evidence-Backed Support & Therapies',
     hint: 'CBT, CBT-I, DBT skills, grounding, and hard mornings',
     intro: 'Choose one exercise for the moment you are in. You can pause, make it smaller, or ask someone to help.',
     topics: [
-      ['Getting out of bed on a hard morning', 'Pick a first step you can do safely. Change position, sit up with support, or put your feet on the floor if you feel steady. Pause there. For washing, choose what fits today: a cloth at the bedside, a wash at the sink, or a short assisted rinse if you need one. You can stop at any point.'],
-      ['Offer help without pressure', 'Ask what would make the next step easier. Offer two choices, such as quiet company or bringing a washcloth. Give the person time to decide and honor a request to pause.'],
       ['DBT-informed pause', 'Pause before reacting. Create a little space, notice a body sensation or an urge, and choose one action that fits the situation. Try it with a small frustration first so it is familiar on harder days.'],
       ['Ground with one neutral sensation', 'Notice a point of contact, such as fabric against your hand or the chair supporting you. Describe one detail quietly to yourself. On a sensory-heavy day, one detail is enough.'],
       ['Give a fear spike a little time', 'Name what you know, such as when the symptoms started, and what you are still unsure about. Pick one way to get support or an answer. If symptoms are new or severe, contact your care team rather than assuming they come from withdrawal.'],
@@ -167,6 +178,12 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'nervous-system',
+    related: ['guide-asam-benzodiazepine', 'guide-nice-ng215'],
+    escalation: 'full',
+    actions: [
+      { open: 'waves', label: 'Read about waves and windows' },
+      { open: 'vision-and-sensory-symptoms', label: 'Read about vision and sensory changes' },
+    ],
     title: 'The Dysregulated Nervous System',
     hint: 'recognize patterns and choose a gentler next step',
     intro: 'GABA helps quiet brain activity, like a brake. Glutamate supports excitation, and noradrenaline helps the body respond to stress. With regular benzodiazepine use, the nervous system adapts. Changes in dose can leave it temporarily more reactive while it adjusts. It can feel involuntary and intensely physical, even when you follow your taper plan closely.',
