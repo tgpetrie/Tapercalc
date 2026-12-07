@@ -429,3 +429,7 @@
 .wave-triage__block:last-child { border-block-end: 1px solid var(--hairline); }
 .compass .library .wave-triage__block h4 { margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 400; }
 .wave-triage__block ul { margin: 0; padding-inline-start: 1.1rem; }
+/* Desktop has room for every pill; phones keep the single scrolling strip. */
+@media (min-width: 641px) {
+  .compass .page.library .library-index .library-topics { flex-wrap: wrap; overflow-x: visible; }
+}
