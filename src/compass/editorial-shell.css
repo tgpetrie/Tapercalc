@@ -129,12 +129,17 @@
   to { transform: rotate(360deg); }
 }
 
-.editorial-rail-frame { position: relative; min-width: 0; }
+.editorial-rail-frame { position: relative; min-width: 0; --rail-bleed: var(--page-edge); }
 @media screen {
   .compass { container-type: inline-size; }
   .editorial-rail-frame {
     /* The shell's inline size excludes a reserved desktop scrollbar. */
     --page-edge: max(var(--workspace-gutter), calc((100cqw - var(--workspace-max)) / 2 + var(--workspace-gutter)));
+  }
+  /* Once the page is a centred column, the rail stops at the column's edge
+     instead of bleeding to the far side of a wide screen. */
+  @container (min-width: 1160px) {
+    .editorial-rail-frame { --rail-bleed: 0px; }
   }
 }
 .editorial-rail-frame > .editorial-rail {
@@ -142,14 +147,14 @@
   display: grid;
   grid-template-columns: none;
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% + var(--page-edge) - 19px) / 1.18);
+  grid-auto-columns: calc((100% + var(--rail-bleed) - 19px) / 1.18);
   gap: var(--rail-gap);
-  margin-inline-end: calc(-1 * var(--page-edge));
-  padding: 4px var(--page-edge) 12px 3px;
+  margin-inline-end: calc(-1 * var(--rail-bleed));
+  padding: 4px var(--rail-bleed) 12px 3px;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 3px var(--page-edge);
+  scroll-padding-inline: 3px var(--rail-bleed);
   scrollbar-width: thin;
   scrollbar-color: var(--action-border) transparent;
 }
@@ -242,11 +247,11 @@
 }
 
 @media (min-width: 640px) {
-  .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--page-edge) - 35px) / 2.18); }
+  .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--rail-bleed) - 35px) / 2.18); }
 }
 @media (min-width: 900px) {
   .landing__hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
-  .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--page-edge) - 51px) / 3.18); }
+  .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--rail-bleed) - 51px) / 3.18); }
   .editorial-rail-controls {
     display: flex;
     gap: 6px;
