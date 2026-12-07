@@ -1,6 +1,8 @@
 import React from 'react';
 import { CompassIcon } from './CompassIcons.jsx';
 import { MYTH_BUSTER_ID } from './mythBuster.js';
+import ReaderContext from './ReaderContext.jsx';
+import { readerPicks, useReader } from './readerContext.js';
 import './library-index.css';
 
 export const EVIDENCE_LABELS = { guideline: 'CLINICAL GUIDELINE', experience: 'PATIENT EXPERIENCE' };
@@ -33,17 +35,18 @@ export function groupFor(entry) {
   return GROUP_OF[entry.id] || 'understand';
 }
 
-function LibraryRow({ entry, onOpen }) {
+function LibraryRow({ entry, onOpen, rowKey }) {
   return <li>
-    <button className="library-row" type="button" data-entry={entry.id}
-      onClick={() => onOpen(entry.url ? `video/${entry.id}` : entry.id)}>
+    <button className="library-row" type="button" data-entry={rowKey || entry.id}
+      onClick={() => onOpen(entry.url ? `video/${entry.id}` : entry.id, rowKey)}>
       <span className="library-row__title">{entry.title}</span>
       {entry.hint && <span className="library-row__hint">{entry.hint}</span>}
     </button>
   </li>;
 }
 
-export default function LibraryIndex({ entries, videos, query, setQuery, topic, setTopic, onOpen, onRecord }) {
+export default function LibraryIndex({ entries, videos, query, setQuery, topic, setTopic, onOpen, onRecord, state, today }) {
+  const [reader] = useReader();
   const rawSearch = query.trim();
   const overview = !rawSearch && topic === 'all';
   const words = rawSearch.toLowerCase().split(/\s+/).filter(Boolean);
@@ -51,13 +54,15 @@ export default function LibraryIndex({ entries, videos, query, setQuery, topic, 
     (topic === 'all' || groupFor(entry) === topic) &&
     words.every(word => `${entry.title} ${entry.hint} ${entry.search || ''}`.toLowerCase().includes(word)));
   const filtered = !overview;
-  const rows = list => <ul className="library-rows">{list.map(entry => <LibraryRow key={entry.id} entry={entry} onOpen={onOpen} />)}</ul>;
+  const rows = (list, prefix = '') => <ul className="library-rows">{list.map(entry =>
+    <LibraryRow key={entry.id} entry={entry} onOpen={onOpen} rowKey={prefix ? `${prefix}${entry.id}` : undefined} />)}</ul>;
   const ordered = group => [
     ...group.ids.map(id => matching.find(entry => entry.id === id)).filter(Boolean),
     ...matching.filter(entry => groupFor(entry) === group.id && !group.ids.includes(entry.id)),
   ];
   return <div className="library-index">
     <h1 tabIndex={-1}>Library</h1>
+    <ReaderContext state={state} today={today} />
     <label className="library-search">
       <CompassIcon name="search" size={18} />
       <input type="search" aria-label="Search the Library" value={query} onChange={event => setQuery(event.target.value)}
@@ -72,6 +77,10 @@ export default function LibraryIndex({ entries, videos, query, setQuery, topic, 
       <p className="library-result-count num" role="status">{matching.length} {matching.length === 1 ? 'result' : 'results'}</p>
       <button className="margin-link" type="button" onClick={() => { setQuery(''); setTopic('all'); }}>Clear filters</button>
     </div>}
+    {overview && <section className="library-group library-group--for-you" aria-labelledby="library-group-for-you">
+      <h2 id="library-group-for-you" className="library-group__title">For where you are</h2>
+      {rows(readerPicks(reader, state, today, entries.map(entry => entry.id)).map(id => entries.find(entry => entry.id === id)), 'for-you/')}
+    </section>}
     {rawSearch && matching.length > 0 && <section className="library-group" aria-labelledby="library-search-results">
       <h2 id="library-search-results" className="library-group__title">Search results</h2>
       {rows(matching)}

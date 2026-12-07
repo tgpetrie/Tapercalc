@@ -16,7 +16,7 @@ import { addInterdoseSpike, changeCheckInTag, removeInterdoseSpike, saveCheckInT
 import Path from './Path.jsx';
 import MapTable from './MapTable.jsx';
 import Calculator from './Calculator.jsx';
-import Library from './Library.jsx';
+import Library, { LIBRARY_POINTER_IDS, libraryPointer } from './Library.jsx';
 import Settings from './Settings.jsx';
 import HardDay from './HardDay.jsx';
 import { CompassIcon } from './CompassIcons.jsx';
@@ -27,6 +27,7 @@ import Welcome, { AccountForm, SignInDialog } from './Welcome.jsx';
 import Setup from './Setup.jsx';
 import { THEMES, VARIANTS, applyAppearance, designReviewEnabled, preferredTheme, preferredVariant, savePreference } from './appearance.js';
 import { SafetyAccess } from './Safety.jsx';
+import { readerChosen, readerPicks, useReader } from './readerContext.js';
 import { BackupImport } from './BackupControls.jsx';
 import {
   cloudAvailable, getSession, onAuthChange, signOut, deleteCloudState,
@@ -235,6 +236,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     openHardDay: () => setHardDayOpen(true),
     openSupport: () => openLibrarySection('support'),
     openSymptomExercises: () => openLibrarySection('symptom-exercises'),
+    openLibraryPage: id => openLibrarySection(id),
     addClinicNote: (source, content) => setState(s => ({ ...s, clinicNotes: [...(s.clinicNotes || []),
       { id: crypto.randomUUID(), source, content, createdAt: new Date().toISOString() }] })),
     addClinicQuestion: questionId => {
@@ -353,6 +355,7 @@ function CompassGate({ theme, onTheme }) {
   // phase: loading | welcome | recovery | setup | app
   const [phase, setPhase] = useState('loading');
   const [identity, setIdentity] = useState(null);
+  const [reader] = useReader();
   const [{ state, receipt }, setRecord] = useState({ state: null, receipt: 0 });
   const [savedRecord, setSavedRecord] = useState(null);
   const nextReceipt = useRef(0);
@@ -693,6 +696,9 @@ function CompassGate({ theme, onTheme }) {
         <ShellHeader theme={theme} onTheme={onTheme} onHome={goHome} onSignIn={openSignIn}
           links={WELCOME_LINKS} onNavigate={setPublicView} />
         <Welcome
+          reading={resumeKind || readerChosen(reader)
+            ? readerPicks(reader, resumeKind ? state : null, todayISO(), LIBRARY_POINTER_IDS, 4).map(libraryPointer)
+            : undefined}
           resume={resumeKind}
           onResume={() => setPhase('app')}
           notice={notice}

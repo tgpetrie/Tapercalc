@@ -384,3 +384,146 @@
 }
 /* The design-review switcher (?design only) sits above the dock so both stay reachable. */
 :root:has(.dock) .variant-switcher { inset-block-end: calc(16px + 60px + env(safe-area-inset-bottom, 0px)); }
+
+/* ── Design-system rhythm: gutters, page top and one clear heading ladder ──
+   page title 22 · section 18 · sub-section 16 · meta 13 (DESIGN_SYSTEM.md type scale). */
+:root { --workspace-gutter: clamp(24px, 4vw, 48px); }
+.compass .page:not(.landing) { padding-block-start: 40px; }
+@media screen {
+  .compass .page h2 {
+    font-size: 18px;
+    line-height: 1.3;
+    margin: 40px 0 12px;
+  }
+  .compass .page :is(h3, .check-in-section h3, .concurrent-medication__header h3) {
+    font-size: 16px;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .compass .page .today .day-section h2 { margin: 0 0 10px; }
+}
+/* Today's readouts: quiet sans meta and a serif dose, as in the sage summary wash. */
+.compass .page :is(.instrument-kicker, .today-coordinate) {
+  font: 400 13px/1.45 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-faint);
+}
+.compass .today-coordinate span + span::before { content: '·' / ''; color: var(--ink-faint); margin-inline-end: 0.6em; }
+.compass .today-coordinate { gap: 0.2em 0.6em; }
+.compass .today-instrument {
+  padding: 24px 22px;
+  background: var(--wash);
+  border: 1px solid var(--wash-line);
+  border-radius: 10px;
+}
+.compass .today-instrument .today__sentence .today-dose-dial { gap: 4px; }
+.compass .today-dose-value {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.compass .today-dose-value > span { font-size: 1em; color: var(--ink-faint); }
+/* Tags and choice chips read as the design's filter pills. */
+.compass .page :is(.check-in-chip, .chip) {
+  border-radius: 999px;
+  border-color: var(--action-border);
+  padding: 6px 14px;
+  font: 400 14px/1.35 var(--sans);
+  color: var(--ink-2, var(--ink-soft));
+}
+.compass .page :is(.check-in-chip[aria-pressed='true'], .chip.is-chosen, .chip[aria-pressed='true']) {
+  background: var(--bg-surface);
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  .appbar { column-gap: 16px; }
+  .appbar__links, .appbar__pages { column-gap: 12px; }
+}
+/* Text links draw their hairline as an underline so it hugs the words even when phones
+   stretch the tap target to 44px (a box border would float well below the text). */
+.compass .margin-link {
+  border-bottom: 0;
+  padding-bottom: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 5px;
+}
+.compass .margin-link:hover { text-decoration-color: var(--ink-faint); }
+
+/* ── G's heading ladder (2026-12-07): roomy serif page titles, quiet sans group labels,
+   row titles and sublines read as tight pairs. ── */
+@media screen {
+  .compass :is(.page, .clinical-dialog) h1,
+  .compass .page.library .library-index h1 {
+    font-size: 28px;
+    line-height: 1.25;
+    margin: 0 0 16px;
+  }
+  .compass .page.library .library-index h1 { margin-block-end: 24px; }
+}
+.compass .page.library .library-group__title,
+.compass .page.landing .landing__reading-heading {
+  margin: 0;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--hairline);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+}
+.library-group { margin-block-start: 36px; }
+.library-row, .landing__reading-row { gap: 4px; padding-block: 14px; }
+.library-row__title, .landing__reading-title { font-size: 17.5px; line-height: 1.3; }
+.library-row__hint, .landing__reading-description { font-size: 14px; line-height: 1.4; }
+
+/* No monospace anywhere (G, 2026-12-07): figures use the humanist sans with tabular numerals,
+   and small labels are quiet sentence-case sans rather than tracked capitals. */
+:root { --font-mono: var(--sans); }
+.num, .figure { font-variant-numeric: tabular-nums; }
+.compass :is(.voice--day, .instrument-kicker, .editorial-kicker, .printable-tool__header > p,
+  .upcoming-step__index, .upcoming-step__tag) {
+  font-family: var(--sans);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.compass :is(.voice--day, .editorial-kicker) { font-size: 13px; color: var(--ink-faint); }
+.upcoming-step__row { font-size: 15px; gap: 4px 14px; }
+.upcoming-step__index { font-size: 14px; min-width: 3.5em; color: var(--ink-faint); }
+.upcoming-step__row strong { font-family: var(--serif); font-weight: 400; font-size: 17px; color: var(--ink); }
+.upcoming-step__tag { font-size: 12px; border-radius: 999px; padding: 1px 8px; }
+
+/* ── Viewing for: one quiet line that opens into two hairline rows ── */
+.reader-context { margin: 0 0 20px; }
+.reader-context__line {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  margin: 0; font: 400 14px/1.45 var(--sans); color: var(--ink-faint);
+}
+.reader-context__summary { color: var(--ink-2, var(--ink-soft)); }
+.reader-context__rows { margin-block-start: 8px; border-block-start: 1px solid var(--hairline); }
+.reader-context__rows[hidden] { display: none; }
+.reader-context__row {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: baseline; gap: 8px;
+  padding-block: 12px; border-block-end: 1px solid var(--hairline);
+}
+.reader-context__label { font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.reader-context__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.reader-context__note { margin: 10px 0 0; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+@media (max-width: 640px) {
+  .reader-context__row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+.library-group--for-you { margin-block-start: 28px; }
+.settings__row--reader { align-items: flex-start; }
+.settings__row--reader .reader-context { margin: 0; flex: 1; min-width: 0; }
+.today-reading {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px;
+  margin: 16px 0 0; font: 400 13px/1.45 var(--sans); color: var(--ink-faint);
+}

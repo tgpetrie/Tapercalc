@@ -32,7 +32,7 @@ function RouteMark() {
   </div>;
 }
 
-export default function Welcome({ resume, onResume, onStart, onSample, onExplore, onCreateAccount, onSignOut, notice }) {
+export default function Welcome({ reading = HOME_READING, resume, onResume, onStart, onSample, onExplore, onCreateAccount, onSignOut, notice }) {
   return (
     <main className="page welcome landing">
       <section className="landing__hero">
@@ -59,7 +59,7 @@ export default function Welcome({ resume, onResume, onStart, onSample, onExplore
       <section className="landing__reading" aria-labelledby="explore-home">
         <h2 id="explore-home" className="landing__reading-heading">From the library</h2>
         <ul className="landing__reading-rows">
-          {HOME_READING.map(({ id, title, description }) => <li key={id}>
+          {reading.map(({ id, title, description }) => <li key={id}>
             <button className="landing__reading-row" type="button" onClick={() => onExplore(id)}>
               <span className="landing__reading-title">{title}</span>
               {description && <span className="landing__reading-description">{description}</span>}

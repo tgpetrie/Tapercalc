@@ -209,7 +209,11 @@ test('page and guide headings share the literary serif at normal weight with lin
   await checkHeading('Taper calculator');
   await nav(page, 'Library').click();
   await checkHeading('Library');
-  await checkHeading('Pace it with your prescriber');
+  // Group labels sit a step below page and row titles: quiet sans, not a second serif headline.
+  const groupLabel = page.getByRole('heading', { name: 'Pace it with your prescriber', exact: true });
+  await expect(groupLabel).toHaveCSS('font-family', /^"Segoe UI"/);
+  await expect(groupLabel).toHaveCSS('font-size', '14px');
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toHaveCSS('font-size', '28px');
   await page.getByRole('button', { name: /^NICE NG215/ }).click();
   await checkHeading('What NICE NG215 Actually Says About Safe Tapering');
 });

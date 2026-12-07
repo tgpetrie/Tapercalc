@@ -14,6 +14,8 @@ import {
   nextChange, weekdayName, prettyDate, gapLength, stormyRun, daysBetween, projectFuture,
 } from './model.js';
 import './instrument.css';
+import { LIBRARY_POINTER_IDS, libraryPointer } from './Library.jsx';
+import { readerPicks, useReader } from './readerContext.js';
 
 function composeSentence(state, today) {
   const dose = currentDose(state, today);
@@ -359,6 +361,7 @@ export default function Today({ state, recordedState = state, actions, today = t
               <button className="margin-link today-grounding" type="button" onClick={actions.openGroundingKit}>Open my Grounding Kit</button>
             )}
             <TodayNote key={`note-${iso}`} note={entry.note} onSave={actions.setNote} />
+            <TodayReading state={state} today={iso} onOpen={actions.openLibraryPage} />
 
             {roughStretch && (
               <div className="rough-stretch">
@@ -381,4 +384,17 @@ export default function Today({ state, recordedState = state, actions, today = t
       </div>
     </main>
   );
+}
+
+/** One quiet pointer into the Library, chosen by who is reading and where the route is. */
+function TodayReading({ state, today, onOpen }) {
+  const [reader] = useReader();
+  if (!onOpen) return null;
+  const [id] = readerPicks(reader, state, today, LIBRARY_POINTER_IDS, 1);
+  const page = id && libraryPointer(id);
+  if (!page) return null;
+  return <p className="today-reading">
+    <span>From the Library, for where you are</span>
+    <button className="margin-link" type="button" onClick={() => onOpen(id)}>{page.title} →</button>
+  </p>;
 }

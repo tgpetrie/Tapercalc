@@ -389,6 +389,15 @@ const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
   url: video.url, topic: 'support', icon: 'video', evidence: videoEvidence(video),
 }));
 
+// Titles and sublines for pages Compass may point to from Today or Home.
+const POINTER_ENTRIES = [...RELATED_ENTRIES, ...SUPPORT_ENTRIES,
+  { id: 'symptom-exercises', title: 'Symptom exercises', hint: 'short practices for panic, sleep, tingling, and other symptoms' }];
+export const LIBRARY_POINTER_IDS = POINTER_ENTRIES.map(entry => entry.id);
+export function libraryPointer(id) {
+  const entry = POINTER_ENTRIES.find(candidate => candidate.id === id);
+  return entry ? { id, title: entry.title, description: entry.hint } : null;
+}
+
 // Home shows four fixed starting points, in reading order.
 const HOME_READING_IDS = ['descent', 'waves', 'prescriber', 'how-compass-calculates'];
 export const HOME_READING = HOME_READING_IDS.map(id => {
@@ -436,8 +445,8 @@ export default function Library({ state, actions, openSection, onOpenSection, on
     heading?.focus({ preventScroll: true });
     if (!back) window.scrollTo(0, 0);
   }, [openSection]);
-  function openFromIndex(id) {
-    returnPoint.current = { id: id.replace(/^video\//, ''), scroll: window.scrollY };
+  function openFromIndex(id, rowKey) {
+    returnPoint.current = { id: rowKey || id.replace(/^video\//, ''), scroll: window.scrollY };
     onOpenSection(id);
   }
   function returnToLibrary() {
@@ -492,7 +501,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
       ) : (
         <LibraryIndex entries={entries} videos={VIDEO_ENTRIES}
           query={query} setQuery={setQuery} topic={topic} setTopic={setTopic}
-          onOpen={openFromIndex} onRecord={state ? backToPath : undefined} />
+          onOpen={openFromIndex} onRecord={state ? backToPath : undefined} state={state} />
       )}
       {notesOpen && state && actions && <ClinicNotes notes={state.clinicNotes || []}
         onAdd={actions.addClinicNote} onDelete={actions.deleteClinicNote} onBack={() => setNotesOpen(false)} />}
