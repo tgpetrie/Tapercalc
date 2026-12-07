@@ -347,3 +347,18 @@
 }
 .landing .editorial-kicker { color: var(--ink-faint); }
 .landing .editorial-kicker::after { opacity: 0.35; }
+
+/* Route-line allusions (see TrailRule / trail flags in Welcome.jsx). */
+.landing__dial { overflow: visible; }
+:is(.landing__trail-arc, .landing__trail-ring, .landing__trail-rule) :is(.landing__trail-past, .landing__trail-future) {
+  fill: none; stroke-width: 1.25; stroke-linecap: round;
+}
+.landing__trail-past { stroke: color-mix(in srgb, var(--ink) 38%, transparent); }
+.landing__trail-future { stroke: var(--timeline-sand); stroke-dasharray: 3 5; }
+.landing__trail-node { fill: color-mix(in srgb, var(--ink) 50%, transparent); }
+.landing__trail-open { fill: var(--paper); stroke: var(--timeline-sand); stroke-width: 1.1; }
+.landing__trail-rest { fill: none; stroke: color-mix(in srgb, var(--accent-brass) 45%, var(--ink-soft)); stroke-width: 1.2; }
+.landing__trail-arc { opacity: 0.55; }
+.landing__trail-ring { opacity: 0.8; }
+.landing .editorial-kicker--trail::after { display: none; }
+.landing__trail-rule { flex: none; overflow: visible; opacity: 0.85; }

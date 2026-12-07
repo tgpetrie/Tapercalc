@@ -27,7 +27,28 @@ const NEEDLE_MAX_SPEED = 0.15;  // degrees per frame (about 9° a second)
 const TILT_PULL = 0.008;
 const TILT_DRAG = 0.16;
 
-function CompassDial() {
+// Quiet allusions to the route line on Path: dashed future, inked past
+// nodes, open future nodes and one open rest point. ?trail=arc,ring,eyebrow
+// shows only the named ones, for comparing; the default shows all three.
+function trailFlags() {
+  const value = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('trail');
+  const on = value ? value.split(',') : ['arc', 'ring', 'eyebrow'];
+  return { arc: on.includes('arc'), ring: on.includes('ring'), eyebrow: on.includes('eyebrow') };
+}
+
+function TrailRule() {
+  return <svg className="landing__trail-rule" viewBox="0 0 96 10" width="96" height="10" aria-hidden="true">
+    <path className="landing__trail-past" d="M2 5h26" />
+    <path className="landing__trail-future" d="M28 5h66" />
+    <circle className="landing__trail-node" cx="4" cy="5" r="1.6" />
+    <circle className="landing__trail-node" cx="18" cy="5" r="1.6" />
+    <circle className="landing__trail-rest" cx="34" cy="5" r="3" />
+    <circle className="landing__trail-open" cx="58" cy="5" r="1.6" />
+    <circle className="landing__trail-open" cx="82" cy="5" r="1.6" />
+  </svg>;
+}
+
+function CompassDial({ trail = trailFlags() }) {
   const sheen = useId();
   const art = useRef(null);
   const state = useRef({
@@ -102,6 +123,16 @@ function CompassDial() {
       </defs>
 
       {/* Bezel: a degree ring with ticks every 5° and numerals every 30°. */}
+      {trail.arc && <g className="landing__trail-arc">
+        {/* A course pencilled on the chart under the instrument. */}
+        <path className="landing__trail-past" d="M-70 360C0 340 50 314 110 286" />
+        <path className="landing__trail-future" d="M110 286C210 240 330 150 560 60" />
+        <circle className="landing__trail-node" cx="-30" cy="345" r="3" />
+        <circle className="landing__trail-node" cx="40" cy="316" r="3" />
+        <circle className="landing__trail-rest" cx="110" cy="286" r="6" />
+        <circle className="landing__trail-open" cx="330" cy="152" r="3" />
+        <circle className="landing__trail-open" cx="460" cy="98" r="3" />
+      </g>}
       <circle className="landing__dial-bezel" cx="200" cy="200" r="192" fill={`url(#${id}-bezel)`} />
       <g className="landing__dial-ticks">
         {Array.from({ length: 72 }, (_, i) => {
@@ -116,8 +147,17 @@ function CompassDial() {
       </g>
       <g className="landing__dial-guides">
         <circle cx="200" cy="200" r="146" />
-        <circle cx="200" cy="200" r="98" />
+        {!trail.ring && <circle cx="200" cy="200" r="98" />}
       </g>
+      {trail.ring && <g className="landing__trail-ring">
+        <path className="landing__trail-past" d="M200 102A98 98 0 0 0 130.7 130.7" />
+        <path className="landing__trail-future" d="M130.7 130.7A98 98 0 1 0 200 102" />
+        {[0, 315].map(angle => <circle key={angle} className="landing__trail-node" cx="200" cy="102" r="2.4"
+          transform={`rotate(${angle} 200 200)`} />)}
+        <circle className="landing__trail-rest" cx="200" cy="102" r="4.5" transform="rotate(270 200 200)" />
+        {[45, 90, 135, 180, 225].map(angle => <circle key={angle} className="landing__trail-open" cx="200" cy="102" r="2.4"
+          transform={`rotate(${angle} 200 200)`} />)}
+      </g>}
       <circle className="landing__dial-face" cx="200" cy="200" r="140" />
 
       {/* Compass rose: four long and four short faceted points. */}
@@ -154,6 +194,7 @@ function CompassDial() {
 }
 
 export default function Welcome({ resume, onResume, onStart, onSample, onExplore, onCreateAccount, onSignOut, notice }) {
+  const [trail] = useState(trailFlags);
   const [reading] = useState(() => {
     const date = new Date();
     const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
@@ -165,7 +206,9 @@ export default function Welcome({ resume, onResume, onStart, onSample, onExplore
       <section className="landing__hero">
         <div className="landing__hero-copy">
           <div className="welcome__intro">
-            <p className="editorial-kicker">A record and a planning aid</p>
+            <p className={`editorial-kicker${trail.eyebrow ? ' editorial-kicker--trail' : ''}`}>
+              A record and a planning aid{trail.eyebrow && <TrailRule />}
+            </p>
             <h1 className="welcome__title editorial-display">Plan and track your taper.</h1>
             <p className="welcome__lede">
               Draft a taper to discuss with your prescriber, then log the doses you take and how you feel.
@@ -178,7 +221,7 @@ export default function Welcome({ resume, onResume, onStart, onSample, onExplore
             {onCreateAccount && <button className="door" type="button" onClick={onCreateAccount}>Create account</button>}
           </div>
         </div>
-        <CompassDial />
+        <CompassDial trail={trail} />
       </section>
 
       <section aria-labelledby="explore-home">
