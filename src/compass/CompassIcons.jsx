@@ -20,6 +20,9 @@ const DRAWINGS = {
   search: <><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 4.5 4.5" /></>,
   arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
   down: <path d="m6 9 6 6 6-6" />,
+  'tier-emergency': <><path d="M12 3.5 21 19.5H3z" /><path d="M12 9.5v4.5m0 2.6v.1" /></>,
+  'tier-now': <path d="M7.2 3.8 9.6 8l-1.9 1.6a11 11 0 0 0 6.7 6.7l1.6-1.9 4.2 2.4-1 3.2c-7.6.4-14.5-6.5-14-14z" />,
+  'tier-prompt': <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
 };
 
 export function CompassIcon({ name, size = 22 }) {

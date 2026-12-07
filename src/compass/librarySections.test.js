@@ -22,6 +22,13 @@ test('every Library page has a unique id and the fields the page renders', () =>
   }
 });
 
+test('evidence labels name real topics on their page', () => {
+  for (const section of SECTIONS.filter(page => page.evidenceLabels)) {
+    const titles = section.topics.map(([title]) => title);
+    assert.deepEqual(Object.keys(section.evidenceLabels).sort(), [...titles].sort(), section.id);
+  }
+});
+
 test('related reading, actions, and index topics all open a Library route', () => {
   for (const section of SECTIONS) {
     for (const id of section.related || []) {

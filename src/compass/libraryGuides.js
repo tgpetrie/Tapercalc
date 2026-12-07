@@ -29,16 +29,25 @@ export const LIBRARY_GUIDES = [
     related: ['guide-asam-benzodiazepine'],
     title: 'Addiction vs. Physical Dependence',
     hint: 'what withdrawal, tolerance, and use disorder mean',
-    topics: [
+    definitions: [
       ['Physical dependence', 'The body adapts to regular use. A reduction or abrupt stop can then cause withdrawal, even when you have taken every dose exactly as prescribed. Withdrawal alone does not establish that someone has a use disorder.'],
       ['Tolerance', 'Tolerance means the same dose has less of a particular effect over time. It can occur alongside physical dependence. Both describe how the body responds to the medicine.'],
       ['Addiction and benzodiazepine use disorder', 'Use disorder describes a pattern that can involve difficulty controlling use and continuing despite harm. Physical dependence can occur with or without a use disorder. A clinician can assess the full pattern and help you find support.'],
+    ],
+    topics: [
       ['What to discuss with your prescriber', 'Bring questions about withdrawal symptoms, any difficulty controlling use, and what support would help. If you take a benzodiazepine regularly, speak with your prescriber before reducing or stopping it. Abrupt discontinuation can cause serious withdrawal.'],
     ],
     links: [['ASAM patient guide', sources.patient], ['FDA benzodiazepine boxed warning', sources.fda]],
   },
   {
     id: 'benzodiazepine-supplements',
+    evidenceLabels: {
+      'Vitamins and minerals': 'Guideline',
+      'Kava and valerian': 'Federal health guidance',
+      'St. John’s wort and alprazolam': 'Small study',
+      'Prescription cannabidiol and clobazam': 'Prescribing information',
+      'Magnesium and withdrawal reports': 'Patient reports',
+    },
     related: ['guide-asam-benzodiazepine'],
     title: 'Vitamins & Supplements While Taking Benzodiazepines',
     hint: 'documented interactions and what the evidence can tell us',

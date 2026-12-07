@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { MICRO_DISCLOSURE, PACE_CAUTION } from './route.js';
-import { SYMPTOM_TAGS } from './safetyData.js';
+import { SYMPTOM_TAGS, URGENT_TIERS } from './safetyData.js';
 import { CLINICAL_RESOURCES } from '../data/resources.js';
 import { delayedWaveRestPoint, openRestPoint, prettyDate } from './model.js';
 
@@ -24,9 +24,8 @@ export function CheckInUrgentBanner({ historical = false }) {
 export function UrgentGuidance({ selected, alert = false }) {
   const includes = level => !selected || SYMPTOM_TAGS.some(tag => tag.level === level && selected.includes(tag.id));
   return <div className="urgent-guidance" role={alert ? 'alert' : undefined}>
-    {includes('emergency') && <p><strong>Call 911 in the U.S. or go to the nearest emergency department immediately.</strong> Trouble breathing, including after taking opioids or alcohol, or a seizure.</p>}
-    {includes('immediate') && <p><strong>Contact a healthcare professional or crisis service immediately.</strong> Thoughts of suicide or harming someone else, delirium tremens (which can involve shaking, chills, sweating, and an irregular heartbeat), hallucinations or psychosis, catatonia, mania, or severe worsening depression. If you or someone else is in immediate danger, call your local emergency number.</p>}
-    {includes('prompt') && <p><strong>Seek prompt medical evaluation.</strong> Chest pain, heart palpitations, fast heartbeat, confusion, or severe agitation or restlessness.</p>}
+    {URGENT_TIERS.filter(tier => includes(tier.level)).map(tier =>
+      <p key={tier.level}><strong>{tier.action}</strong> {tier.signs}</p>)}
     {selected?.includes('suicidal') && <CrisisSupport />}
   </div>;
 }

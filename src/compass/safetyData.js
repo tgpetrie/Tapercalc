@@ -13,3 +13,17 @@ export const SYMPTOM_TAGS = [
 export function symptomLabels(tags = []) {
   return SYMPTOM_TAGS.filter(tag => tags.includes(tag.id)).map(tag => tag.label);
 }
+
+// Urgent warning signs, most urgent first. UrgentGuidance (Today, Hard Day)
+// and the Library's escalation list both render these words.
+export const URGENT_TIERS = [
+  { level: 'emergency', label: 'Emergency care now', icon: 'tier-emergency',
+    action: 'Call 911 in the U.S. or go to the nearest emergency department immediately.',
+    signs: 'Trouble breathing, including after taking opioids or alcohol, or a seizure.' },
+  { level: 'immediate', label: 'Get help right away', icon: 'tier-now',
+    action: 'Contact a healthcare professional or crisis service immediately.',
+    signs: 'Thoughts of suicide or harming someone else, delirium tremens (which can involve shaking, chills, sweating, and an irregular heartbeat), hallucinations or psychosis, catatonia, mania, or severe worsening depression. If you or someone else is in immediate danger, call your local emergency number.' },
+  { level: 'prompt', label: 'Get checked promptly', icon: 'tier-prompt',
+    action: 'Seek prompt medical evaluation.',
+    signs: 'Chest pain, heart palpitations, fast heartbeat, confusion, or severe agitation or restlessness.' },
+];

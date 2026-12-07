@@ -1,0 +1,99 @@
+import React, { useId } from 'react';
+import { CompassIcon } from './CompassIcons.jsx';
+import { CrisisSupport } from './Safety.jsx';
+import { URGENT_TIERS } from './safetyData.js';
+import './library-primitives.css';
+
+/**
+ * Shared layouts for Library pages. Each one carries meaning through type,
+ * spacing and order rather than tinted boxes or coloured left borders, so the
+ * same markup holds in Dark, Light, Nightstand and print.
+ */
+
+// One or two sentences that frame the page: lede-sized, set off by space and a hairline.
+export function BottomLine({ title, label, children }) {
+  return <aside className="library-bottom-line" aria-label={label || title}>
+    {title && <h3>{title}</h3>}
+    <p>{children}</p>
+  </aside>;
+}
+
+// Urgent warning signs as labelled tiers, most urgent first. The tier name is
+// always printed; the icon only backs it up.
+export function EscalationList({ heading = 'Urgent Warning Signs' }) {
+  const id = useId();
+  return <section className="library-escalation" aria-labelledby={id}>
+    <h3 id={id}>{heading}</h3>
+    <ol className="library-escalation__tiers">
+      {URGENT_TIERS.map(tier => <li key={tier.level} data-level={tier.level}>
+        <p className="library-escalation__tier">
+          <CompassIcon name={tier.icon} size={20} />
+          <span>{tier.label}</span>
+        </p>
+        <p><strong>{tier.action}</strong> {tier.signs}</p>
+      </li>)}
+    </ol>
+    <CrisisSupport />
+  </section>;
+}
+
+// Terms beside their definitions; stacked on narrow screens.
+export function DefinitionList({ items }) {
+  return <dl className="library-definitions">
+    {items.map(([term, definition]) => <div key={term}>
+      <dt>{term}</dt>
+      <dd>{definition}</dd>
+    </div>)}
+  </dl>;
+}
+
+// Numbered steps, one action each.
+export function StepList({ steps, label }) {
+  return <ol className="library-steps" aria-label={label}>
+    {steps.map(step => <li key={step.title}>
+      <h3>{step.title}</h3>
+      <p>{step.description}</p>
+      {step.action}
+    </li>)}
+  </ol>;
+}
+
+// One row per substance or item: what is documented, how strong the evidence
+// is (in words), and where it comes from.
+export function ReferenceRows({ rows }) {
+  return <div className="library-reference">
+    {rows.map(row => <ReferenceRow key={row.name} row={row} />)}
+  </div>;
+}
+
+function ReferenceRow({ row }) {
+  const id = useId();
+  return <section aria-labelledby={id}>
+    <h3 id={id}>{row.name}</h3>
+    {row.evidence && <p className="library-reference__evidence">{row.evidence}</p>}
+    <p>{row.text}</p>
+    {row.links?.length > 0 && <ul className="library-reference__sources" aria-label={`Sources for ${row.name}`}>
+      {row.links.map(([title, url]) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{title}</a></li>)}
+    </ul>}
+  </section>;
+}
+
+// A titled list of links. Items are { title, hint?, onOpen } for pages in
+// Compass, or { title, url, meta?, description? } for outside sources.
+export function LinkList({ title, items }) {
+  const id = useId();
+  if (!items.length) return null;
+  return <section className="library-links" aria-labelledby={id}>
+    <h3 id={id}>{title}</h3>
+    <ul>
+      {items.map(item => <li key={item.url || item.id || item.title}>
+        {item.url
+          ? <a href={item.url} target="_blank" rel="noreferrer">{item.title}</a>
+          : <button type="button" className="library-links__open" onClick={item.onOpen}>{item.title}</button>}
+        {item.hint && <span className="library-links__hint">{item.hint}</span>}
+        {item.meta && <span className="library-links__meta">{item.meta}</span>}
+        {item.description && <span className="library-links__hint">{item.description}</span>}
+      </li>)}
+    </ul>
+  </section>;
+}

@@ -6,7 +6,7 @@ import Summary from './Summary.jsx';
 import EquivalenceReference, { ClinicNotes } from './EquivalenceReference.jsx';
 import { STARTER_RESOURCES, RESOURCE_CATEGORIES, SUPPORT_DIRECTORY,
   CURATED_VIDEOS, VIDEO_TOPICS, filterResources } from '../data/resources.js';
-import { CrisisSupport, UrgentGuidance } from './Safety.jsx';
+import { BottomLine, DefinitionList, EscalationList, LinkList, ReferenceRows, StepList } from './LibraryPrimitives.jsx';
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
@@ -17,7 +17,7 @@ import VideoCover from './VideoCover.jsx';
 import { SymptomExerciseCard, SymptomExerciseDialog } from './SymptomExercise.jsx';
 import { SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
 import LiquidReference from './LiquidReference.jsx';
-import ClinicalGuide, { SourceAttribution } from './ClinicalGuide.jsx';
+import ClinicalGuide from './ClinicalGuide.jsx';
 import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID, NATIVE_RESOURCE_GUIDES } from './clinicalGuides.js';
 import MythBuster from './MythBuster.jsx';
 import { MYTH_BUSTER_ID, MYTH_BUSTER_KEYWORDS, MYTH_BUSTER_TITLE } from './mythBuster.js';
@@ -101,10 +101,12 @@ function Journal({ state, onBack }) {
   );
 }
 
+const reviewedDate = iso => new Intl.DateTimeFormat('en-US', {
+  year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
+}).format(new Date(iso));
+
 function Resource({ resource, onOpenGuide }) {
-  const reviewed = new Intl.DateTimeFormat('en-US', {
-    year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-  }).format(new Date(resource.lastReviewed));
+  const reviewed = reviewedDate(resource.lastReviewed);
   return (
     <div className="resource">
       {onOpenGuide
@@ -189,11 +191,21 @@ function LibraryAction({ action, hasRecord, onOpenSection, onNavigate }) {
 function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
   const external = STARTER_RESOURCES.filter(resource => section.categories.includes(resource.category) && !NATIVE_RESOURCE_GUIDES.has(resource.id));
   const guideLinks = section.related || [];
+  const referenceRows = Boolean(section.evidenceLabels);
   const references = uniqueSourceLinks([
     ...(section.links || []),
-    ...(section.topics || []).flatMap(([, , links]) => links || []),
+    ...(referenceRows ? [] : (section.topics || []).flatMap(([, , links]) => links || [])),
     ...sourceLinksFor(section.id),
   ]);
+  const related = [
+    ...guideLinks.map(id => RELATED_ENTRIES.find(guide => guide.id === id)),
+    ...(section.afterRelated || []),
+  ].map(guide => ({ id: guide.id, title: guide.title, hint: guide.hint, onOpen: () => onOpenSection(guide.id) }));
+  const sources = [
+    ...references.map(([title, url]) => ({ title, url })),
+    ...external.map(resource => ({ title: resource.title, url: resource.url, description: resource.description,
+      meta: `${resource.sourceType || resource.category} · ${resource.sourceName} · Reviewed ${reviewedDate(resource.lastReviewed)}` })),
+  ];
   const symptoms = SYMPTOM_GUIDE_CARDS[section.id];
   const actionProps = { hasRecord, onOpenSection, onNavigate };
   const headingRef = useRef(null);
@@ -207,39 +219,28 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       <h2 ref={headingRef} tabIndex={section.focusHeading ? -1 : undefined}>{section.title}</h2>
       {section.evidence && <EvidenceBadge kind={section.evidence} />}
       {section.intro && <p>{section.intro}</p>}
-      {section.boundary && <aside className="caution field-guide-boundary" aria-label={section.boundary.title}>
-        <h3>{section.boundary.title}</h3>
-        <p>{section.boundary.text}</p>
-      </aside>}
+      {section.boundary && <BottomLine title={section.boundary.title}>{section.boundary.text}</BottomLine>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       {section.smallStart && <SmallStart exercise={section.smallStart} />}
       {symptoms && <SymptomExercises key={section.id} symptoms={symptoms} onOpenSection={onOpenSection} />}
-      <div className={section.layout === 'grid' ? 'library-exercise-grid' : undefined}>
-      {section.topics?.map(([title, copy]) => <section key={title}>
-        <h3>{title}</h3><p>{copy}</p>
-      </section>)}
-      </div>
-      {section.escalation === 'full' && <><h3>Urgent Warning Signs</h3><UrgentGuidance /><CrisisSupport /></>}
-      {section.steps && <ul className="taper-support-steps">
-        {section.steps.map(step => <li key={step.tab}>
-          <h3>{step.title}</h3>
-          <p>{step.description}</p>
-          <LibraryAction action={{ ...step, style: 'door' }} {...actionProps} />
-        </li>)}
-      </ul>}
+      {section.definitions && <DefinitionList items={section.definitions} />}
+      {referenceRows ? <ReferenceRows rows={section.topics.map(([name, text, links]) =>
+        ({ name, text, links, evidence: section.evidenceLabels[name] }))} />
+        : <div className={section.layout === 'grid' ? 'library-exercise-grid' : undefined}>
+          {section.topics?.map(([title, copy]) => <section key={title}>
+            <h3>{title}</h3><p>{copy}</p>
+          </section>)}
+        </div>}
+      {section.escalation === 'full' && <EscalationList />}
+      {section.steps && <StepList label={`${section.title} steps`} steps={section.steps.map(step => ({ ...step,
+        action: <LibraryAction action={{ ...step, style: 'door' }} {...actionProps} /> }))} />}
       {section.actions?.map((action, index) => action.row
         ? <div className="settings__actions" key={index}>
           {action.row.map(item => <LibraryAction key={item.open || item.tab} action={item} {...actionProps} />)}
         </div>
         : <LibraryAction key={action.open || action.tab} action={action} {...actionProps} />)}
-      {guideLinks.length > 0 && <section className="library-related-guides">
-        <h3>Read in COMPASS</h3>
-        {guideLinks.map(id => <FieldGuideCard key={id} guide={RELATED_ENTRIES.find(guide => guide.id === id)}
-          onOpen={onOpenSection} />)}
-      </section>}
-      {section.afterRelated?.map(guide => <FieldGuideCard key={guide.id} guide={guide} onOpen={onOpenSection} />)}
-      <SourceAttribution links={references} />
-      <ExternalResources resources={external} />
+      <LinkList title="Related reading" items={related} />
+      <LinkList title="Sources and further reading" items={sources} />
     </div>
   );
 }
@@ -261,9 +262,7 @@ function PeopleDirectory({ onBack }) {
     <p>PostScript360 support line <a href="tel:+441179663629">0117 966 3629</a> · Monday–Friday, 10 a.m.–4 p.m. UK time.</p>
     <p>Ask your primary care clinic or pharmacist about local CBT or CBT-I therapists and in-person groups for families and caregivers.</p>
     {showResources(['nami-family'])}
-    <h3>Urgent Warning Signs</h3>
-    <UrgentGuidance />
-    <CrisisSupport />
+    <EscalationList />
   </div>;
 }
 
@@ -357,8 +356,8 @@ const TOPIC_ICONS = { body: 'wave', meds: 'medicine', tools: 'sheet', support: '
 const GUIDE_ENTRIES = Object.entries(GUIDE_TOPICS).flatMap(([topic, ids]) => ids.map(id => {
   const guide = SECTIONS.find(section => section.id === id);
   return {
-    ...guide, topic, icon: TOPIC_ICONS[topic], preview: guide.boundary?.text || guide.intro || guide.topics?.[0]?.[1],
-    search: [guide.intro, ...(guide.tags || []), ...(guide.paragraphs || []), ...(guide.topics || []).flatMap(([title, copy]) => [title, copy])].join(' '),
+    ...guide, topic, icon: TOPIC_ICONS[topic], preview: guide.boundary?.text || guide.intro || guide.definitions?.[0]?.[1] || guide.topics?.[0]?.[1],
+    search: [guide.intro, ...(guide.tags || []), ...(guide.paragraphs || []), ...[...(guide.definitions || []), ...(guide.topics || [])].flatMap(([title, copy]) => [title, copy])].join(' '),
   };
 })).concat(CLINICAL_GUIDES.map(guide => ({ ...guide, topic: 'meds', icon: 'book', direct: true, evidence: 'guideline',
   search: [guide.intro, ...guide.tags, ...guide.scope].join(' '),

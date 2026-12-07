@@ -74,7 +74,7 @@ test('the psychedelics guide opens from its shelf and matches the requested Libr
   await openLibraryCard(page, new RegExp(guideName));
   await expect(page.getByRole('heading', { name: guideName, exact: true })).toBeVisible();
   const boundary = page.getByRole('complementary', { name: 'Research & Educational Context — Not a Taper Treatment' });
-  await expect(boundary).toHaveCSS('border-left-color', 'rgb(201, 162, 91)');
+  await expect(boundary).toHaveCSS('border-left-width', '0px');
   await expect(boundary).toContainText('withdrawal seizures');
   await expect(page.getByRole('link', { name: 'FDA guidance on psychedelic clinical trials' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Concurrent medications matter' })).toBeVisible();

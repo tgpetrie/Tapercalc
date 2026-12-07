@@ -27,7 +27,7 @@ test('the resource index routes clinical searches through native guides before o
   await search.fill('BIND');
   await page.getByRole('button', { name: 'Persistent symptoms and the proposed term BIND' }).click();
   await expect(page.getByRole('heading', { name: 'What the BIND survey can tell us' })).toBeVisible();
-  await expect(page.locator('.clinical-sources').getByRole('link', { name: 'Persistent symptoms and the proposed term BIND' })).toHaveAttribute('href', /journals\.plos\.org/);
+  await expect(page.getByRole('region', { name: 'Sources and further reading' }).getByRole('link', { name: 'Persistent symptoms and the proposed term BIND' })).toHaveAttribute('href', /journals\.plos\.org/);
 
   await page.getByRole('button', { name: '← Back to Library' }).click();
   await openLibraryCard(page, /^All resources/);
