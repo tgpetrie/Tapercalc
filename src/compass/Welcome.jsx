@@ -94,16 +94,6 @@ function CompassDial() {
           <stop offset="0%" style={{ stopColor: 'var(--dial-face-hi)' }} />
           <stop offset="100%" style={{ stopColor: 'var(--dial-face-lo)' }} />
         </radialGradient>
-        <linearGradient id={`${id}-brass`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style={{ stopColor: 'var(--dial-brass-hi)' }} />
-          <stop offset="55%" style={{ stopColor: 'var(--accent-brass)' }} />
-          <stop offset="100%" style={{ stopColor: 'var(--dial-brass-lo)' }} />
-        </linearGradient>
-        <radialGradient id={`${id}-cap`} cx="38%" cy="32%" r="70%">
-          <stop offset="0%" style={{ stopColor: 'var(--dial-brass-hi)' }} />
-          <stop offset="60%" style={{ stopColor: 'var(--accent-brass)' }} />
-          <stop offset="100%" style={{ stopColor: 'var(--dial-brass-lo)' }} />
-        </radialGradient>
         <linearGradient id={sheen} x1="0%" y1="100%" x2="100%" y2="0%">
           <stop offset="35%" stopColor="currentColor" stopOpacity="0" />
           <stop offset="58%" stopColor="currentColor" />
@@ -152,19 +142,11 @@ function CompassDial() {
       {/* The needle: a north arrow on one long shaft, with a B wrapped round it. */}
       <g className="landing__dial-bearing">
         <g className="landing__dial-needle">
-          <g className="landing__dial-needle-shadow" transform="translate(3 5)">
-            <path d="M200 44 211 90 200 84 189 90z" />
-            <path d="M198.6 84h2.8l1.2 252-2.6 10-2.6-10z" />
-            <path d="M200 112h22c36 0 36 86 0 86h-22M200 198h28c42 0 42 98 0 98h-28" strokeWidth="8" fill="none" />
-          </g>
-          <path d="M200 44 211 90 200 84 189 90z" fill={`url(#${id}-brass)`} />
-          <path d="M198.6 84h2.8l1.2 252-2.6 10-2.6-10z" fill={`url(#${id}-brass)`} />
-          <path className="landing__dial-b" d="M200 112h22c36 0 36 86 0 86h-22M200 198h28c42 0 42 98 0 98h-28"
-            stroke={`url(#${id}-brass)`} strokeWidth="8" strokeLinejoin="round" />
-          <path className="landing__dial-b-inline" d="M200 112h22c36 0 36 86 0 86h-22M200 198h28c42 0 42 98 0 98h-28"
-            strokeWidth="2" strokeLinejoin="round" />
-          <circle cx="200" cy="200" r="11" fill={`url(#${id}-cap)`} />
-          <circle className="landing__dial-cap-glint" cx="196.5" cy="196" r="3" />
+          <path className="landing__dial-needle-tip" d="M200 52 208 88 200 84 192 88z" />
+          <path className="landing__dial-needle-shaft" d="M199.4 84h1.2l.8 250-1.4 8-1.4-8z" />
+          <path className="landing__dial-b" d="M200 116h20c32 0 32 80 0 80h-20M200 196h25c37 0 37 92 0 92h-25"
+            strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+          <circle className="landing__dial-cap" cx="200" cy="200" r="6" />
         </g>
       </g>
     </svg>

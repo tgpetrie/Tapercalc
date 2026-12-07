@@ -56,8 +56,8 @@
   position: absolute;
   width: min(100%, 520px);
   aspect-ratio: 2 / 1;
-  background: radial-gradient(ellipse, var(--accent-brass) 0%, transparent 68%);
-  opacity: 0.14;
+  background: radial-gradient(ellipse, var(--ink) 0%, transparent 68%);
+  opacity: 0.05;
   z-index: -1;
   pointer-events: none;
 }
@@ -69,41 +69,38 @@
   /* Lying flat on the table: the face is tipped back from upright. */
   transform: rotateX(var(--dial-plane, 56deg));
   transform-style: preserve-3d;
-  filter: drop-shadow(0 18px 14px color-mix(in srgb, #000 22%, transparent));
 }
 .landing__hero-art {
-  --dial-face-hi: color-mix(in srgb, var(--ink) 9%, var(--paper-raised));
-  --dial-face-lo: color-mix(in srgb, #000 18%, var(--paper));
-  --dial-brass-hi: color-mix(in srgb, #fff 45%, var(--accent-brass));
-  --dial-brass-lo: color-mix(in srgb, #000 35%, var(--accent-brass));
+  /* Quiet instrument: ink lines on the page colour, one soft accent. */
+  --dial-line: color-mix(in srgb, var(--ink) 26%, transparent);
+  --dial-line-soft: color-mix(in srgb, var(--ink) 14%, transparent);
+  --dial-hand: color-mix(in srgb, var(--ink) 62%, transparent);
+  --dial-accent: color-mix(in srgb, var(--accent-brass) 55%, var(--ink-soft));
+  --dial-face-hi: color-mix(in srgb, var(--ink) 3%, transparent);
+  --dial-face-lo: color-mix(in srgb, var(--ink) 1%, transparent);
 }
-[data-theme='light'] .landing__hero-art {
-  --dial-face-hi: color-mix(in srgb, #fff 55%, var(--paper-raised));
-  --dial-face-lo: color-mix(in srgb, var(--ink) 8%, var(--paper));
-}
-.landing__dial-bezel { stroke: color-mix(in srgb, var(--ink) 28%, transparent); stroke-width: 1.2; }
-.landing__dial-ticks { stroke: color-mix(in srgb, var(--ink) 55%, transparent); }
+.landing__dial-bezel { stroke: var(--dial-line); stroke-width: 1; }
+.landing__dial-ticks { stroke: var(--dial-line); }
 .landing__dial-numerals text {
-  fill: color-mix(in srgb, var(--ink) 60%, transparent);
-  font: 500 8.5px var(--font-mono);
+  fill: color-mix(in srgb, var(--ink) 40%, transparent);
+  font: 400 8px var(--font-mono);
   letter-spacing: 0.08em;
 }
-.landing__dial-guides { stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1; }
-.landing__dial-face { fill: color-mix(in srgb, #000 10%, transparent); }
-[data-theme='light'] .landing__dial-face { fill: color-mix(in srgb, var(--ink) 4%, transparent); }
-.landing__dial-rose-lit { fill: color-mix(in srgb, var(--ink) 30%, transparent); }
-.landing__dial-rose-shade { fill: color-mix(in srgb, var(--ink) 12%, transparent); }
+.landing__dial-guides { stroke: var(--dial-line-soft); stroke-width: 1; }
+.landing__dial-face { fill: none; }
+.landing__dial-rose-lit { fill: var(--dial-line-soft); }
+.landing__dial-rose-shade { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
 .landing__dial-cardinals text {
-  fill: color-mix(in srgb, var(--ink) 70%, transparent);
-  font: 500 15px var(--font-heading, Raleway, var(--font-sans));
+  fill: color-mix(in srgb, var(--ink) 48%, transparent);
+  font: 400 14px var(--font-heading, Raleway, var(--font-sans));
 }
 .landing__dial-bearing, .landing__dial-needle, .landing__dial-sheen { transform-origin: 200px 200px; }
 .landing__dial-needle { transform: rotate(0deg); }
-.landing__dial-needle-shadow { fill: #000; stroke: #000; opacity: 0.28; }
-[data-theme='light'] .landing__dial-needle-shadow { opacity: 0.14; }
-.landing__dial-b-inline { stroke: color-mix(in srgb, #000 30%, var(--accent-brass)); }
-.landing__dial-cap-glint { fill: #fff; opacity: 0.55; }
-.landing__dial-sheen { color: var(--accent-brass); opacity: 0.22; }
+.landing__dial-needle-tip { fill: var(--dial-accent); }
+.landing__dial-needle-shaft { fill: var(--dial-hand); }
+.landing__dial-b { stroke: var(--dial-hand); fill: none; }
+.landing__dial-cap { fill: var(--paper); stroke: var(--dial-hand); stroke-width: 1.5; }
+.landing__dial-sheen { color: var(--ink); opacity: 0.08; }
 
 .compass .page.setup {
   max-width: 36rem;
@@ -314,7 +311,8 @@
 .landing__hero { position: relative; }
 .landing__hero-copy { position: relative; z-index: 1; }
 .compass .page.landing .editorial-display {
-  font-size: clamp(2.6rem, 5.2vw, 5.5rem);
+  font-size: clamp(2.4rem, 4.4vw, 4.25rem);
+  font-weight: 500;
   line-height: 1.15;
   color: var(--ink);
 }
@@ -341,9 +339,11 @@
 @media (min-width: 900px) {
   .landing__hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: min(64vh, 600px); }
   .landing__hero-art { height: auto; }
-  .landing__dial { width: min(100%, 540px); }
+  .landing__dial { width: min(100%, 470px); }
 }
 @media (min-width: 1600px) {
-  .landing__dial { width: min(100%, 640px); }
-  .compass .page.landing .editorial-display { font-size: 5.5rem; }
+  .landing__dial { width: min(100%, 540px); }
+  .compass .page.landing .editorial-display { font-size: 4.75rem; }
 }
+.landing .editorial-kicker { color: var(--ink-faint); }
+.landing .editorial-kicker::after { opacity: 0.35; }
