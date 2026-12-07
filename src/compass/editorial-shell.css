@@ -274,6 +274,24 @@
 @media (max-width: 899px) {
   .landing__chart { width: min(86%, 340px); }
 }
+.landing__chart--compact { display: none; }
+/* Phones: the words and the first action lead. The compass shrinks to a
+   small mark beside the button, and the step line is left for wider screens. */
+@media (max-width: 599px) {
+  .landing__hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 28px;
+  }
+  .landing__hero-copy { display: contents; }
+  .landing__hero-copy .welcome__intro { grid-column: 1 / -1; }
+  .landing__hero-copy .welcome__actions { grid-column: 1; }
+  .landing__hero-art { grid-column: 2; }
+  .landing__chart--wide { display: none; }
+  .landing__chart--compact { display: block; width: 76px; }
+  .landing__chart--compact .landing__chart-cardinals { display: none; }
+}
 
 .landing__reading { display: grid; gap: 4px; max-width: 52rem; }
 .compass .page.landing .landing__reading h2 { margin: 0 0 6px; }

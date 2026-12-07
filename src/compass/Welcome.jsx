@@ -17,9 +17,30 @@ const COPY = {
 // A quiet paper-chart vignette: a hairline compass with a slender pointer,
 // and the start of a pencilled course in the Path line's language (inked
 // past steps, one open rest point, dotted steps ahead). Flat and still.
+function CompassFace() {
+  return <g className="landing__chart-compass">
+    <circle className="landing__chart-ring" cx="290" cy="128" r="96" />
+    <circle className="landing__chart-ring landing__chart-ring--inner" cx="290" cy="128" r="80" />
+    <path className="landing__chart-ticks" d="M290 32v9M290 215v9M194 128h9M377 128h9" />
+    <g className="landing__chart-cardinals">
+      <text x="290" y="62" textAnchor="middle">N</text>
+      <text x="352" y="133" textAnchor="middle">E</text>
+      <text x="290" y="204" textAnchor="middle">S</text>
+      <text x="228" y="133" textAnchor="middle">W</text>
+    </g>
+    <g className="landing__chart-pointer">
+      <path className="landing__chart-pointer-north" d="M290 70 296 128h-12z" />
+      <path className="landing__chart-pointer-south" d="M290 186 296 128h-12z" />
+      <circle cx="290" cy="128" r="3" />
+    </g>
+  </g>;
+}
+
+// Wide screens show the compass beside a short dotted step line; phones show
+// only a small compass next to the first action so the words lead.
 function CompassMark() {
   return <div className="landing__hero-art" aria-hidden="true">
-    <svg className="landing__chart" viewBox="0 0 420 300" fill="none">
+    <svg className="landing__chart landing__chart--wide" viewBox="0 0 420 300" fill="none">
       <g className="landing__chart-course">
         <path className="landing__chart-past" d="M28 262C78 250 118 236 150 220" />
         <path className="landing__chart-future" d="M150 220C190 200 214 186 236 172" />
@@ -28,22 +49,10 @@ function CompassMark() {
         <circle className="landing__chart-rest" cx="150" cy="220" r="6.5" />
         <circle className="landing__chart-ahead" cx="196" cy="195" r="3" />
       </g>
-      <g className="landing__chart-compass">
-        <circle className="landing__chart-ring" cx="290" cy="128" r="96" />
-        <circle className="landing__chart-ring landing__chart-ring--inner" cx="290" cy="128" r="80" />
-        <path className="landing__chart-ticks" d="M290 32v9M290 215v9M194 128h9M377 128h9" />
-        <g className="landing__chart-cardinals">
-          <text x="290" y="62" textAnchor="middle">N</text>
-          <text x="352" y="133" textAnchor="middle">E</text>
-          <text x="290" y="204" textAnchor="middle">S</text>
-          <text x="228" y="133" textAnchor="middle">W</text>
-        </g>
-        <g className="landing__chart-pointer">
-          <path className="landing__chart-pointer-north" d="M290 70 296 128h-12z" />
-          <path className="landing__chart-pointer-south" d="M290 186 296 128h-12z" />
-          <circle cx="290" cy="128" r="3" />
-        </g>
-      </g>
+      <CompassFace />
+    </svg>
+    <svg className="landing__chart landing__chart--compact" viewBox="188 26 204 204" fill="none">
+      <CompassFace />
     </svg>
   </div>;
 }

@@ -219,7 +219,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
   const home = page.getByRole('button', { name: 'Compass home' });
   const heading = page.getByRole('heading', { name: 'Resources for your taper' });
   const hero = page.locator('.landing__hero-art');
-  const chart = hero.locator('.landing__chart');
+  const chart = hero.locator('.landing__chart:visible');
   const primary = page.getByRole('button', { name: 'Start a taper' });
   const secondary = page.getByRole('button', { name: /Open the Library/ });
   const sectionTitles = ['Tapering Foundations & Clinical Guidelines', 'Body, Symptoms & Nervous System', 'Support, Therapies & Prescriber Tools', 'Curated Video Library'];
@@ -230,6 +230,8 @@ test('home and library distinguish headings, actions, and illustrated video cove
     await expect(hero).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(hero).toHaveCSS('border-top-width', '0px');
     await expect(chart).toBeVisible();
+    // On phones the mark stays small beside the first action so the words lead.
+    if (width === 375) expect((await hero.boundingBox()).height).toBeLessThanOrEqual(100);
     await expect(heading).toHaveCSS('border-top-width', '0px');
     await expect(page.locator('.landing__reading-rows li').first()).toHaveCSS('border-bottom-width', '1px');
     await expect(primary).toHaveCSS('border-radius', '4px');
@@ -278,14 +280,14 @@ test('the home compass is a still, flat chart with no letterform, numerals, or m
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   const face = page.locator('.landing__hero-art');
-  await expect(face.locator('svg')).toHaveCount(1);
-  const text = (await face.locator('text').allTextContents()).map(value => value.trim());
+  await expect(face.locator('svg:visible')).toHaveCount(1);
+  const text = (await face.locator('svg:visible text').allTextContents()).map(value => value.trim());
   expect(text.sort()).toEqual(['E', 'N', 'S', 'W']);
-  const before = await face.locator('.landing__chart-pointer').evaluate(element => getComputedStyle(element).transform);
+  const before = await face.locator('svg:visible .landing__chart-pointer').evaluate(element => getComputedStyle(element).transform);
   const box = await face.boundingBox();
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height / 2);
   await page.waitForTimeout(600);
-  expect(await face.locator('.landing__chart-pointer').evaluate(element => getComputedStyle(element).transform)).toBe(before);
+  expect(await face.locator('svg:visible .landing__chart-pointer').evaluate(element => getComputedStyle(element).transform)).toBe(before);
   const animated = await face.evaluate(root => [root, ...root.querySelectorAll('*')].filter(element => getComputedStyle(element).animationName !== 'none').length);
   expect(animated).toBe(0);
   await expect(face.locator('.landing__chart-step')).toHaveCount(2);
