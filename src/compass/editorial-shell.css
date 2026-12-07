@@ -76,7 +76,7 @@
 .landing__dial-bearing, .landing__dial-needle, .landing__dial-sheen { transform-origin: 160px 130px; }
 .landing__dial-needle { stroke: var(--accent-brass); transform: rotate(0deg); }
 .landing__dial-needle-face { fill: var(--accent-brass-wash); }
-.landing__dial-needle circle { fill: var(--accent-brass); }
+.landing__dial-needle circle, .landing__dial-needle-tip { fill: var(--accent-brass); }
 .landing__dial-sheen { color: var(--accent-brass); opacity: 0.22; }
 
 .compass .page.setup {

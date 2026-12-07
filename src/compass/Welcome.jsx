@@ -20,12 +20,13 @@ const COPY = {
 // small movements read as calm rather than twitchy.
 const DIAL_TILT_MAX = 7;        // degrees the tabletop can tip each way
 const DIAL_PLANE = 56;          // how far the face lies back from upright
-const NEEDLE_PULL = 0.035;      // spring stiffness per frame
-const NEEDLE_DRAG = 0.11;       // damping per frame; lower swings more
-const TILT_PULL = 0.05;
-const TILT_DRAG = 0.22;
+const NEEDLE_PULL = 0.012;      // spring stiffness per frame
+const NEEDLE_DRAG = 0.09;       // damping per frame; lower swings more
+const NEEDLE_MAX_SPEED = 1;     // degrees per frame (about 60° a second)
+const TILT_PULL = 0.03;
+const TILT_DRAG = 0.2;
 
-function CompassDial() {
+function CompassDial({ needle = 'b' }) {
   const sheen = useId();
   const art = useRef(null);
   const state = useRef({
@@ -40,6 +41,7 @@ function CompassDial() {
     const s = state.current;
     function step() {
       s.bearingV = (s.bearingV + (s.bearingTarget - s.bearing) * NEEDLE_PULL) * (1 - NEEDLE_DRAG);
+      s.bearingV = Math.max(-NEEDLE_MAX_SPEED, Math.min(NEEDLE_MAX_SPEED, s.bearingV));
       s.bearing += s.bearingV;
       s.tiltXV = (s.tiltXV + (s.tiltXTarget - s.tiltX) * TILT_PULL) * (1 - TILT_DRAG);
       s.tiltYV = (s.tiltYV + (s.tiltYTarget - s.tiltY) * TILT_PULL) * (1 - TILT_DRAG);
@@ -110,12 +112,20 @@ function CompassDial() {
       </g>
       <circle className="landing__dial-sheen" cx="160" cy="130" r="97" stroke={`url(#${sheen})`} strokeWidth="1.75" />
       <g className="landing__dial-bearing">
-        <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round">
-          <path className="landing__dial-needle-face" d="M160 53l16 77h-16z" />
-          <path d="m160 53 16 77-16 77-16-77z" />
-          <path d="M144 130h32m-16-77v154" />
-          <circle cx="160" cy="130" r="3" />
-        </g>
+        {needle === 'diamond'
+          ? <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round">
+            <path className="landing__dial-needle-face" d="M160 53l16 77h-16z" />
+            <path d="m160 53 16 77-16 77-16-77z" />
+            <path d="M144 130h32m-16-77v154" />
+            <circle cx="160" cy="130" r="3" />
+          </g>
+          : <g className="landing__dial-needle landing__dial-needle--b" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+            {/* A tall B for the hand: its stem is the axis, the tip marks north. */}
+            <path className="landing__dial-needle-face" d="M150 62h12a20 32 0 0 1 0 64h-12zM150 126h15a23 37 0 0 1 0 74h-15z" />
+            <path d="M150 62h12a20 32 0 0 1 0 64h-12M150 126h15a23 37 0 0 1 0 74h-15V62" />
+            <path className="landing__dial-needle-tip" d="M142 62 150 40l8 22z" />
+            <circle cx="160" cy="130" r="3" />
+          </g>}
       </g>
     </svg>
   </div>;
@@ -145,7 +155,7 @@ export default function Welcome({ resume, onResume, onStart, onSample, onExplore
             {onCreateAccount && <button className="door" type="button" onClick={onCreateAccount}>Create account</button>}
           </div>
         </div>
-        <CompassDial />
+        <CompassDial needle={new URLSearchParams(window.location.search).get('needle') === 'diamond' ? 'diamond' : 'b'} />
       </section>
 
       <section aria-labelledby="explore-home">
