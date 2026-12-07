@@ -48,8 +48,8 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  perspective: 900px;
-  perspective-origin: 50% 20%;
+  perspective: 1600px;
+  perspective-origin: 50% 30%;
 }
 .landing__hero-art::before {
   content: '';
@@ -71,13 +71,38 @@
   transform-style: preserve-3d;
   filter: drop-shadow(0 18px 14px color-mix(in srgb, #000 22%, transparent));
 }
-.landing__dial-guides { stroke: var(--hairline); opacity: 0.65; }
-.landing__dial-ink { stroke: var(--ink-soft); }
-.landing__dial-bearing, .landing__dial-needle, .landing__dial-sheen { transform-origin: 160px 130px; }
-.landing__dial-needle { stroke: var(--accent-brass); transform: rotate(0deg); }
-.landing__dial-needle-face { fill: var(--accent-brass-wash); }
-.landing__dial-needle circle, .landing__dial-needle-tip { fill: var(--accent-brass); }
-.landing__dial-needle .landing__dial-pivot { fill: var(--paper, var(--bg)); stroke: var(--accent-brass); }
+.landing__hero-art {
+  --dial-face-hi: color-mix(in srgb, var(--ink) 9%, var(--paper-raised));
+  --dial-face-lo: color-mix(in srgb, #000 18%, var(--paper));
+  --dial-brass-hi: color-mix(in srgb, #fff 45%, var(--accent-brass));
+  --dial-brass-lo: color-mix(in srgb, #000 35%, var(--accent-brass));
+}
+[data-theme='light'] .landing__hero-art {
+  --dial-face-hi: color-mix(in srgb, #fff 55%, var(--paper-raised));
+  --dial-face-lo: color-mix(in srgb, var(--ink) 8%, var(--paper));
+}
+.landing__dial-bezel { stroke: color-mix(in srgb, var(--ink) 28%, transparent); stroke-width: 1.2; }
+.landing__dial-ticks { stroke: color-mix(in srgb, var(--ink) 55%, transparent); }
+.landing__dial-numerals text {
+  fill: color-mix(in srgb, var(--ink) 60%, transparent);
+  font: 500 8.5px var(--font-mono);
+  letter-spacing: 0.08em;
+}
+.landing__dial-guides { stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1; }
+.landing__dial-face { fill: color-mix(in srgb, #000 10%, transparent); }
+[data-theme='light'] .landing__dial-face { fill: color-mix(in srgb, var(--ink) 4%, transparent); }
+.landing__dial-rose-lit { fill: color-mix(in srgb, var(--ink) 30%, transparent); }
+.landing__dial-rose-shade { fill: color-mix(in srgb, var(--ink) 12%, transparent); }
+.landing__dial-cardinals text {
+  fill: color-mix(in srgb, var(--ink) 70%, transparent);
+  font: 500 15px var(--font-heading, Raleway, var(--font-sans));
+}
+.landing__dial-bearing, .landing__dial-needle, .landing__dial-sheen { transform-origin: 200px 200px; }
+.landing__dial-needle { transform: rotate(0deg); }
+.landing__dial-needle-shadow { fill: #000; stroke: #000; opacity: 0.28; }
+[data-theme='light'] .landing__dial-needle-shadow { opacity: 0.14; }
+.landing__dial-b-inline { stroke: color-mix(in srgb, #000 30%, var(--accent-brass)); }
+.landing__dial-cap-glint { fill: #fff; opacity: 0.55; }
 .landing__dial-sheen { color: var(--accent-brass); opacity: 0.22; }
 
 .compass .page.setup {
@@ -255,8 +280,7 @@
   .landing__dial { width: min(100%, 560px); }
 }
 @media (min-width: 900px) {
-  .landing__hero-art { min-height: clamp(300px, 26vw, 460px); }
-  .landing__hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .landing__hero { grid-template-columns: minmax(0, 1fr); }
   .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--rail-bleed) - 51px) / 3.18); }
   .editorial-rail-controls {
     display: flex;
@@ -272,7 +296,7 @@
   .compass .page.landing { padding-block-start: 32px; }
   .compass .page.setup { gap: 12px; }
   .landing__hero { padding-block: 8px; }
-  .landing__dial { width: min(86%, 320px); }
+  .landing__dial { width: min(100%, 360px); }
 }
 @media (max-width: 420px) {
   .variant-switcher button[aria-pressed='false'] .variant-switcher__label { display: none; }
@@ -303,25 +327,7 @@
   color: var(--ink-soft);
 }
 .landing__hero-copy .welcome__intro { gap: 18px; }
-.landing__table {
-  position: absolute;
-  inset: -10% -60% -10%;
-  z-index: -2;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--hairline) 1px, transparent 1px),
-    linear-gradient(90deg, var(--hairline) 1px, transparent 1px);
-  background-size: 44px 44px;
-  background-position: center;
-  opacity: 0.55;
-  transform: rotateX(var(--dial-plane, 56deg));
-  -webkit-mask-image: radial-gradient(ellipse 50% 46% at 50% 50%, #000 30%, transparent 100%);
-  mask-image: radial-gradient(ellipse 50% 46% at 50% 50%, #000 30%, transparent 100%);
-}
 @media (prefers-reduced-motion: no-preference) {
-  .landing__table {
-    transform: rotateX(calc(var(--dial-plane, 56deg) + var(--dial-tilt-x, 0deg))) rotateY(var(--dial-tilt-y, 0deg));
-  }
   .landing__dial-needle { animation-duration: 14s; }
 }
 @keyframes compass-needle-drift {
@@ -329,17 +335,33 @@
   30% { transform: rotate(-2.5deg); }
   65% { transform: rotate(2deg); }
 }
+/* One centred axis, like an instrument on a table: the words above, the
+   compass in the middle, the way in below. */
+.landing__hero { justify-items: center; text-align: center; gap: clamp(8px, 2vw, 24px); padding-block: clamp(4px, 1.5vw, 20px) 0; }
+.landing__hero-copy { display: contents; }
+.landing__hero-copy .welcome__intro { order: 1; align-items: center; }
+.landing__hero-art { order: 2; width: 100%; height: clamp(200px, min(25vw, 34vh), 400px); }
+.landing__hero-copy .welcome__actions { order: 3; justify-content: center; }
+.compass .page.landing h1 { max-width: 14ch; margin-inline: auto; }
+.landing .welcome__lede { margin-inline: auto; max-width: 40ch; }
+.landing .editorial-kicker { justify-content: center; white-space: nowrap; }
+.landing .editorial-kicker::before {
+  content: '';
+  flex: 0 1 6rem;
+  block-size: 6px;
+  border-block-end: 1px solid var(--accent-brass);
+  background: repeating-linear-gradient(90deg, var(--accent-brass) 0 1px, transparent 1px 9px);
+  opacity: 0.7;
+}
+.landing__dial { width: min(100%, 560px); }
 @media (min-width: 900px) {
-  .landing__hero {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    min-height: min(68vh, 640px);
-  }
-  .landing__hero-art { margin-inline-end: calc(-1 * var(--workspace-gutter)); }
-  .landing__dial { width: min(112%, 600px); }
+  .landing__dial { width: min(100%, 540px, 56vh); }
 }
 @media (min-width: 1600px) {
-  .landing__dial { width: min(112%, 680px); }
-  .compass .page.landing .editorial-display { font-size: 6rem; }
+  .landing__dial { width: min(100%, 640px, 56vh); }
+  .compass .page.landing .editorial-display { font-size: 5.5rem; }
 }
-[data-theme='light'] .landing__table { opacity: 0.8; }
-@media print { .landing__table { display: none; } }
+.landing .editorial-kicker::before, .landing .editorial-kicker::after { flex: 0 0 4rem; }
+@media (max-width: 420px) {
+  .landing .editorial-kicker::before, .landing .editorial-kicker::after { flex-basis: 2rem; }
+}

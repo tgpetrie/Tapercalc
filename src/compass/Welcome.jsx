@@ -27,7 +27,7 @@ const NEEDLE_MAX_SPEED = 0.15;  // degrees per frame (about 9° a second)
 const TILT_PULL = 0.008;
 const TILT_DRAG = 0.16;
 
-function CompassDial({ needle = 'b' }) {
+function CompassDial() {
   const sheen = useId();
   const art = useRef(null);
   const state = useRef({
@@ -84,47 +84,88 @@ function CompassDial({ needle = 'b' }) {
     s.kick?.();
   }
 
+  const id = sheen.replace(/:/g, '');
   return <div className="landing__hero-art" aria-hidden="true" ref={art}
     style={{ '--dial-plane': `${DIAL_PLANE}deg` }}
     onPointerMove={move} onPointerLeave={center} onPointerCancel={center}>
-    <div className="landing__table" />
-    <svg className="landing__dial" viewBox="0 0 320 260" fill="none">
+    <svg className="landing__dial" viewBox="0 0 400 400" fill="none">
       <defs>
+        <radialGradient id={`${id}-bezel`} cx="50%" cy="38%" r="62%">
+          <stop offset="0%" style={{ stopColor: 'var(--dial-face-hi)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--dial-face-lo)' }} />
+        </radialGradient>
+        <linearGradient id={`${id}-brass`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style={{ stopColor: 'var(--dial-brass-hi)' }} />
+          <stop offset="55%" style={{ stopColor: 'var(--accent-brass)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--dial-brass-lo)' }} />
+        </linearGradient>
+        <radialGradient id={`${id}-cap`} cx="38%" cy="32%" r="70%">
+          <stop offset="0%" style={{ stopColor: 'var(--dial-brass-hi)' }} />
+          <stop offset="60%" style={{ stopColor: 'var(--accent-brass)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--dial-brass-lo)' }} />
+        </radialGradient>
         <linearGradient id={sheen} x1="0%" y1="100%" x2="100%" y2="0%">
           <stop offset="35%" stopColor="currentColor" stopOpacity="0" />
           <stop offset="58%" stopColor="currentColor" />
           <stop offset="76%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <g className="landing__dial-guides" strokeWidth="1">
-        <path d="M24 130h272M160 16v228M67 37l186 186M67 223 253 37" />
-        <circle cx="160" cy="130" r="112" />
-        <circle cx="160" cy="130" r="80" />
-        <circle cx="160" cy="130" r="47" />
+
+      {/* Bezel: a degree ring with ticks every 5° and numerals every 30°. */}
+      <circle className="landing__dial-bezel" cx="200" cy="200" r="192" fill={`url(#${id}-bezel)`} />
+      <g className="landing__dial-ticks">
+        {Array.from({ length: 72 }, (_, i) => {
+          const inner = i % 6 === 0 ? 168 : i % 2 === 0 ? 174 : 179;
+          return <line key={i} x1="200" y1={200 - 186} x2="200" y2={200 - inner}
+            strokeWidth={i % 6 === 0 ? 1.4 : 0.8} transform={`rotate(${i * 5} 200 200)`} />;
+        })}
       </g>
-      <g className="landing__dial-ink" strokeWidth="1.25">
-        <circle cx="160" cy="130" r="97" />
-        <path d="M160 31v12m0 174v12M61 130h12m174 0h12" />
-        <circle cx="160" cy="130" r="10" />
+      <g className="landing__dial-numerals">
+        {Array.from({ length: 12 }, (_, i) => <text key={i} x="200" y={200 - 154} textAnchor="middle"
+          transform={`rotate(${i * 30} 200 200)`}>{String(i * 30).padStart(3, '0')}</text>)}
       </g>
-      <circle className="landing__dial-sheen" cx="160" cy="130" r="97" stroke={`url(#${sheen})`} strokeWidth="1.75" />
+      <g className="landing__dial-guides">
+        <circle cx="200" cy="200" r="146" />
+        <circle cx="200" cy="200" r="98" />
+      </g>
+      <circle className="landing__dial-face" cx="200" cy="200" r="140" />
+
+      {/* Compass rose: four long and four short faceted points. */}
+      <g className="landing__dial-rose">
+        {[0, 90, 180, 270].map(angle => <g key={angle} transform={`rotate(${angle} 200 200)`}>
+          <path className="landing__dial-rose-lit" d="M200 104 207 193 200 200z" />
+          <path className="landing__dial-rose-shade" d="M200 104 193 193 200 200z" />
+        </g>)}
+        {[45, 135, 225, 315].map(angle => <g key={angle} transform={`rotate(${angle} 200 200)`}>
+          <path className="landing__dial-rose-lit" d="M200 146 204 195 200 200z" />
+          <path className="landing__dial-rose-shade" d="M200 146 196 195 200 200z" />
+        </g>)}
+      </g>
+      <g className="landing__dial-cardinals">
+        <text x="200" y="88" textAnchor="middle">N</text>
+        <text x="316" y="204" textAnchor="middle">E</text>
+        <text x="200" y="320" textAnchor="middle">S</text>
+        <text x="84" y="204" textAnchor="middle">W</text>
+      </g>
+      <circle className="landing__dial-sheen" cx="200" cy="200" r="192" stroke={`url(#${sheen})`} strokeWidth="1.75" />
+
+      {/* The needle: a north arrow on one long shaft, with a B wrapped round it. */}
       <g className="landing__dial-bearing">
-        {needle === 'diamond'
-          ? <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round">
-            <path className="landing__dial-needle-face" d="M160 53l16 77h-16z" />
-            <path d="m160 53 16 77-16 77-16-77z" />
-            <path d="M144 130h32m-16-77v154" />
-            <circle cx="160" cy="130" r="3" />
+        <g className="landing__dial-needle">
+          <g className="landing__dial-needle-shadow" transform="translate(3 5)">
+            <path d="M200 44 211 90 200 84 189 90z" />
+            <path d="M198.6 84h2.8l1.2 252-2.6 10-2.6-10z" />
+            <path d="M200 112h22c36 0 36 86 0 86h-22M200 198h28c42 0 42 98 0 98h-28" strokeWidth="8" fill="none" />
           </g>
-          : <g className="landing__dial-needle landing__dial-needle--b" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round">
-            {/* A true needle first: a brass north lance and an open south lance on
-                one shaft. Its two balance weights, set on the shaft, read as a B. */}
-            <path className="landing__dial-needle-tip" d="M160 40l4.5 48H155.5z" />
-            <path d="M160 220l4.5-42h-9z" />
-            <path d="M160 88v90" />
-            <path className="landing__dial-needle-face" d="M160 92h5a12 19 0 0 1 0 38h-5zM160 130h6.5a14 24 0 0 1 0 48H160z" />
-            <circle className="landing__dial-pivot" cx="160" cy="130" r="4.5" />
-          </g>}
+          <path d="M200 44 211 90 200 84 189 90z" fill={`url(#${id}-brass)`} />
+          <path d="M198.6 84h2.8l1.2 252-2.6 10-2.6-10z" fill={`url(#${id}-brass)`} />
+          <path className="landing__dial-b" d="M200 112h22c36 0 36 86 0 86h-22M200 198h28c42 0 42 98 0 98h-28"
+            stroke={`url(#${id}-brass)`} strokeWidth="8" strokeLinejoin="round" />
+          <path className="landing__dial-b-inline" d="M200 112h22c36 0 36 86 0 86h-22M200 198h28c42 0 42 98 0 98h-28"
+            strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="200" cy="200" r="11" fill={`url(#${id}-cap)`} />
+          <circle className="landing__dial-cap-glint" cx="196.5" cy="196" r="3" />
+        </g>
       </g>
     </svg>
   </div>;
@@ -155,7 +196,7 @@ export default function Welcome({ resume, onResume, onStart, onSample, onExplore
             {onCreateAccount && <button className="door" type="button" onClick={onCreateAccount}>Create account</button>}
           </div>
         </div>
-        <CompassDial needle={new URLSearchParams(window.location.search).get('needle') === 'diamond' ? 'diamond' : 'b'} />
+        <CompassDial />
       </section>
 
       <section aria-labelledby="explore-home">
