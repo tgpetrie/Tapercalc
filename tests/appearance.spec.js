@@ -237,7 +237,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
     await expect(hero).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(hero).toHaveCSS('border-top-width', '0px');
     await expect(needle).toHaveCSS('animation-name', 'compass-needle-drift');
-    await expect(needle).toHaveCSS('animation-duration', '7.5s');
+    await expect(needle).toHaveCSS('animation-duration', '14s');
     await expect(sheen).toHaveCSS('animation-name', 'compass-ring-sweep');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(needle).toHaveCSS('animation-name', 'none');
@@ -287,7 +287,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
   }
 });
 
-test('the home compass lies flat, tips like a tabletop, and the needle swings toward the pointer', async ({ page }) => {
+test('the home compass lies flat, tips like a tabletop, and the needle only leans a little toward the pointer', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   const face = page.locator('.landing__hero-art');
@@ -306,13 +306,16 @@ test('the home compass lies flat, tips like a tabletop, and the needle swings to
 
   await move(0.8);
   await expect.poll(plane).not.toBe(rest);
-  await expect.poll(bearing).toBeGreaterThan(90);
+  await expect.poll(bearing).toBeGreaterThan(5);
+  await page.waitForTimeout(1500);
+  // A lean of about ten degrees at most, never a turn: sin(10°) ≈ 0.17.
+  expect(Math.abs(await bearing())).toBeLessThanOrEqual(18);
   await move(0.2);
-  await expect.poll(bearing).toBeLessThan(-90);
+  await expect.poll(bearing).toBeLessThan(-5);
 
   await page.mouse.move(0, 0);
   await expect.poll(plane).toBe(rest);
-  await expect.poll(bearing).toBe(0);
+  await expect.poll(async () => Math.abs(await bearing())).toBe(0);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await move(0.8);

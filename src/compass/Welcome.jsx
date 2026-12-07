@@ -16,15 +16,16 @@ const COPY = {
 };
 
 // The dial lies flat like a compass on a tabletop. The pointer tips the table
-// a few degrees and the needle swings toward it with a little inertia, so
-// small movements read as calm rather than twitchy.
-const DIAL_TILT_MAX = 7;        // degrees the tabletop can tip each way
+// a few degrees and the needle leans slightly toward it, slowly. It never
+// turns round: it is a quiet acknowledgement, not something to play with.
+const DIAL_TILT_MAX = 4;        // degrees the tabletop can tip each way
+const NEEDLE_LEAN_MAX = 10;     // degrees the needle can lean from north
 const DIAL_PLANE = 56;          // how far the face lies back from upright
-const NEEDLE_PULL = 0.012;      // spring stiffness per frame
-const NEEDLE_DRAG = 0.09;       // damping per frame; lower swings more
-const NEEDLE_MAX_SPEED = 1;     // degrees per frame (about 60° a second)
-const TILT_PULL = 0.03;
-const TILT_DRAG = 0.2;
+const NEEDLE_PULL = 0.004;      // spring stiffness per frame
+const NEEDLE_DRAG = 0.12;       // damping per frame
+const NEEDLE_MAX_SPEED = 0.15;  // degrees per frame (about 9° a second)
+const TILT_PULL = 0.008;
+const TILT_DRAG = 0.16;
 
 function CompassDial({ needle = 'b' }) {
   const sheen = useId();
@@ -68,19 +69,14 @@ function CompassDial({ needle = 'b' }) {
     // The near edge of the table dips toward the pointer.
     s.tiltXTarget = -ny * DIAL_TILT_MAX;
     s.tiltYTarget = nx * DIAL_TILT_MAX;
-    // Read the bearing on the flat face: undo the foreshortening of the plane.
-    const y = ny / Math.cos(DIAL_PLANE * Math.PI / 180);
-    if (Math.hypot(nx, y) > 0.12) {
-      const next = Math.atan2(nx, -y) * 180 / Math.PI;
-      s.bearingTarget = next + 360 * Math.round((s.bearing - next) / 360);
-    }
+    s.bearingTarget = nx * NEEDLE_LEAN_MAX;
     if (!s.tracking) { s.tracking = true; event.currentTarget.dataset.tracking = 'true'; }
     s.kick?.();
   }
 
   function center(event) {
     const s = state.current;
-    s.bearingTarget = Math.round(s.bearing / 360) * 360;
+    s.bearingTarget = 0;
     s.tiltXTarget = 0;
     s.tiltYTarget = 0;
     s.tracking = false;
@@ -91,6 +87,7 @@ function CompassDial({ needle = 'b' }) {
   return <div className="landing__hero-art" aria-hidden="true" ref={art}
     style={{ '--dial-plane': `${DIAL_PLANE}deg` }}
     onPointerMove={move} onPointerLeave={center} onPointerCancel={center}>
+    <div className="landing__table" />
     <svg className="landing__dial" viewBox="0 0 320 260" fill="none">
       <defs>
         <linearGradient id={sheen} x1="0%" y1="100%" x2="100%" y2="0%">
@@ -119,12 +116,14 @@ function CompassDial({ needle = 'b' }) {
             <path d="M144 130h32m-16-77v154" />
             <circle cx="160" cy="130" r="3" />
           </g>
-          : <g className="landing__dial-needle landing__dial-needle--b" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
-            {/* A tall B for the hand: its stem is the axis, the tip marks north. */}
-            <path className="landing__dial-needle-face" d="M150 62h12a20 32 0 0 1 0 64h-12zM150 126h15a23 37 0 0 1 0 74h-15z" />
-            <path d="M150 62h12a20 32 0 0 1 0 64h-12M150 126h15a23 37 0 0 1 0 74h-15V62" />
-            <path className="landing__dial-needle-tip" d="M142 62 150 40l8 22z" />
-            <circle cx="160" cy="130" r="3" />
+          : <g className="landing__dial-needle landing__dial-needle--b" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round">
+            {/* A true needle first: a brass north lance and an open south lance on
+                one shaft. Its two balance weights, set on the shaft, read as a B. */}
+            <path className="landing__dial-needle-tip" d="M160 40l4.5 48H155.5z" />
+            <path d="M160 220l4.5-42h-9z" />
+            <path d="M160 88v90" />
+            <path className="landing__dial-needle-face" d="M160 92h5a12 19 0 0 1 0 38h-5zM160 130h6.5a14 24 0 0 1 0 48H160z" />
+            <circle className="landing__dial-pivot" cx="160" cy="130" r="4.5" />
           </g>}
       </g>
     </svg>
@@ -143,6 +142,7 @@ export default function Welcome({ resume, onResume, onStart, onSample, onExplore
       <section className="landing__hero">
         <div className="landing__hero-copy">
           <div className="welcome__intro">
+            <p className="editorial-kicker">A record and a planning aid</p>
             <h1 className="welcome__title editorial-display">Plan and track your taper.</h1>
             <p className="welcome__lede">
               Draft a taper to discuss with your prescriber, then log the doses you take and how you feel.

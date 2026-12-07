@@ -77,6 +77,7 @@
 .landing__dial-needle { stroke: var(--accent-brass); transform: rotate(0deg); }
 .landing__dial-needle-face { fill: var(--accent-brass-wash); }
 .landing__dial-needle circle, .landing__dial-needle-tip { fill: var(--accent-brass); }
+.landing__dial-needle .landing__dial-pivot { fill: var(--paper, var(--bg)); stroke: var(--accent-brass); }
 .landing__dial-sheen { color: var(--accent-brass); opacity: 0.22; }
 
 .compass .page.setup {
@@ -123,13 +124,6 @@
   .landing__dial-needle { animation: compass-needle-drift 7.5s ease-in-out infinite; }
   .landing__hero-art[data-tracking] .landing__dial-needle { animation: none; }
   .landing__dial-sheen { animation: compass-ring-sweep 20s linear infinite; }
-}
-@keyframes compass-needle-drift {
-  0%, 100% { transform: rotate(0deg); }
-  22% { transform: rotate(-8deg); }
-  46% { transform: rotate(6deg); }
-  70% { transform: rotate(-3deg); }
-  88% { transform: rotate(0deg); }
 }
 @keyframes compass-ring-sweep {
   to { transform: rotate(360deg); }
@@ -290,3 +284,62 @@
 @media print {
   .variant-switcher { display: none; }
 }
+
+/* Home: the hero is a tabletop seen in perspective. The compass lies on a
+   faint survey grid that recedes toward a horizon, so the page has depth
+   without boxes. Copy sits in front of it with a clear type scale. */
+.landing__hero { position: relative; }
+.landing__hero-copy { position: relative; z-index: 1; }
+.compass .page.landing .editorial-display {
+  font-size: clamp(2.6rem, 5.2vw, 5.5rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+.compass .page.landing h1 { max-width: 13ch; }
+.landing .welcome__lede {
+  font-size: clamp(1.05rem, 1.3vw, 1.3rem);
+  line-height: 1.55;
+  max-width: 34ch;
+  color: var(--ink-soft);
+}
+.landing__hero-copy .welcome__intro { gap: 18px; }
+.landing__table {
+  position: absolute;
+  inset: -10% -60% -10%;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hairline) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: center;
+  opacity: 0.55;
+  transform: rotateX(var(--dial-plane, 56deg));
+  -webkit-mask-image: radial-gradient(ellipse 50% 46% at 50% 50%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 46% at 50% 50%, #000 30%, transparent 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing__table {
+    transform: rotateX(calc(var(--dial-plane, 56deg) + var(--dial-tilt-x, 0deg))) rotateY(var(--dial-tilt-y, 0deg));
+  }
+  .landing__dial-needle { animation-duration: 14s; }
+}
+@keyframes compass-needle-drift {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-2.5deg); }
+  65% { transform: rotate(2deg); }
+}
+@media (min-width: 900px) {
+  .landing__hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    min-height: min(68vh, 640px);
+  }
+  .landing__hero-art { margin-inline-end: calc(-1 * var(--workspace-gutter)); }
+  .landing__dial { width: min(112%, 600px); }
+}
+@media (min-width: 1600px) {
+  .landing__dial { width: min(112%, 680px); }
+  .compass .page.landing .editorial-display { font-size: 6rem; }
+}
+[data-theme='light'] .landing__table { opacity: 0.8; }
+@media print { .landing__table { display: none; } }
