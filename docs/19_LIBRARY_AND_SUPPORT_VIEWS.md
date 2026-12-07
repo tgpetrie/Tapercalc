@@ -16,7 +16,7 @@ redesign plan" doc (Dec 6, 2026).
 | Pace it with your prescriber | How tapering works, guideline summaries, crossover and nonzero targets, prescriber prep, Print Studio, equivalents, liquids, how Compass calculates |
 | Check before you combine | Interactions, supplements, CBD, psychedelics, vaccination, Myth Buster |
 | People who can help | Find Care (with taper coaches and communities), caregivers, video library, therapies you can ask about |
-| Your record | Journal, Clinician Printout, Clinic Review Notes; shown only with a saved record |
+| Your record | One link to Path, where Journal, Clinician Printout and Clinic Review Notes live beside the taper data; shown only with a saved record |
 
 Rows open in one tap. A type word (Guide, Guideline summary, Tool, Practice,
 Directory) replaces icon tiles and per-row badges. Filter chips use the group
