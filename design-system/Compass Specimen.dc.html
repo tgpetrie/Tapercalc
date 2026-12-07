@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="./tokens.css">
+<style>
+html,body{margin:0;padding:0}
+body{-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line-strong)}
+a:hover{color:var(--ink);border-bottom-color:var(--ink-3)}
+summary::-webkit-details-marker{display:none}
+::placeholder{color:var(--pencil)}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="background:var(--paper);color:var(--ink);min-height:100vh;font-family:var(--font-sans);transition:background-color 480ms cubic-bezier(.2,0,0,1),color 480ms cubic-bezier(.2,0,0,1)">
+<div style="max-width:1040px;margin:0 auto;padding:40px 48px 140px;display:flex;flex-direction:column;gap:72px">
+
+<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;padding-bottom:20px;border-bottom:1px solid var(--line)">
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <h1 style="font-family:var(--font-serif);font-weight:400;font-size:30px;line-height:1.3;margin:0;color:var(--ink)">Compass — Quiet Field Notebook</h1>
+    <p style="margin:0;font-size:14px;color:var(--ink-3);line-height:1.45">tokens, type, and the only primitives the app is built from · v1</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+    <span style="font-size:13px;color:var(--ink-3)">theme</span>
+    <div style="display:flex;gap:6px">
+      <button onClick="{{ setLight }}" style="font-family:var(--font-sans);font-size:13px;padding:4px 12px;border-radius:999px;cursor:pointer;background:{{ pill.light.bg }};color:{{ pill.light.fg }};border:1px solid {{ pill.light.bd }}">light</button>
+      <button onClick="{{ setDark }}" style="font-family:var(--font-sans);font-size:13px;padding:4px 12px;border-radius:999px;cursor:pointer;background:{{ pill.dark.bg }};color:{{ pill.dark.fg }};border:1px solid {{ pill.dark.bd }}">dark</button>
+      <button onClick="{{ setNight }}" style="font-family:var(--font-sans);font-size:13px;padding:4px 12px;border-radius:999px;cursor:pointer;background:{{ pill.nightstand.bg }};color:{{ pill.nightstand.fg }};border:1px solid {{ pill.nightstand.bd }}">nightstand</button>
+    </div>
+  </div>
+</header>
+
+<!-- COLOR -->
+<section style="display:flex;flex-direction:column;gap:24px">
+  <h2 style="font-family:var(--font-serif);font-size:18px;font-weight:400;margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)">Color</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 20px">
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--paper);border:1px solid var(--line)"></div><div style="font-size:13px;color:var(--ink)">paper</div><div style="font-size:12px;color:var(--ink-3)">--paper · page</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--paper-2);border:1px solid var(--line)"></div><div style="font-size:13px;color:var(--ink)">paper 2</div><div style="font-size:12px;color:var(--ink-3)">--paper-2 · dock, callout</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--paper-recess);border:1px solid var(--line)"></div><div style="font-size:13px;color:var(--ink)">recess</div><div style="font-size:12px;color:var(--ink-3)">--paper-recess · inputs</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--wash);border:1px solid var(--wash-line)"></div><div style="font-size:13px;color:var(--ink)">sage wash</div><div style="font-size:12px;color:var(--ink-3)">--wash · Current route</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--ink)"></div><div style="font-size:13px;color:var(--ink)">ink</div><div style="font-size:12px;color:var(--ink-3)">--ink · titles, body</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--ink-2)"></div><div style="font-size:13px;color:var(--ink)">ink 2</div><div style="font-size:12px;color:var(--ink-3)">--ink-2 · secondary serif</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--ink-3)"></div><div style="font-size:13px;color:var(--ink)">ink 3</div><div style="font-size:12px;color:var(--ink-3)">--ink-3 · metadata</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--pencil)"></div><div style="font-size:13px;color:var(--ink)">pencil</div><div style="font-size:12px;color:var(--ink-3)">--pencil · future line only</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--paper);border-bottom:1px solid var(--line);border-top:1px solid var(--line-strong)"></div><div style="font-size:13px;color:var(--ink)">hairlines</div><div style="font-size:12px;color:var(--ink-3)">--line / --line-strong</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--accent)"></div><div style="font-size:13px;color:var(--ink)">slate-teal</div><div style="font-size:12px;color:var(--ink-3)">--accent · resting, selected</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--sage);box-shadow:inset 0 0 0 4px var(--sage-ring)"></div><div style="font-size:13px;color:var(--ink)">sage</div><div style="font-size:12px;color:var(--ink-3)">--sage / --sage-ring · here</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><div style="height:56px;border-radius:6px;background:var(--care-wash);border:1px solid var(--care-line);display:flex;align-items:center;justify-content:center"><span style="width:16px;height:16px;border-radius:50%;background:var(--care)"></span></div><div style="font-size:13px;color:var(--ink)">care</div><div style="font-size:12px;color:var(--ink-3)">--care · escalation only</div></div>
+  </div>
+</section>
+
+<!-- TYPE -->
+<section style="display:flex;flex-direction:column;gap:8px">
+  <h2 style="font-family:var(--font-serif);font-size:18px;font-weight:400;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line)">Typography</h2>
+  <p style="margin:0 0 16px;font-size:14px;color:var(--ink-3);line-height:1.45;max-width:640px;text-wrap:pretty">Palatino (serif, 400 only) carries everything you read. Segoe UI / Source Sans 3 (humanist sans) carries everything you scan: labels, metadata, controls. Sans is sentence-case and often lowercase.</p>
+  <div style="display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px 32px;align-items:baseline">
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">display · 40/1.2<br>public home only</div>
+    <div style="font-family:var(--font-serif);font-size:40px;line-height:1.2">Plan and track your taper.</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">dose · 26/1.3</div>
+    <div style="font-family:var(--font-serif);font-size:26px;line-height:1.3">6 mg today</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">lede · 22/1.4<br>ink + ink-2 pair</div>
+    <div style="display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:22px;line-height:1.4">6 mg this morning.</span><span style="font-family:var(--font-serif);font-size:22px;line-height:1.4;color:var(--ink-2)">Hold week — nothing changes until Monday.</span></div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">page title · 22/1.3</div>
+    <div style="font-family:var(--font-serif);font-size:22px;line-height:1.3">Library</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">section · 18/1.3</div>
+    <div style="font-family:var(--font-serif);font-size:18px;line-height:1.3">Current route</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">row heading · 17/1.35</div>
+    <div style="font-family:var(--font-serif);font-size:17px;line-height:1.35">Understanding the descent</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">body · 16/1.6<br>measure 560–640</div>
+    <div style="font-family:var(--font-serif);font-size:16px;line-height:1.6;max-width:560px;text-wrap:pretty">Each cut is a share of the current dose, so the cuts shrink as you descend. Reduce by about 0.54 mg every 3 weeks at first, then smaller.</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">ui · sans 14/1.45</div>
+    <div style="font-size:14px;line-height:1.45;color:var(--ink-2)">Where you set out · pause the route · Need support? →</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">meta · sans 13/1.45</div>
+    <div style="font-size:13px;line-height:1.45;color:var(--ink-3)">why tapers slow down as they go, and what a good route looks like</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">small · sans 12/1.45</div>
+    <div style="font-size:12px;line-height:1.45;color:var(--ink-3)">Past days are preserved. Changes only redraw the road ahead.</div>
+    <div style="font-size:12px;color:var(--ink-3);line-height:1.45">marker · sans 13, +0.12em<br>max one per view</div>
+    <div style="font-size:13px;letter-spacing:0.12em;color:var(--ink-3)">DAY 214</div>
+  </div>
+</section>
+
+<!-- SPACING + LAYOUT -->
+<section style="display:flex;flex-direction:column;gap:24px">
+  <h2 style="font-family:var(--font-serif);font-size:18px;font-weight:400;margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)">Spacing &amp; layout</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:48px">
+    <div style="display:flex;flex-direction:column;gap:10px;flex:1 1 280px">
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-1 · 4</span><span style="height:8px;width:4px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-2 · 8</span><span style="height:8px;width:8px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-3 · 12</span><span style="height:8px;width:12px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-4 · 16</span><span style="height:8px;width:16px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-5 · 20</span><span style="height:8px;width:20px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-6 · 24</span><span style="height:8px;width:24px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-7 · 32</span><span style="height:8px;width:32px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-8 · 40</span><span style="height:8px;width:40px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-9 · 56</span><span style="height:8px;width:56px;background:var(--ink-3)"></span></div>
+      <div style="display:flex;align-items:center;gap:14px"><span style="width:56px;font-size:12px;color:var(--ink-3)">s-10 · 80</span><span style="height:8px;width:80px;background:var(--ink-3)"></span></div>
+    </div>
+    <div style="flex:1 1 380px;display:flex;flex-direction:column;gap:10px">
+      <div style="position:relative;height:250px;border:1px solid var(--line);border-radius:6px;background:var(--paper-2);display:flex;justify-content:center;overflow:hidden">
+        <div style="width:56%;height:100%;background:var(--paper);border-left:1px dashed var(--line-strong);border-right:1px dashed var(--line-strong);display:flex;flex-direction:column;gap:10px;padding:22px 14px;box-sizing:border-box">
+          <span style="height:8px;width:40%;background:var(--ink)"></span>
+          <span style="height:1px;background:var(--line);margin-top:10px"></span>
+          <span style="height:5px;width:70%;background:var(--ink-3)"></span>
+          <span style="height:1px;background:var(--line)"></span>
+          <span style="height:5px;width:60%;background:var(--ink-3)"></span>
+          <span style="height:1px;background:var(--line)"></span>
+        </div>
+        <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:120px;height:18px;border-radius:999px;background:var(--paper-2);border:1px solid var(--line-strong)"></div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:46px;border-top:1px dashed var(--accent);opacity:.5"></div>
+      </div>
+      <div style="font-size:13px;color:var(--ink-3);line-height:1.45">Single column, centered. --measure 560 (Library, Today, Path), --measure-wide 640 (Plan, articles with tables). Outer margin 24 mobile / 48 desktop. Page top 40. Bottom clearance = dock 52 + 40 + safe-area inset (dashed).</div>
+    </div>
+  </div>
+</section>
+
+<!-- PRIMITIVES -->
+<section style="display:flex;flex-direction:column;gap:56px">
+  <h2 style="font-family:var(--font-serif);font-size:18px;font-weight:400;margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)">Core primitives — the only six</h2>
+
+  <!-- 1 list rows -->
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">1 · Hairline list row</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">serif 17 title, sans 13 subtext, 14px vertical pad, 1px --line below. Whole row is the tap target. No chevrons, icons, or boxes.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-direction:column">
+      <a href="#" style="display:flex;flex-direction:column;gap:3px;padding:14px 3px;border-bottom:1px solid var(--line);color:var(--ink);transition:background-color 140ms" style-hover="background:var(--paper-2);color:var(--ink);border-bottom-color:var(--line)"><span style="font-family:var(--font-serif);font-size:17px;line-height:1.35">Journal</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">your days, weather, and notes — 1 note so far</span></a>
+      <a href="#" style="display:flex;flex-direction:column;gap:3px;padding:14px 3px;border-bottom:1px solid var(--line);color:var(--ink);transition:background-color 140ms" style-hover="background:var(--paper-2);color:var(--ink);border-bottom-color:var(--line)"><span style="font-family:var(--font-serif);font-size:17px;line-height:1.35">When it gets hard</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">waves, windows, and what a rough stretch does and does not mean</span></a>
+      <a href="#" style="display:flex;flex-direction:column;gap:3px;padding:14px 3px;border-bottom:1px solid var(--line);color:var(--ink);transition:background-color 140ms" style-hover="background:var(--paper-2);color:var(--ink);border-bottom-color:var(--line)"><span style="font-family:var(--font-serif);font-size:17px;line-height:1.35">How Compass calculates</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">the arithmetic behind the pencil, in plain language</span></a>
+    </div>
+  </div>
+
+  <!-- 2 sage wash -->
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">2 · Sage summary wash</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">--wash fill, 1px --wash-line, radius 10, padding 24 22. No shadow. One per screen, for the current state of the route.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;background:var(--wash);border:1px solid var(--wash-line);border-radius:10px;padding:24px 22px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box">
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:26px;line-height:1.3">6 mg today</span><span style="font-size:13px;color:var(--ink-3)">Diazepam · set out at 10 mg on May 8 · headed for zero</span></div>
+      <p style="margin:0;font-family:var(--font-serif);font-size:16px;line-height:1.6;text-wrap:pretty">Each cut is a share of the current dose, so the cuts shrink as you descend. Reduce by about 0.54 mg every 3 weeks at first, then smaller.</p>
+      <p style="margin:0;font-family:var(--font-serif);font-size:16px;line-height:1.6;color:var(--accent)">Resting until December 14 — part of the route. Arrival around spring 2029, at this pace.</p>
+      <span style="font-size:12px;color:var(--ink-3)">Past days are preserved. Changes only redraw the road ahead.</span>
+      <div style="display:flex"><a href="#" style="font-size:14px;color:var(--ink-2);padding:0 2px 4px;border-bottom:1px solid var(--line-strong)" style-hover="color:var(--ink);border-bottom-color:var(--ink-3)">pause the route</a></div>
+    </div>
+  </div>
+
+  <!-- 3 form rows -->
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">3 · Inline form rows</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Label left (sans 14 ink-2), recessed input right (height 34, radius 6, right-aligned value), units in sans 13. 1px --line between rows. Method options are hairline rows that take a 1.5px accent border when chosen.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)"><label style="font-size:14px;color:var(--ink-2)">Medication</label><input value="Diazepam" readonly style="font-family:var(--font-sans);font-size:14px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:6px;height:34px;padding:0 10px;text-align:right;width:170px;box-sizing:border-box;outline:none"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)"><label style="font-size:14px;color:var(--ink-2)">Where you set out</label><div style="display:flex;align-items:center;gap:8px"><input value="10" readonly style="font-family:var(--font-sans);font-size:14px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:6px;height:34px;padding:0 10px;text-align:right;width:76px;box-sizing:border-box;outline:none"><span style="font-size:13px;color:var(--ink-3)">mg on</span><input value="05/08/2026" readonly style="font-family:var(--font-sans);font-size:14px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:6px;height:34px;padding:0 10px;width:112px;box-sizing:border-box;outline:none"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)"><label style="font-size:14px;color:var(--ink-2)">Where the route ends</label><div style="display:flex;align-items:center;gap:8px"><input value="0" readonly style="font-family:var(--font-sans);font-size:14px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:6px;height:34px;padding:0 10px;text-align:right;width:76px;box-sizing:border-box;outline:none"><span style="font-size:13px;color:var(--ink-3)">mg — 0 means all the way down</span></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)"><label style="font-size:14px;color:var(--ink-2)">Taken</label><div style="font-family:var(--font-sans);font-size:14px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:6px;height:34px;padding:0 10px;display:flex;align-items:center;gap:10px;box-sizing:border-box">once, in the morning <span style="color:var(--ink-3);font-size:12px">⌄</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:24px">
+        <button onClick="{{ pickHyper }}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:14px 18px;border-radius:8px;background:{{ opt.hyper.bg }};border:{{ opt.hyper.bd }}"><span style="font-family:var(--font-serif);font-size:17px;color:var(--ink)">Hyperbolic</span><span style="font-size:13px;color:var(--ink-3)">Each cut is a share of what is left, so the steps shrink as you descend.</span><span style="font-size:13px;color:var(--accent)">first cut 0.54 mg, then smaller</span></button>
+        <button onClick="{{ pickLinear }}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:14px 18px;border-radius:8px;background:{{ opt.linear.bg }};border:{{ opt.linear.bd }}"><span style="font-family:var(--font-serif);font-size:17px;color:var(--ink)">Linear</span><span style="font-size:13px;color:var(--ink-3)">The same amount comes off every time.</span><span style="font-size:13px;color:var(--accent)">0.5 mg every time</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 route line -->
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">4 · Route-line tokens</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Past: solid --ink 2.5px stepped line. Here: --sage dot r6 in a 1px --sage-ring r11. Near steps: hollow 8px diamonds, --ink-3 1.5px. Future: --pencil 2px, dash 3/4, a curve not steps. Labels sans 13 ink-3, “month · dose”.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-direction:column;gap:20px">
+      <svg viewBox="0 0 520 260" style="width:100%;height:auto;overflow:visible">
+        <path d="M300 14 V44 H270 V74 H240 V124 H212 V154 H186 V184" style="fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:miter"></path>
+        <path d="M186 198 C176 214 160 228 140 238 S100 252 60 258" style="fill:none;stroke:var(--pencil);stroke-width:2;stroke-dasharray:3 4"></path>
+        <circle cx="186" cy="190" r="11" style="fill:none;stroke:var(--sage-ring);stroke-width:1"></circle>
+        <circle cx="186" cy="190" r="6" style="fill:var(--sage)"></circle>
+        <rect x="166" y="204" width="8" height="8" transform="rotate(45 170 208)" style="fill:var(--paper);stroke:var(--ink-3);stroke-width:1.5"></rect>
+        <rect x="150" y="220" width="8" height="8" transform="rotate(45 154 224)" style="fill:var(--paper);stroke:var(--ink-3);stroke-width:1.5"></rect>
+        <text x="308" y="48" style="font-family:var(--font-sans);font-size:13px;fill:var(--ink-3)">May · 9 mg</text>
+        <text x="248" y="104" style="font-family:var(--font-sans);font-size:13px;fill:var(--ink-3)">held 3 wks</text>
+        <text x="220" y="158" style="font-family:var(--font-sans);font-size:13px;fill:var(--ink-3)">November · 6 mg</text>
+        <text x="210" y="214" style="font-family:var(--font-sans);font-size:13px;letter-spacing:0.12em;fill:var(--ink-3)">YOU ARE HERE</text>
+        <text x="40" y="214" style="font-family:var(--font-sans);font-size:13px;fill:var(--ink-3)">January · 5.46 mg</text>
+      </svg>
+      <div style="max-width:380px;background:var(--paper-2);border:1px solid var(--line-strong);border-radius:8px;padding:14px 18px;box-shadow:var(--shadow-float);display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:12px;letter-spacing:0.12em;color:var(--ink-3)">AROUND JANUARY 19 · PENCIL</span>
+        <span style="font-family:var(--font-serif);font-size:15px;line-height:1.55">5.46 mg, if the current pace holds. Nothing here is fixed.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 dock -->
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">5 · Floating pill dock</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Fixed, centered, bottom 16 + safe-area. --paper-2, 1px --line-strong, --shadow-float. Items sans 14. Current item: 2px --focus ring, nothing else. “◦” opens settings.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;justify-content:center;padding:28px 0;background:var(--paper)">
+      <nav style="display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;background:var(--paper-2);border:1px solid var(--line-strong);box-shadow:var(--shadow-float)">
+        <sc-for list="{{ dock }}" as="d" hint-placeholder-count="5">
+          <button onClick="{{ d.go }}" style="font-family:var(--font-sans);font-size:14px;color:var(--ink-2);background:transparent;cursor:pointer;padding:8px 14px;border-radius:999px;border:2px solid {{ d.ring }};transition:border-color 140ms">{{ d.label }}</button>
+        </sc-for>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 6 escalation -->
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">6 · Calm escalation</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Three levels. Rank comes from wording, order, and one --care tone — never red, flashing, or icons. The urgent level always names a concrete action first.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;flex-direction:column;gap:4px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+        <span style="font-size:13px;color:var(--ink-3)">level 1 · note</span>
+        <span style="font-family:var(--font-serif);font-size:16px;line-height:1.6">A rough week after a cut is common. It usually eases within the hold.</span>
+      </div>
+      <div style="background:var(--care-wash);border:1px solid var(--care-line);border-radius:10px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+        <span style="font-size:13px;color:var(--ink-3)">level 2 · check in</span>
+        <span style="font-family:var(--font-serif);font-size:18px;line-height:1.4">If these last more than a few days, talk to your prescriber this week.</span>
+        <span style="font-size:14px;color:var(--ink-2);line-height:1.6">sleep that does not return · anxiety that keeps climbing · new muscle twitching</span>
+        <div style="display:flex"><a href="#" style="font-size:14px;color:var(--ink-2);padding:0 2px 4px;border-bottom:1px solid var(--line-strong)">Talking with your prescriber →</a></div>
+      </div>
+      <div style="background:var(--care-wash);border:1.5px solid var(--care);border-radius:10px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+        <span style="font-size:13px;color:var(--care)">level 3 · get care now</span>
+        <span style="font-family:var(--font-serif);font-size:20px;line-height:1.4;color:var(--ink)">A seizure, confusion, seeing or hearing things, or thoughts of ending your life need care now.</span>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+          <a href="#" style="font-family:var(--font-sans);font-size:15px;color:var(--paper);background:var(--care);border:none;border-radius:8px;padding:10px 18px">Call emergency services</a>
+          <a href="#" style="font-size:14px;color:var(--ink-2);padding:0 2px 4px;border-bottom:1px solid var(--line-strong)">988 crisis line (US)</a>
+        </div>
+        <span style="font-size:13px;color:var(--ink-3);line-height:1.45">Do not stop or change your dose on your own. Bring your route to the visit.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- actions note -->
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">Actions (shared)</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Text links with a hairline underline are the default. One grounded ink button per screen, at most. The hold circle is Today's only action.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-wrap:wrap;gap:28px;align-items:center">
+      <a href="#" style="font-family:var(--font-serif);font-size:17px;color:var(--paper);background:var(--ink);border:none;border-radius:8px;padding:11px 22px" style-hover="color:var(--paper);opacity:.88">Start a taper</a>
+      <a href="#" style="font-size:14px;color:var(--ink-2);padding:0 2px 4px;border-bottom:1px solid var(--line-strong)" style-hover="color:var(--ink);border-bottom-color:var(--ink-3)">Need support? →</a>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+        <button onMouseDown="{{ holdStart }}" onMouseUp="{{ holdEnd }}" onMouseLeave="{{ holdEnd }}" onTouchStart="{{ holdStart }}" onTouchEnd="{{ holdEnd }}" style="width:64px;height:64px;border-radius:50%;background:{{ holdBg }};border:2px solid var(--ink-2);box-shadow:var(--shadow-float);cursor:pointer;transition:background-color 1200ms linear"></button>
+        <span style="font-size:13px;color:var(--ink-3)">{{ holdLabel }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCALABLE -->
+<section style="display:flex;flex-direction:column;gap:56px">
+  <h2 style="font-family:var(--font-serif);font-size:18px;font-weight:400;margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)">Scaling primitives — Library, articles, practices, printouts</h2>
+
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">Search + filter pills</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Search: recessed, radius 8, height 40, sans 15, no icon. Pills: sans 13, 1px --line-strong; chosen = --ink border and text on --paper-2. Single row, scrolls horizontally on mobile.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-direction:column;gap:14px">
+      <input placeholder="search the library" style="font-family:var(--font-sans);font-size:15px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:8px;height:40px;padding:0 14px;box-sizing:border-box;width:100%;outline:none" style-focus="border-color:var(--accent)">
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="6">
+          <button onClick="{{ f.toggle }}" style="font-family:var(--font-sans);font-size:13px;padding:4px 12px;border-radius:999px;cursor:pointer;background:{{ f.bg }};color:{{ f.fg }};border:1px solid {{ f.bd }}">{{ f.label }}</button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{ guides }}" as="g" hint-placeholder-count="3">
+          <a href="#" style="display:flex;flex-direction:column;gap:5px;padding:14px 3px;border-bottom:1px solid var(--line);color:var(--ink)" style-hover="background:var(--paper-2);color:var(--ink);border-bottom-color:var(--line)">
+            <span style="font-family:var(--font-serif);font-size:17px;line-height:1.35">{{ g.title }}</span>
+            <span style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-size:13px;color:var(--ink-3)">{{ g.sub }}</span><span style="font-size:12px;color:{{ g.tagFg }};border:1px solid {{ g.tagBd }};border-radius:4px;padding:0 6px;line-height:18px">{{ g.tag }}</span></span>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">Evidence &amp; status tags</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Text-only, lowercase, sans 12, radius 4, 1px border. Accent only for “reviewed”. Never a filled colored chip, never an icon.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <span style="font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 6px;line-height:18px">reviewed by a clinician</span>
+      <span style="font-size:12px;color:var(--ink-2);border:1px solid var(--line-strong);border-radius:4px;padding:0 6px;line-height:18px">clinical guidance</span>
+      <span style="font-size:12px;color:var(--ink-2);border:1px solid var(--line-strong);border-radius:4px;padding:0 6px;line-height:18px">research summary</span>
+      <span style="font-size:12px;color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:0 6px;line-height:18px">lived experience</span>
+      <span style="font-size:12px;color:var(--ink-3);border:1px dashed var(--line-strong);border-radius:4px;padding:0 6px;line-height:18px">draft</span>
+      <span style="font-size:12px;color:var(--ink-3)">· 8 min read · updated Nov 2026</span>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">Numbered practice steps</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Serif numeral 22 in a 36px column, ink-3. Step text serif 17, optional sans 13 aside. Hairline between. Current step in ink; done steps fade to ink-3. One step per screen on mobile is fine.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-direction:column">
+      <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;padding:16px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:22px;color:var(--ink-3);line-height:1.1">1</span><span style="font-family:var(--font-serif);font-size:17px;line-height:1.5;color:var(--ink-3)">Put both feet on the floor. Notice where they press.</span></div>
+      <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;padding:16px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:22px;color:var(--ink);line-height:1.1">2</span><div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:var(--font-serif);font-size:17px;line-height:1.5">Name five things you can see, slowly.</span><span style="font-size:13px;color:var(--ink-3)">there is no wrong answer — the ceiling counts</span></div></div>
+      <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;padding:16px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:22px;color:var(--ink-3);line-height:1.1">3</span><span style="font-family:var(--font-serif);font-size:17px;line-height:1.5;color:var(--ink-2)">Breathe out longer than you breathe in, four times.</span></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">Disclosure + table</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Disclosure: hairline row, serif 17, “+ / −” in sans at right. Tables: no fills or zebra; sans 12 ink-3 lowercase header, 1px --line rows, tabular figures right-aligned. Same table prints for clinicians.</span></div>
+    <div style="flex:1 1 420px;max-width:640px;display:flex;flex-direction:column">
+      <details open style="border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+        <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;padding:14px 3px"><span style="font-family:var(--font-serif);font-size:17px">The next three steps</span><span style="font-size:15px;color:var(--ink-3)">−</span></summary>
+        <table style="width:100%;border-collapse:collapse;font-family:var(--font-sans);font-size:14px;margin:0 0 16px">
+          <thead><tr><th style="text-align:left;font-weight:400;font-size:12px;color:var(--ink-3);padding:6px 3px;border-bottom:1px solid var(--line)">from</th><th style="text-align:right;font-weight:400;font-size:12px;color:var(--ink-3);padding:6px 3px;border-bottom:1px solid var(--line)">dose</th><th style="text-align:right;font-weight:400;font-size:12px;color:var(--ink-3);padding:6px 3px;border-bottom:1px solid var(--line)">cut</th><th style="text-align:right;font-weight:400;font-size:12px;color:var(--ink-3);padding:6px 3px;border-bottom:1px solid var(--line)">hold</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:9px 3px;border-bottom:1px solid var(--line);color:var(--ink)">Dec 15</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums">5.46 mg</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-3)">0.54</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;color:var(--ink-3)">3 wks</td></tr>
+            <tr><td style="padding:9px 3px;border-bottom:1px solid var(--line);color:var(--ink)">Jan 5</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums">4.97 mg</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-3)">0.49</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;color:var(--ink-3)">3 wks</td></tr>
+            <tr><td style="padding:9px 3px;border-bottom:1px solid var(--line);color:var(--ink)">Jan 26</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums">4.52 mg</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-3)">0.45</td><td style="padding:9px 3px;border-bottom:1px solid var(--line);text-align:right;color:var(--ink-3)">3 wks</td></tr>
+          </tbody>
+        </table>
+      </details>
+      <details style="border-bottom:1px solid var(--line)">
+        <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;padding:14px 3px"><span style="font-family:var(--font-serif);font-size:17px">Why the steps shrink</span><span style="font-size:15px;color:var(--ink-3)">+</span></summary>
+        <p style="margin:0 0 16px;padding:0 3px;font-family:var(--font-serif);font-size:16px;line-height:1.6;color:var(--ink-2)">Near the bottom, a small amount of medication does a lot of work. Cutting a share of what is left keeps each step about equally felt.</p>
+      </details>
+      <nav style="display:flex;flex-direction:column;gap:6px;margin-top:28px">
+        <span style="font-size:12px;color:var(--ink-3)">in this guide</span>
+        <a href="#" style="font-family:var(--font-serif);font-size:15px;color:var(--ink-2);border:none;align-self:flex-start" style-hover="color:var(--ink)">1 · What a wave is</a>
+        <a href="#" style="font-family:var(--font-serif);font-size:15px;color:var(--ink);border:none;align-self:flex-start" style-hover="color:var(--ink)">2 · Windows between waves</a>
+        <a href="#" style="font-family:var(--font-serif);font-size:15px;color:var(--ink-2);border:none;align-self:flex-start" style-hover="color:var(--ink)">3 · When to call</a>
+      </nav>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:0 0 200px;display:flex;flex-direction:column;gap:6px"><span style="font-family:var(--font-serif);font-size:17px">Progressive disclosure for helpers</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">Advanced options (tablet strength, halves, liquid, AM/PM split) sit behind one summary row with a “Change” link. Opens inline into 2–4 form rows, closes with “Done”. Never all open by default, never a modal. Each step's decimal is translated into what to take, as sans 13 directly under it — no box.</span></div>
+    <div style="flex:1 1 420px;max-width:560px;display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+        <span style="font-size:14px;color:var(--ink-2)">How you measure it</span>
+        <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;justify-content:flex-end">
+          <span style="font-size:14px;color:var(--ink)">{{ formSummary }}</span>
+          <button onClick="{{ toggleForm }}" style="all:unset;cursor:pointer;font-size:14px;color:var(--ink-2);padding:0 2px 3px;border-bottom:1px solid var(--line-strong)">{{ formToggleLabel }}</button>
+        </div>
+      </div>
+      <sc-if value="{{ formOpen }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;padding-left:16px;border-bottom:1px solid var(--line)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)"><label style="font-size:14px;color:var(--ink-2)">Tablet strength</label><div style="display:flex;align-items:center;gap:8px"><input value="2" readonly style="font-family:var(--font-sans);font-size:14px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:6px;height:34px;padding:0 10px;text-align:right;width:76px;box-sizing:border-box;outline:none"><span style="font-size:13px;color:var(--ink-3)">mg</span></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)"><label style="font-size:14px;color:var(--ink-2)">Splitting tablets</label><div style="display:flex;gap:6px">
+            <button onClick="{{ setWhole }}" style="font-family:var(--font-sans);font-size:13px;padding:4px 12px;border-radius:999px;cursor:pointer;background:{{ split.whole.bg }};color:{{ split.whole.fg }};border:1px solid {{ split.whole.bd }}">whole only</button>
+            <button onClick="{{ setHalves }}" style="font-family:var(--font-sans);font-size:13px;padding:4px 12px;border-radius:999px;cursor:pointer;background:{{ split.halves.bg }};color:{{ split.halves.fg }};border:1px solid {{ split.halves.bd }}">halves are fine</button>
+          </div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)"><label style="font-size:14px;color:var(--ink-2)">Liquid for the remainder</label><div style="display:flex;align-items:center;gap:8px"><input value="1" readonly style="font-family:var(--font-sans);font-size:14px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:6px;height:34px;padding:0 10px;text-align:right;width:76px;box-sizing:border-box;outline:none"><span style="font-size:13px;color:var(--ink-3)">mg/mL</span></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0"><label style="font-size:14px;color:var(--ink-2)">Morning and evening</label><div style="font-family:var(--font-sans);font-size:14px;color:var(--ink);background:var(--paper-recess);border:1px solid var(--line-strong);border-radius:6px;height:34px;padding:0 10px;display:flex;align-items:center;gap:10px;box-sizing:border-box">all in the morning <span style="color:var(--ink-3);font-size:12px">⌄</span></div></div>
+        </div>
+      </sc-if>
+      <div style="display:flex;flex-direction:column;margin-top:20px">
+        <sc-for list="{{ doseSteps }}" as="d" hint-placeholder-count="3">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 3px;border-bottom:1px solid var(--line)">
+            <div style="display:flex;flex-direction:column;gap:3px"><span style="font-family:var(--font-serif);font-size:17px;line-height:1.35">{{ d.mg }} mg</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">{{ d.plain }}</span></div>
+            <span style="font-size:13px;color:var(--ink-3)">{{ d.date }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- THEMES SIDE BY SIDE -->
+<section style="display:flex;flex-direction:column;gap:24px">
+  <h2 style="font-family:var(--font-serif);font-size:18px;font-weight:400;margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)">Three themes, same Today</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px">
+    <div data-theme="light" style="background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;height:440px;display:flex;flex-direction:column;align-items:center;padding:44px 20px 18px;box-sizing:border-box;gap:14px;text-align:center">
+      <span style="font-size:12px;letter-spacing:0.12em;color:var(--ink-3)">DAY 214</span>
+      <span style="font-family:var(--font-serif);font-size:19px">6 mg this morning.</span>
+      <span style="font-family:var(--font-serif);font-size:17px;color:var(--ink-2);line-height:1.4">Hold week — nothing changes until Monday.</span>
+      <span style="width:56px;height:56px;border-radius:50%;background:var(--paper-2);border:2px solid var(--ink-2);box-shadow:var(--shadow-float);margin-top:16px"></span>
+      <span style="font-size:12px;color:var(--ink-3)">hold to mark the day</span>
+      <span style="flex:1"></span>
+      <span style="display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--paper-2);border:1px solid var(--line-strong);font-size:12px;color:var(--ink-2)"><span style="padding:4px 10px;border-radius:999px;border:2px solid var(--focus)">Today</span><span style="padding:6px 10px">Path</span><span style="padding:6px 10px">Plan</span><span style="padding:6px 10px">Library</span></span>
+      <span style="font-size:12px;color:var(--ink-3)">light · default</span>
+    </div>
+    <div data-theme="dark" style="background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;height:440px;display:flex;flex-direction:column;align-items:center;padding:44px 20px 18px;box-sizing:border-box;gap:14px;text-align:center">
+      <span style="font-size:12px;letter-spacing:0.12em;color:var(--ink-3)">DAY 214</span>
+      <span style="font-family:var(--font-serif);font-size:19px">6 mg this morning.</span>
+      <span style="font-family:var(--font-serif);font-size:17px;color:var(--ink-2);line-height:1.4">Hold week — nothing changes until Monday.</span>
+      <span style="width:56px;height:56px;border-radius:50%;background:var(--paper-2);border:2px solid var(--ink-2);box-shadow:var(--shadow-float);margin-top:16px"></span>
+      <span style="font-size:12px;color:var(--ink-3)">hold to mark the day</span>
+      <span style="flex:1"></span>
+      <span style="display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--paper-2);border:1px solid var(--line-strong);font-size:12px;color:var(--ink-2)"><span style="padding:4px 10px;border-radius:999px;border:2px solid var(--focus)">Today</span><span style="padding:6px 10px">Path</span><span style="padding:6px 10px">Plan</span><span style="padding:6px 10px">Library</span></span>
+      <span style="font-size:12px;color:var(--ink-3)">dark · softened</span>
+    </div>
+    <div data-theme="nightstand" style="background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;height:440px;display:flex;flex-direction:column;align-items:center;padding:44px 20px 18px;box-sizing:border-box;gap:14px;text-align:center">
+      <span style="font-size:12px;letter-spacing:0.12em;color:var(--ink-3)">DAY 214</span>
+      <span style="font-family:var(--font-serif);font-size:19px">6 mg this morning.</span>
+      <span style="font-family:var(--font-serif);font-size:17px;color:var(--ink-2);line-height:1.4">Hold week — nothing changes until Monday.</span>
+      <span style="width:56px;height:56px;border-radius:50%;background:var(--paper-2);border:2px solid var(--ink-3);margin-top:16px"></span>
+      <span style="font-size:12px;color:var(--ink-3)">hold to mark the day</span>
+      <span style="flex:1"></span>
+      <span style="display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--paper-2);border:1px solid var(--line-strong);font-size:12px;color:var(--ink-2)"><span style="padding:4px 10px;border-radius:999px;border:2px solid var(--ink-3)">Today</span><span style="padding:6px 10px">Path</span><span style="padding:6px 10px">Plan</span><span style="padding:6px 10px">Library</span></span>
+      <span style="font-size:12px;color:var(--ink-3)">nightstand · 3 AM</span>
+    </div>
+  </div>
+</section>
+
+<!-- NEVER -->
+<section style="display:flex;flex-direction:column;gap:12px">
+  <h2 style="font-family:var(--font-serif);font-size:18px;font-weight:400;margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid var(--line)">Never do this</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 40px">
+    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:16px">No bento grids or dashboards</span><span style="font-size:13px;color:var(--ink-3)">one column, read top to bottom</span></div>
+    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:16px">No drop-shadow cards</span><span style="font-size:13px;color:var(--ink-3)">shadow belongs to the dock and the route callout only</span></div>
+    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:16px">No icon badges or corner glyphs</span><span style="font-size:13px;color:var(--ink-3)">words do the labelling; → and · are the only marks</span></div>
+    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:16px">No ALL-CAPS telemetry labels</span><span style="font-size:13px;color:var(--ink-3)">the marker style appears once per view, never as a stat header</span></div>
+    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:16px">No gold, brass, or gradients</span><span style="font-size:13px;color:var(--ink-3)">flat fills only, in every theme</span></div>
+    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:16px">No bounce, spring, or cursor-chasing motion</span><span style="font-size:13px;color:var(--ink-3)">fades and color changes, 140–480ms</span></div>
+    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:16px">No red sirens, streaks, or scores</span><span style="font-size:13px;color:var(--ink-3)">a hard day is recorded, never graded</span></div>
+    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-family:var(--font-serif);font-size:16px">No bold serif, no pure black or white</span><span style="font-size:13px;color:var(--ink-3)">weight 400; ink and paper are always tinted</span></div>
+  </div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { theme: 'light', filters: ['all'], method: 'hyper', dock: 'Today', held: false, holding: false };
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const s = this.state;
+    const pillOf = on => on
+      ? { bg: 'var(--paper-2)', fg: 'var(--ink)', bd: 'var(--ink)' }
+      : { bg: 'transparent', fg: 'var(--ink-2)', bd: 'var(--line-strong)' };
+    const optOf = on => on
+      ? { bg: 'var(--wash)', bd: '1.5px solid var(--accent)' }
+      : { bg: 'transparent', bd: '1px solid var(--line-strong)' };
+    const labels = ['all', 'the descent', 'hard days', 'practices', 'prescribers', 'support'];
+    const toggle = l => this.setState(st => {
+      if (l === 'all') return { filters: ['all'] };
+      let f = st.filters.filter(x => x !== 'all');
+      f = f.includes(l) ? f.filter(x => x !== l) : [...f, l];
+      return { filters: f.length ? f : ['all'] };
+    });
+    const allGuides = [
+      { title: 'Understanding the descent', sub: 'why tapers slow down as they go', tag: 'reviewed by a clinician', topic: 'the descent', rev: true },
+      { title: 'When it gets hard', sub: 'waves, windows, and rough stretches', tag: 'clinical guidance', topic: 'hard days' },
+      { title: 'A hard morning', sub: 'a five-minute practice for the first hour', tag: 'lived experience', topic: 'practices' },
+      { title: 'Talking with your prescriber', sub: 'turning your record into a better conversation', tag: 'clinical guidance', topic: 'prescribers' },
+      { title: 'Finding support', sub: 'people to talk to — today if needed', tag: 'reviewed by a clinician', topic: 'support', rev: true }
+    ];
+    const guides = allGuides
+      .filter(g => s.filters.includes('all') || s.filters.includes(g.topic))
+      .map(g => ({ ...g, tagFg: g.rev ? 'var(--accent)' : 'var(--ink-2)', tagBd: g.rev ? 'var(--accent)' : 'var(--line-strong)' }));
+    const halves = s.split === 'halves';
+    const words = ['no', 'one', 'two', 'three', 'four', 'five'];
+    const fmt = n => String(Math.round(n * 100) / 100);
+    const plain = mg => {
+      const unit = halves ? 1 : 2;
+      const tabMg = Math.floor(mg / unit + 1e-9) * unit;
+      const whole = Math.floor(tabMg / 2), half = tabMg - whole * 2 > 0;
+      const ml = mg - tabMg;
+      const parts = [];
+      if (whole) parts.push(`${words[whole] || whole} 2 mg tablet${whole > 1 ? 's' : ''}${half ? ' and a half' : ''}`);
+      else if (half) parts.push('half a 2 mg tablet');
+      if (ml > 0.004) parts.push(`${fmt(ml)} mL liquid`);
+      return parts.join(' + ');
+    };
+    const doseSteps = [['4.28', 'from Mar 2'], ['3.92', 'from Mar 23'], ['3.6', 'from Apr 13']]
+      .map(([mg, date]) => ({ mg, date, plain: plain(parseFloat(mg)) }));
+    return {
+      formOpen: !!s.formOpen,
+      formSummary: `2 mg tablets${halves ? ' (halves)' : ''} + 1 mg/mL liquid`,
+      formToggleLabel: s.formOpen ? 'Done' : 'Change',
+      toggleForm: () => this.setState({ formOpen: !s.formOpen }),
+      split: { whole: pillOf(!halves), halves: pillOf(halves) },
+      setWhole: () => this.setState({ split: 'whole' }),
+      setHalves: () => this.setState({ split: 'halves' }),
+      doseSteps,
+      theme: s.theme,
+      pill: { light: pillOf(s.theme === 'light'), dark: pillOf(s.theme === 'dark'), nightstand: pillOf(s.theme === 'nightstand') },
+      setLight: () => this.setState({ theme: 'light' }),
+      setDark: () => this.setState({ theme: 'dark' }),
+      setNight: () => this.setState({ theme: 'nightstand' }),
+      opt: { hyper: optOf(s.method === 'hyper'), linear: optOf(s.method === 'linear') },
+      pickHyper: () => this.setState({ method: 'hyper' }),
+      pickLinear: () => this.setState({ method: 'linear' }),
+      dock: ['Today', 'Path', 'Plan', 'Library', '◦'].map(l => ({
+        label: l, ring: s.dock === l ? 'var(--focus)' : 'transparent', go: () => this.setState({ dock: l })
+      })),
+      filters: labels.map(l => ({ label: l, ...pillOf(s.filters.includes(l)), toggle: () => toggle(l) })),
+      guides,
+      holdBg: s.held || s.holding ? 'var(--wash)' : 'var(--paper-2)',
+      holdLabel: s.held ? 'marked — see you tomorrow' : 'hold to mark the day',
+      holdStart: () => { if (s.held) return this.setState({ held: false }); this.setState({ holding: true }); this.t = setTimeout(() => this.setState({ held: true, holding: false }), 1200); },
+      holdEnd: () => { clearTimeout(this.t); if (this.state.holding) this.setState({ holding: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -13,9 +13,9 @@ export const VARIANTS = [
 ];
 
 const THEME_COLORS = {
-  dark: { a: '#24272A', b: '#0C0D0E', c: '#0F1512' },
-  light: { a: '#E6E0D4', b: '#E6E0D4', c: '#E6E0D4' },
-  nightstand: { a: '#0C121D', b: '#0C121D', c: '#0C121D' },
+  dark: { a: '#262622', b: '#0C0D0E', c: '#0F1512' },
+  light: { a: '#F4EFE4', b: '#F4EFE4', c: '#F4EFE4' },
+  nightstand: { a: '#15120E', b: '#15120E', c: '#15120E' },
 };
 
 export function preferredTheme() {

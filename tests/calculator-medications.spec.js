@@ -78,7 +78,7 @@ test('review lists missing endpoint and formulation inputs before submission', a
     localStorage.setItem('compass.guest.v2', JSON.stringify(record));
   }, freshState({ medication: 'Diazepam', dose: 10, startDate: addDays(todayISO(), -10) }));
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Starting daily dose' })).toHaveValue('10');
   const endpoint = page.getByRole('group', { name: 'Where should this draft end?' });
   const floor = page.getByRole('spinbutton', { name: 'Smallest dose change you can measure' });

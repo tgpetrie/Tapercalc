@@ -350,70 +350,79 @@
 .library .morning-exercise { margin-block: 1.65rem; padding-block: 1rem; border-block: 1px solid var(--hairline); }
 .library .morning-exercise p { margin: 0.75rem 0 0; }
 
-/* Library index: the original prototype's shelf. A quiet serif title, then
-   groups of single-tap hairline rows on warm paper: a serif row title with
-   one quiet sans line under it. No cards, icons, badges or numbering. */
-.compass .page.library .library-index { max-width: 36rem; margin-inline: auto; }
-.compass .page.library .library-index h1 {
-  font-size: 1.5rem;
-  font-weight: 400;
-  line-height: 1.25;
-  margin: 0 0 1.25rem;
+/* Library index, per the design system's scaling primitives: page title
+   serif 22, a plain search field, lowercase filter pills, then groups whose
+   serif 18 heading sits on a hairline, each holding hairline rows (serif 17
+   title, sans 13 subtext). No cards, icons, badges or numbering. */
+.compass .page.library .library-index { max-width: 560px; margin-inline: auto; }
+.compass .page.library .library-index h1 { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.3; margin: 0 0 20px; }
+.library-index .library-search { margin: 0 0 12px; }
+.library-index .library-search > svg { display: none; }
+.compass .page .library-index .library-search > input {
+  height: 40px;
+  padding: 0 12px;
+  background: var(--bg-recessed);
+  border: 1px solid var(--action-border);
+  border-radius: 8px;
+  font: 400 15px/1.4 var(--sans);
+  color: var(--ink);
 }
-.library-index .library-search { margin: 0 0 6px; }
+.compass .page .library-index .library-search > input::placeholder { color: var(--pencil); opacity: 1; }
+.compass .page .library-index .library-search > input:focus-visible { border-color: var(--accent); outline: none; }
 .compass .library-index .library-topics {
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
-  gap: 0 1.1rem;
-  margin-block-end: 8px;
-  border-block-end: 1px solid var(--hairline);
+  gap: 8px;
+  padding-block: 2px;
 }
 .compass .library-index .library-topics::-webkit-scrollbar { display: none; }
 .compass .library-index .library-topic {
   flex: none;
-  min-height: 44px;
-  padding: 0.4rem 0;
-  background: none;
-  border: 0;
-  border-block-end: 1px solid transparent;
-  margin-block-end: -1px;
-  border-radius: 0;
+  min-height: 32px;
+  padding: 4px 12px;
+  background: transparent;
+  border: 1px solid var(--action-border);
+  border-radius: 999px;
   color: var(--ink-soft);
-  font: 400 0.875rem/1.35 var(--font-sans);
+  font: 400 13px/1.45 var(--sans);
+  text-transform: lowercase;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-calm), border-color var(--dur-fast) var(--ease-calm);
 }
-.compass .library-index .library-topic[aria-pressed='true'] { color: var(--ink); border-block-end-color: var(--ink); }
-.library-filter-status { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-block: 10px 0; }
-.library-filter-status .library-result-count { margin: 0; }
-.library-group { margin-block-start: 2.25rem; }
+.compass .library-index .library-topic[aria-pressed='true'] { background: var(--paper-raised); border-color: var(--ink); color: var(--ink); }
+.library-filter-status { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-block: 14px 0; }
+.library-filter-status .library-result-count { margin: 0; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.library-group { margin-block-start: 40px; }
 .compass .page.library .library-group__title {
-  margin: 0;
-  padding-block-end: 0.35rem;
-  font-size: 1.125rem;
-  font-weight: 400;
-  color: var(--ink-soft);
+  margin: 0 0 6px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--hairline);
+  font-family: var(--serif); font-weight: 400; font-size: 18px; line-height: 1.3;
+  color: var(--ink);
 }
 .library-rows { list-style: none; margin: 0; padding: 0; }
 .library-rows li { border-block-end: 1px solid var(--hairline); }
 .library-row {
-  display: grid;
-  gap: 0.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   width: 100%;
   min-height: 44px;
-  padding: 1.1rem 0.2rem;
+  padding: 14px 3px;
   background: none;
   border: 0;
   color: var(--ink);
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-calm);
 }
-.library-row__title { font: 400 1.05rem/1.35 var(--font-serif); color: var(--ink); }
-.library-row__hint { font: 400 0.8125rem/1.45 var(--font-sans); color: var(--ink-soft); }
-.library-row:hover .library-row__title { color: var(--accent); }
-.library-row:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
-.compass .library-group--record .margin-link { margin-block-start: 0.6rem; justify-content: flex-start; text-align: start; }
+.library-row__title { font: 400 17px/1.35 var(--serif); color: var(--ink); }
+.library-row__hint { font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.library-row:hover { background: var(--paper-raised); }
+.library-row:focus-visible { outline: 2px solid var(--control-focus); outline-offset: 2px; }
+.compass .library-group--record .margin-link { margin-block-start: 16px; justify-content: flex-start; text-align: start; }
 .library-empty { color: var(--ink-soft); margin-block: 1.5rem 0; }
 .wave-triage { margin-block: 2rem; }
 .wave-triage__block { padding-block: 0.9rem; border-block-start: 1px solid var(--hairline); }

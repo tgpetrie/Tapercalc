@@ -1,6 +1,7 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { cloudAvailable, signUp, signIn, sendReset, setNewPassword, friendly } from './auth.js';
 import { HOME_READING } from './Library.jsx';
+import { LIBRARY_GUIDE_COUNT } from './LibraryIndex.jsx';
 
 /**
  * Welcome — the front door. No route is shown here; nothing about anyone's
@@ -14,53 +15,24 @@ const COPY = {
   reset: { title: 'Choose a new password', cta: 'Save password' },
 };
 
-// A quiet paper-chart vignette: a hairline compass with a slender pointer,
-// and the start of a pencilled course in the Path line's language (inked
-// past steps, one open rest point, dotted steps ahead). Flat and still.
-function CompassFace() {
-  return <g className="landing__chart-compass">
-    <circle className="landing__chart-ring" cx="290" cy="128" r="96" />
-    <circle className="landing__chart-ring landing__chart-ring--inner" cx="290" cy="128" r="80" />
-    <path className="landing__chart-ticks" d="M290 32v9M290 215v9M194 128h9M377 128h9" />
-    <g className="landing__chart-cardinals">
-      <text x="290" y="62" textAnchor="middle">N</text>
-      <text x="352" y="133" textAnchor="middle">E</text>
-      <text x="290" y="204" textAnchor="middle">S</text>
-      <text x="228" y="133" textAnchor="middle">W</text>
-    </g>
-    <g className="landing__chart-pointer">
-      <path className="landing__chart-pointer-north" d="M290 70 296 128h-12z" />
-      <path className="landing__chart-pointer-south" d="M290 186 296 128h-12z" />
-      <circle cx="290" cy="128" r="3" />
-    </g>
-  </g>;
-}
-
-// A quiet accent beside the words on wide screens only; phones and tablets
-// go straight from the hero to Resources.
-function CompassMark() {
+// The route, drawn as Path draws it: an inked stepped past, today as a sage
+// dot in its ring, and the road ahead in pencil. Desktop only; phones go
+// straight from the hero to the library rows.
+function RouteMark() {
   return <div className="landing__hero-art" aria-hidden="true">
-    <svg className="landing__chart" viewBox="0 0 420 300" fill="none">
-      <g className="landing__chart-course">
-        <path className="landing__chart-past" d="M28 262C78 250 118 236 150 220" />
-        <path className="landing__chart-future" d="M150 220C190 200 214 186 236 172" />
-        <circle className="landing__chart-step" cx="44" cy="258" r="3" />
-        <circle className="landing__chart-step" cx="96" cy="244" r="3" />
-        <circle className="landing__chart-rest" cx="150" cy="220" r="6.5" />
-        <circle className="landing__chart-ahead" cx="196" cy="195" r="3" />
-      </g>
-      <CompassFace />
+    <svg className="landing__route" viewBox="0 0 340 300">
+      <path className="landing__route-past" d="M70 20 V58 H104 V96 H136 V150 H166 V184" />
+      <path className="landing__route-ahead" d="M172 196 C196 226 236 254 300 276" />
+      <circle className="landing__route-ring" cx="166" cy="188" r="11" />
+      <circle className="landing__route-here" cx="166" cy="188" r="6" />
+      <text x="80" y="16">where you set out</text>
+      <text x="186" y="192">today</text>
+      <text x="236" y="296">in pencil</text>
     </svg>
   </div>;
 }
 
 export default function Welcome({ resume, onResume, onStart, onSample, onExplore, onCreateAccount, onSignOut, notice }) {
-  const [reading] = useState(() => {
-    const date = new Date();
-    const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
-    const start = day % HOME_READING.length;
-    return [...HOME_READING.slice(start), ...HOME_READING.slice(0, start)];
-  });
   return (
     <main className="page welcome landing">
       <section className="landing__hero">
@@ -68,44 +40,37 @@ export default function Welcome({ resume, onResume, onStart, onSample, onExplore
           <div className="welcome__intro">
             <h1 className="welcome__title editorial-display">Plan and track your taper.</h1>
             <p className="welcome__lede">
-              Draft a taper to discuss with your prescriber, then log the doses you take and how you feel.
+              Compass draws a slow route down from the dose you take today. You set the pace, every day you take is kept,
+              and nothing changes until you say so.
             </p>
           </div>
           <div className="welcome__actions">
             <button className="door door--primary" type="button" onClick={resume ? onResume : onStart}>
               {resume ? 'Continue your taper' : 'Start a taper'}
             </button>
-            {onCreateAccount && <button className="door" type="button" onClick={onCreateAccount}>Create account</button>}
+            {onCreateAccount && <button className="margin-link" type="button" onClick={onCreateAccount}>Create account</button>}
+            {onSample && !resume && <button className="margin-link welcome__sample" type="button" onClick={onSample}>Look around with a sample route</button>}
           </div>
+          <p className="welcome__fine landing__fine">A route draft, not medical advice. Review changes with your prescriber or care team.</p>
         </div>
-        <CompassMark />
+        <RouteMark />
       </section>
 
       <section className="landing__reading" aria-labelledby="explore-home">
-        <h2 id="explore-home" className="section-heading">Resources for your taper</h2>
+        <h2 id="explore-home" className="landing__reading-heading">From the library</h2>
         <ul className="landing__reading-rows">
-          {reading.slice(0, 4).map(({ id, title, description }) => <li key={id}>
+          {HOME_READING.map(({ id, title, description }) => <li key={id}>
             <button className="landing__reading-row" type="button" onClick={() => onExplore(id)}>
               <span className="landing__reading-title">{title}</span>
               {description && <span className="landing__reading-description">{description}</span>}
             </button>
           </li>)}
         </ul>
-        <button className="margin-link landing__reading-more" type="button" onClick={() => onExplore('library')}>Open the Library →</button>
+        <button className="margin-link landing__reading-more" type="button" onClick={() => onExplore('library')}>All {LIBRARY_GUIDE_COUNT} guides →</button>
       </section>
 
       {onSignOut && <button className="margin-link" type="button" onClick={onSignOut}>Sign out</button>}
       {notice && <p className="welcome__error" role="alert">{notice}</p>}
-
-      <footer className="welcome__fine">
-        <p>
-          Compass is a record and a planning aid, not medical advice. Decide changes to a
-          taper with your prescriber or care team.
-        </p>
-        {onSample && !resume && (
-          <button className="welcome__sample" onClick={onSample}>Look around with a sample route</button>
-        )}
-      </footer>
     </main>
   );
 }

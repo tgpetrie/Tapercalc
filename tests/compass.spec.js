@@ -19,7 +19,7 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await expect(safetyDialog).toContainText('Trouble breathing');
   await expect(safetyDialog.getByRole('link', { name: 'call 988', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByRole('button', { name: 'Review for tracking' }).click();
   await page.getByRole('button', { name: 'track this route', exact: true }).click();
@@ -55,7 +55,7 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
 test('daily liquid measurements show volume and syringe stops for both recorded slots at mobile width', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await newGuest(page);
-  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByText('Draft options', { exact: true }).click();
   await page.getByText('Formulation and dose slots', { exact: true }).click();

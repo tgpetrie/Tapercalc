@@ -17,7 +17,7 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   const variants = page.getByRole('group', { name: 'Visual variation' });
   // New visitors start on the calm light paper.
   await expect(root).toHaveAttribute('data-theme', 'light');
-  const homeRows = page.getByRole('region', { name: 'Resources for your taper' }).getByRole('listitem');
+  const homeRows = page.getByRole('region', { name: 'From the library' }).getByRole('listitem');
   for (const width of [375, 768, 1280, 2560]) {
     await page.setViewportSize({ width, height: 850 });
     await expect(homeRows).toHaveCount(4);
@@ -34,7 +34,7 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   await page.reload();
   await expect(variants.getByRole('button', { name: 'B: Swiss Monograph' })).toHaveAttribute('aria-pressed', 'true');
   await expect(root).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: /Open the Library/ }).click();
+  await page.getByRole('button', { name: /guides →/ }).click();
   await nav(page, 'Calculator').click();
   await preference(page, 'Switch to dark mode').click();
   await preference(page, 'Switch to nightstand mode').click();
@@ -110,10 +110,10 @@ test('archival Light ink, focus and control boundaries contrast across all three
       expect(Math.min(border, focus)).toBeGreaterThanOrEqual(3);
     }
     const primary = page.getByRole('button', { name: 'Start a taper' });
-    await expect(primary).toHaveCSS('background-color', 'rgb(20, 33, 43)');
-    await expect(primary).toHaveCSS('color', 'rgb(245, 242, 235)');
+    await expect(primary).toHaveCSS('background-color', 'rgb(46, 42, 36)');
+    await expect(primary).toHaveCSS('color', 'rgb(244, 239, 228)');
     await primary.hover();
-    await expect(primary).toHaveCSS('background-color', 'rgb(30, 49, 64)');
+    await expect(primary).toHaveCSS('opacity', '0.88');
     await checkContrast(page, name);
   }
 });
@@ -201,7 +201,7 @@ test('page and guide headings share the literary serif at normal weight with lin
   }
 
   await checkHeading('Plan and track your taper.');
-  await expect(page.locator('.landing .welcome__lede')).toHaveCSS('font-family', /^"Red Hat Display"/);
+  await expect(page.locator('.landing .welcome__lede')).toHaveCSS('font-family', /^"Palatino Linotype"/);
   await page.getByRole('button', { name: 'Start a taper', exact: true }).click();
   await page.getByRole('dialog', { name: 'Start a taper' }).getByRole('button', { name: 'Continue as guest' }).click();
   await checkHeading('Set up your taper');
@@ -217,11 +217,11 @@ test('page and guide headings share the literary serif at normal weight with lin
 test('home and library distinguish headings, actions, and illustrated video covers at phone and desktop widths', async ({ page }) => {
   await page.goto('/');
   const home = page.getByRole('button', { name: 'Compass home' });
-  const heading = page.getByRole('heading', { name: 'Resources for your taper' });
+  const heading = page.getByRole('heading', { name: 'From the library' });
   const hero = page.locator('.landing__hero-art');
-  const chart = hero.locator('.landing__chart');
+  const chart = hero.locator('.landing__route');
   const primary = page.getByRole('button', { name: 'Start a taper' });
-  const secondary = page.getByRole('button', { name: /Open the Library/ });
+  const secondary = page.getByRole('button', { name: /guides →/ });
   const sectionTitles = ['Right now', 'Understand what’s happening', 'Pace it with your prescriber', 'Check before you combine', 'People who can help'];
 
   for (const width of [375, 1280]) {
@@ -232,12 +232,14 @@ test('home and library distinguish headings, actions, and illustrated video cove
     else await expect(chart).toBeVisible();
     await expect(heading).toHaveCSS('border-top-width', '0px');
     await expect(page.locator('.landing__reading-rows li').first()).toHaveCSS('border-bottom-width', '1px');
-    await expect(primary).toHaveCSS('border-radius', '4px');
-    await expect(primary).toHaveCSS('background-color', 'rgb(20, 33, 43)');
+    await expect(primary).toHaveCSS('border-radius', '8px');
+    await expect(primary).toHaveCSS('background-color', 'rgb(46, 42, 36)');
+    await expect(primary).toHaveCSS('font-family', /^"Palatino Linotype"/);
     await expect(secondary).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('main .door--primary')).toHaveCount(1);
 
-    await page.getByRole('button', { name: /Open the Library/ }).click();
+    await page.getByRole('button', { name: /guides →/ }).click();
+    await page.mouse.move(0, 0);
     // Measure every group from one settled layout so a late font swap cannot shift one reading against the next.
     await page.evaluate(() => document.fonts.ready);
     const boxes = await page.evaluate(titles => titles.map(title => {
@@ -257,30 +259,28 @@ test('home and library distinguish headings, actions, and illustrated video cove
     }
     await expect(page.locator('main .editorial-rail, main .video-cover, main .library-entry')).toHaveCount(0);
     const discovery = page.getByRole('group', { name: 'Filter Library by topic' }).getByRole('button', { name: 'All', exact: true });
-    await expect(discovery).toHaveCSS('font-size', '14px');
-    await expect(discovery).toHaveCSS('border-radius', '0px');
+    await expect(discovery).toHaveCSS('font-size', '13px');
+    await expect(discovery).toHaveCSS('border-radius', '999px');
     const viewport = await page.evaluate(() => ({ visible: document.documentElement.clientWidth, scrollable: document.documentElement.scrollWidth }));
     expect(viewport.scrollable).toBe(viewport.visible);
     await home.click();
   }
 });
 
-test('the home compass is a still, flat chart with no letterform, numerals, or motion', async ({ page }) => {
+test('the home route is a still line drawing with plain labels and no motion', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  const face = page.locator('.landing__hero-art');
-  await expect(face.locator('svg:visible')).toHaveCount(1);
-  const text = (await face.locator('svg:visible text').allTextContents()).map(value => value.trim());
-  expect(text.sort()).toEqual(['E', 'N', 'S', 'W']);
-  const before = await face.locator('svg:visible .landing__chart-pointer').evaluate(element => getComputedStyle(element).transform);
-  const box = await face.boundingBox();
-  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height / 2);
-  await page.waitForTimeout(600);
-  expect(await face.locator('svg:visible .landing__chart-pointer').evaluate(element => getComputedStyle(element).transform)).toBe(before);
-  const animated = await face.evaluate(root => [root, ...root.querySelectorAll('*')].filter(element => getComputedStyle(element).animationName !== 'none').length);
+  const art = page.locator('.landing__hero-art');
+  await expect(art.locator('svg:visible')).toHaveCount(1);
+  const text = (await art.locator('svg:visible text').allTextContents()).map(value => value.trim());
+  expect(text.sort()).toEqual(['in pencil', 'today', 'where you set out']);
+  await expect(art.locator('.landing__route-past')).toHaveCount(1);
+  await expect(art.locator('.landing__route-ahead')).toHaveCount(1);
+  await expect(art.locator('.landing__route-here')).toHaveCount(1);
+  const box = await art.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(300);
+  const animated = await art.evaluate(root => [root, ...root.querySelectorAll('*')].filter(element => getComputedStyle(element).animationName !== 'none').length);
   expect(animated).toBe(0);
-  await expect(face.locator('.landing__chart-step')).toHaveCount(2);
-  await expect(face.locator('.landing__chart-rest')).toHaveCount(1);
 });
 
 test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ page }) => {
@@ -327,7 +327,7 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
       await page.getByRole('button', { name: 'Calendar', exact: true }).click();
       await expect(page.locator('.calendar-cell .symptom-dot')).toHaveCount(4);
       await checkContrast(page, `Calendar ${variant}/${theme}`);
-      await nav(page, 'Calculator').click();
+      await nav(page, 'Plan').click();
       const calc = page.locator('.calculator-grid');
       await expect(calc).toBeVisible();
       expect(await calc.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(width >= 768 ? 2 : 1);
@@ -346,7 +346,7 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
 
 async function openNervousSystem(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Open the Library/ }).click();
+  await page.getByRole('button', { name: /guides →/ }).click();
   await openLibraryCard(page, /The Dysregulated Nervous System/);
   await expect(page.getByRole('heading', { name: 'The Dysregulated Nervous System' })).toBeVisible();
 }
@@ -444,7 +444,7 @@ for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 812 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await page.getByRole('button', { name: /Open the Library/ }).click();
+    await page.getByRole('button', { name: /guides →/ }).click();
     const process = page.getByRole('region', { name: 'Pace it with your prescriber' });
     const article = page.locator('.clinical-guide');
     for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {

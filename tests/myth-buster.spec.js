@@ -7,7 +7,7 @@ const back = page => page.getByRole('button', { name: '← Back to Library' });
 
 async function openLibrary(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Open the Library/ }).click();
+  await page.getByRole('button', { name: /guides →/ }).click();
 }
 
 async function openMythBuster(page) {

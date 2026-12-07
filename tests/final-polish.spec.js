@@ -11,7 +11,7 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
   const entry = page.getByRole('dialog', { name: 'Start a taper' });
   await expect(entry.getByText(/Guest records stay in this browser/)).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /Open the Library/ }).click();
+  await page.getByRole('button', { name: /guides →/ }).click();
 
   for (const title of ['Right now', 'Understand what’s happening', 'Pace it with your prescriber',
     'Check before you combine', 'People who can help']) {
@@ -53,7 +53,7 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
 
 test('coping exercises and persistent symptoms are in separate Library categories', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Open the Library/ }).click();
+  await page.getByRole('button', { name: /guides →/ }).click();
   await page.getByRole('button', { name: 'Right now', exact: true }).click();
   await openLibraryCard(page, /Evidence-Backed Support & Therapies/);
   const exercise = page.getByRole('region', { name: 'Choose a first step' });
@@ -128,30 +128,24 @@ test('a saved profile shows both sensory starter tags in Today', async ({ page }
   }
 });
 
-test('public Home rotates Library picks and keeps Print Studio in the Library', async ({ page }) => {
+test('public Home lists four Library picks and keeps Print Studio in the Library', async ({ page }) => {
   page.setDefaultTimeout(8000);
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.clock.setFixedTime(new Date('2026-12-06T18:00:00Z'));
   await page.goto('/');
-  const explore = page.getByRole('region', { name: 'Resources for your taper' });
+  const explore = page.getByRole('region', { name: 'From the library' });
   const rows = explore.locator('.landing__reading-rows');
   await expect(rows.getByRole('button')).toHaveCount(4);
   await expect(explore.getByRole('button', { name: /printables|print studio/i })).toHaveCount(0);
-  await expect(explore.getByRole('button', { name: 'Open the Library →' })).toBeVisible();
-  const titles = () => rows.locator('.landing__reading-title').allTextContents();
-  const first = await titles();
-  await page.clock.setFixedTime(new Date('2026-12-07T18:00:00Z'));
-  await page.reload();
-  await expect(rows.getByRole('button')).toHaveCount(4);
-  const next = await titles();
-  expect(next[0]).not.toBe(first[0]);
-  for (const title of next.slice(0, 2)) {
+  await expect(explore.getByRole('button', { name: 'All 29 guides →' })).toBeVisible();
+  const titles = await rows.locator('.landing__reading-title').allTextContents();
+  expect(titles).toEqual(['How Tapering Works', 'Windows, Waves & Typical Symptoms', 'Working With Your Prescriber', 'How Compass calculates']);
+  for (const title of titles.slice(0, 2)) {
     await rows.getByRole('button', { name: new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).click();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Compass home' }).click();
   }
 
-  await explore.getByRole('button', { name: /Open the Library/ }).click();
+  await explore.getByRole('button', { name: /guides →/ }).click();
   await openLibraryCard(page, /^Windows, Waves & Typical Symptoms/);
   const triage = page.getByRole('region', { name: 'Wave or something else?' });
   for (const block of ['Delayed Wave (Days 3–10)', 'Nervous System Overload', 'When to Call a Doctor']) {

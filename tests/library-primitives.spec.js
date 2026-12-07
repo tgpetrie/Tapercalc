@@ -7,7 +7,7 @@ const THEMES = ['dark', 'light', 'nightstand'];
 async function openLibrary(page, theme) {
   await page.addInitScript(value => localStorage.setItem('compass.theme.v1', value), theme);
   await page.goto('/');
-  await page.getByRole('button', { name: /Open the Library/ }).click();
+  await page.getByRole('button', { name: /guides →/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
 }
 
@@ -27,7 +27,7 @@ for (const theme of THEMES) {
     const titles = [...new Set(await page.locator('.library-entry__title').allInnerTexts())];
     for (const title of titles) {
       await page.goto('/');
-      await page.getByRole('button', { name: /Open the Library/ }).click();
+      await page.getByRole('button', { name: /guides →/ }).click();
       await openLibraryCard(page, new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
       expect(await leftAccents(page), title).toEqual([]);
     }

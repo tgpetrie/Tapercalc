@@ -389,18 +389,12 @@ const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
   url: video.url, topic: 'support', icon: 'video', evidence: videoEvidence(video),
 }));
 
-const HOME_READING_IDS = [
-  'waves', 'guide-nice-ng215', 'behavioral-tools', 'dependence-and-addiction',
-  'nervous-system', 'how-compass-calculates', 'persistent-symptoms',
-];
-const homeVideo = CURATED_VIDEOS.find(video => video.id === 'asam-faq');
-export const HOME_READING = [
-  ...HOME_READING_IDS.map(id => {
-    const { icon, title, hint } = GUIDE_ENTRIES.find(entry => entry.id === id);
-    return { id, icon, title, description: hint };
-  }),
-  { id: `video/${homeVideo.id}`, icon: 'video', title: homeVideo.title, description: homeVideo.source },
-];
+// Home shows four fixed starting points, in reading order.
+const HOME_READING_IDS = ['descent', 'waves', 'prescriber', 'how-compass-calculates'];
+export const HOME_READING = HOME_READING_IDS.map(id => {
+  const { icon, title, hint } = GUIDE_ENTRIES.find(entry => entry.id === id);
+  return { id, icon, title, description: hint };
+});
 
 export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents, calculatorDraft }) {
   const section = libraryPage(openSection);

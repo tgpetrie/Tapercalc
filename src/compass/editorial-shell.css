@@ -232,76 +232,155 @@
   .variant-switcher { display: none; }
 }
 
-/* Home: a calm paper workbook page. Words on the left with room to breathe,
-   a quiet flat chart vignette on the right, then a few reading rows that
-   match the Library index. No motion, no badges, no tiles. */
-.landing__hero { padding-block: clamp(16px, 5vw, 72px) clamp(8px, 3vw, 40px); }
-.landing__hero-copy .welcome__intro { gap: 20px; }
+/* Home, from design-system/Compass Home.dc.html: one 960px column, the
+   words beside a drawing of the route, then "From the library" as hairline
+   rows at the reading measure. Serif for anything you read, sans for
+   anything you scan, weight 400 throughout. */
+.compass .page.landing { max-width: calc(960px + 2 * var(--page-gutter, 48px)); box-sizing: border-box; gap: 96px; padding-block: 72px 80px; }
+.landing__hero {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 56px;
+  align-items: center;
+  padding: 0;
+}
+.landing__hero-copy { display: flex; flex-direction: column; gap: 22px; }
+.landing__hero-copy .welcome__intro { display: flex; flex-direction: column; gap: 22px; }
 .compass .page.landing .editorial-display {
-  font-size: clamp(2.1rem, 3.8vw, 3.25rem);
-  font-weight: 400;
-  line-height: 1.2;
+  max-width: none;
+  font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1.2;
   color: var(--ink);
 }
-.compass .page.landing h1 { max-width: 13ch; }
 .landing .welcome__lede {
-  font-size: clamp(1.05rem, 1.3vw, 1.25rem);
-  line-height: 1.6;
-  max-width: 34ch;
+  margin: 0;
+  max-width: none;
+  font: 400 19px/1.6 var(--serif);
   color: var(--ink-soft);
+  text-wrap: pretty;
 }
-.landing__hero-art { display: grid; place-items: center; }
-.landing__chart { display: block; width: min(100%, 420px); height: auto; }
-.landing__chart-ring { stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1; }
-.landing__chart-ring--inner { stroke: color-mix(in srgb, var(--ink) 14%, transparent); }
-.landing__chart-ticks { stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 1; }
-.landing__chart-cardinals text {
-  fill: color-mix(in srgb, var(--ink) 55%, transparent);
-  font: 500 13px var(--font-sans);
-}
-.landing__chart-pointer-north { fill: color-mix(in srgb, var(--ink) 62%, transparent); }
-.landing__chart-pointer-south { fill: none; stroke: color-mix(in srgb, var(--ink) 40%, transparent); stroke-width: 1; }
-.landing__chart-pointer circle { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 1; }
-.landing__chart-past, .landing__chart-future { fill: none; stroke-width: 1.25; stroke-linecap: round; }
-.landing__chart-past { stroke: color-mix(in srgb, var(--ink) 40%, transparent); }
-.landing__chart-future { stroke: var(--timeline-sand); stroke-dasharray: 3 5; }
-.landing__chart-step { fill: color-mix(in srgb, var(--ink) 48%, transparent); }
-.landing__chart-rest { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: 1.2; }
-.landing__chart-ahead { fill: var(--paper); stroke: var(--timeline-sand); stroke-width: 1.1; }
+.landing .welcome__actions { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 28px; margin-block-start: 10px; }
+.landing .welcome__actions .door { min-height: 0; }
+.landing .welcome__actions .welcome__sample { font-size: 0.875rem; color: var(--ink-soft); padding: 0 2px 4px; }
+.landing .landing__fine { margin: 0; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.landing__hero-art { display: block; }
+.landing__route { display: block; width: 100%; height: auto; }
+.landing__route-past { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0.75; }
+.landing__route-ahead { fill: none; stroke: var(--pencil); stroke-width: 2; stroke-dasharray: 3 4; }
+.landing__route-ring { fill: none; stroke: color-mix(in srgb, var(--accent-sage) 50%, var(--paper)); stroke-width: 1; }
+.landing__route-here { fill: var(--accent-sage); }
+.landing__route text { font: 400 12px var(--sans); fill: var(--ink-faint); }
 @media (min-width: 900px) {
-  .landing__hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-}
-/* Phones and tablets: the words and the first action lead, and Resources
-   follows straight on. The chart is a quiet right-aligned accent beside the
-   words on wide screens only. */
-@media (min-width: 900px) {
-  .landing__hero-art { justify-items: end; }
-  .landing__chart { width: min(100%, 380px); }
+  .landing__hero { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); }
 }
 @media (max-width: 899px) {
+  .compass .page.landing { gap: 56px; padding-block: 28px 48px; }
   .landing__hero-art { display: none; }
-  .landing__hero { padding-block-end: 24px; }
+  .compass .page.landing .editorial-display { font-size: 32px; }
+  .landing .welcome__lede { font-size: 17px; }
+  .landing .landing__fine { font-size: 12px; }
+}
+@media (max-width: 640px) {
+  .landing .welcome__actions { flex-direction: column; align-items: stretch; gap: 18px; margin-block-start: 8px; }
+  .landing .welcome__actions .door--primary { text-align: center; }
+  .landing .welcome__actions .margin-link { align-self: center; }
 }
 
-.landing__reading { display: grid; gap: 4px; max-width: 40rem; }
-.compass .page.landing .landing__reading h2 { margin: 0 0 6px; font-size: 1.375rem; font-weight: 400; }
+.landing__reading { display: flex; flex-direction: column; max-width: 560px; }
+.compass .page.landing .landing__reading-heading {
+  margin: 0 0 6px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--hairline);
+  font-family: var(--serif); font-weight: 400; font-size: 18px; line-height: 1.3;
+  color: var(--ink);
+}
 .landing__reading-rows { list-style: none; margin: 0; padding: 0; }
 .landing__reading-rows li { border-block-end: 1px solid var(--hairline); }
 .landing__reading-row {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 3px;
   width: 100%;
   min-height: 44px;
-  padding: 14px 2px;
+  padding: 14px 3px;
   background: none;
   border: 0;
-  color: inherit;
+  color: var(--ink);
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-calm);
 }
-.landing__reading-title { color: var(--ink); font: 400 1.125rem/1.4 var(--font-serif); }
-.landing__reading-description { color: var(--ink-soft); font: 400 0.875rem/1.5 var(--font-sans); }
-.landing__reading-row:hover .landing__reading-title { text-decoration: underline; text-underline-offset: 0.2em; }
-.landing__reading-row:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
-.landing__reading-more { justify-self: start; margin-block-start: 10px; }
+.landing__reading-row:hover { background: var(--paper-raised); }
+.landing__reading-title { color: var(--ink); font: 400 17px/1.35 var(--serif); }
+.landing__reading-description { color: var(--ink-faint); font: 400 13px/1.45 var(--sans); }
+.landing__reading-row:focus-visible { outline: 2px solid var(--control-focus); outline-offset: 2px; }
+.landing__reading-more { align-self: flex-start; margin-block-start: 20px; }
 
+.landing .welcome__actions .door--primary {
+  min-height: 0;
+  padding: 11px 22px;
+  border-radius: 8px;
+  font: 400 17px/1.35 var(--serif);
+}
+.landing .landing__fine { display: block; padding: 0; border: 0; }
+
+/* ── Header and pill dock (design system: wordmark only, text links; dock in the app) ── */
+.appbar { grid-template-columns: auto minmax(0, 1fr); padding-block: 14px; }
+.appbar__home { font: 400 19px/1 var(--serif); letter-spacing: 0; }
+.appbar__links { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 22px; }
+.appbar__pages { display: flex; align-items: center; gap: 22px; }
+.appbar__link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2, var(--ink-soft));
+  font: 400 .875rem/1.45 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.appbar__link:hover, .appbar__link[aria-current='page'] { color: var(--ink); }
+.appbar__link[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 6px; }
+.dock {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-float);
+}
+.dock__item {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 14px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2, var(--ink-soft));
+  font: 400 .875rem/1.2 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-fast, 140ms) var(--ease, ease), border-color var(--dur-fast, 140ms) var(--ease, ease);
+}
+.dock__item:hover { color: var(--ink); }
+.dock__item[aria-current='page'] { border-color: var(--text-primary); color: var(--ink); font-weight: 500; }
+.dock__settings { padding-inline: 12px; font-size: 1.05rem; }
+.compass:has(.dock) { padding-bottom: calc(52px + 40px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 639px) {
+  .compass:has(.appbar--with-pages) { --appbar-height: 60px; }
+  .appbar__links { gap: 4px 16px; }
+  .dock__item { padding-inline: 11px; }
+}
+@media (max-width: 360px) { .dock__item { padding-inline: 8px; } }
+@media print { .dock { display: none !important; } }
+@media (max-width: 640px) {
+  .appbar__links { flex-wrap: nowrap; }
+  .appbar__pages--welcome { display: none; }
+}
+/* The design-review switcher (?design only) sits above the dock so both stay reachable. */
+:root:has(.dock) .variant-switcher { inset-block-end: calc(16px + 60px + env(safe-area-inset-bottom, 0px)); }

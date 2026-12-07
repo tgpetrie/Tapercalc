@@ -16,7 +16,7 @@ async function openRecord(page, record = freshState({ medication: 'Diazepam', do
 test('the Field Dossier saves optional details, keeps care team opt-in, and opens the grounding kit', async ({ page }) => {
   await openRecord(page);
   const nav = page.getByRole('navigation', { name: 'Compass' });
-  await nav.getByRole('button', { name: 'Profile' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Profile' }).click();
   await expect(page.getByRole('heading', { name: 'Field Dossier' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Ink-stamp emblem' }).getByRole('button')).toHaveCount(6);
   await page.getByRole('button', { name: 'Teacup', exact: true }).click();
@@ -45,7 +45,7 @@ test('the Field Dossier saves optional details, keeps care team opt-in, and open
   await nav.getByRole('button', { name: 'Path' }).click();
   await page.getByRole('button', { name: 'Clinician Printout' }).click();
   await expect(page.getByText('Dr. Example', { exact: true })).toHaveCount(0);
-  await nav.getByRole('button', { name: 'Profile' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Profile' }).click();
   await page.getByRole('checkbox', { name: /Include care-team/ }).check();
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByRole('status')).toContainText('Profile saved ✓');
@@ -86,8 +86,8 @@ test('Calendar shows month-only filters, capped dots, day notes, and a jump to t
   await expect(filters.getByRole('button', { name: 'Vision / light sensitivity' })).toHaveCount(0);
   const windowDay = calendar.getByRole('button', { name: /^December 2, 2026, Steady Window, recorded reduction/ });
   const rest = calendar.getByRole('button', { name: 'December 3, 2026, Rest Point', exact: true });
-  await expect(rest).toHaveCSS('background-color', 'color(srgb 0.541176 0.368627 0.0901961 / 0.1)');
-  await expect(windowDay).toHaveCSS('background-color', 'color(srgb 0.243137 0.360784 0.27451 / 0.15)');
+  await expect(rest).toHaveCSS('background-color', 'rgb(220, 226, 215)');
+  await expect(windowDay).toHaveCSS('background-color', 'rgb(227, 230, 214)');
   await expect(windowDay.locator('.calendar-dots .symptom-dot')).toHaveCount(4);
   await expect(windowDay.locator('.calendar-overflow')).toHaveText('+1');
   await filters.getByRole('button', { name: 'Insomnia / poor sleep' }).click();

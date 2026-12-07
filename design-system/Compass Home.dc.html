@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="./tokens.css">
+<style>
+html,body{margin:0;padding:0}
+body{-webkit-font-smoothing:antialiased;background:#DCD6C9}
+a{color:var(--accent);text-decoration:none}
+a:hover{color:var(--ink)}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display:flex;flex-wrap:wrap;gap:56px;align-items:flex-start;padding:56px;font-family:var(--font-sans)">
+
+<div id="desktop" style="display:flex;flex-direction:column;gap:10px">
+<span style="font-size:13px;color:#5A5349;font-family:var(--font-sans)">Home · desktop 1280</span>
+<div style="width:1280px;min-height:900px;background:var(--paper);color:var(--ink);border-radius:6px;overflow:hidden;display:flex;flex-direction:column">
+  <header style="display:flex;justify-content:space-between;align-items:baseline;padding:28px 48px">
+    <span style="font-family:var(--font-serif);font-size:19px;color:var(--ink)">Compass</span>
+    <nav style="display:flex;gap:28px;font-size:14px">
+      <a href="#" style="color:var(--ink-2)">Library</a>
+      <a href="#" style="color:var(--ink-2)">How it calculates</a>
+      <a href="#" style="color:var(--ink-2);padding-bottom:3px;border-bottom:1px solid var(--line-strong)">Sign in</a>
+    </nav>
+  </header>
+  <main style="width:960px;margin:0 auto;padding:72px 0 80px;display:flex;flex-direction:column;gap:96px">
+    <section style="display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:56px;align-items:center">
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <h1 style="margin:0;font-family:var(--font-serif);font-weight:400;font-size:40px;line-height:1.2;color:var(--ink)">Plan and track your taper.</h1>
+        <p style="margin:0;font-family:var(--font-serif);font-size:19px;line-height:1.6;color:var(--ink-2);text-wrap:pretty">Compass draws a slow route down from the dose you take today. You set the pace, every day you take is kept, and nothing changes until you say so.</p>
+        <div style="display:flex;align-items:center;gap:28px;margin-top:10px">
+          <a href="#" style="font-family:var(--font-serif);font-size:17px;color:var(--paper);background:var(--ink);border-radius:8px;padding:11px 22px" style-hover="color:var(--paper);opacity:.88">Start a taper</a>
+          <a href="#" style="font-size:14px;color:var(--ink-2);padding:0 2px 4px;border-bottom:1px solid var(--line-strong)" style-hover="color:var(--ink);border-bottom-color:var(--ink-3)">Look around with a sample route</a>
+        </div>
+        <span style="font-size:13px;color:var(--ink-3);line-height:1.45">A route draft, not medical advice. Review changes with your prescriber or care team.</span>
+      </div>
+      <svg viewBox="0 0 340 300" style="width:100%;height:auto">
+        <path d="M70 20 V58 H104 V96 H136 V150 H166 V184" style="fill:none;stroke:var(--ink);stroke-width:2.5;opacity:.75"></path>
+        <path d="M172 196 C196 226 236 254 300 276" style="fill:none;stroke:var(--pencil);stroke-width:2;stroke-dasharray:3 4"></path>
+        <circle cx="166" cy="188" r="11" style="fill:none;stroke:var(--sage-ring);stroke-width:1"></circle>
+        <circle cx="166" cy="188" r="6" style="fill:var(--sage)"></circle>
+        <text x="80" y="16" style="font-family:var(--font-sans);font-size:12px;fill:var(--ink-3)">where you set out</text>
+        <text x="186" y="192" style="font-family:var(--font-sans);font-size:12px;fill:var(--ink-3)">today</text>
+        <text x="236" y="296" style="font-family:var(--font-sans);font-size:12px;fill:var(--ink-3)">in pencil</text>
+      </svg>
+    </section>
+    <section style="width:560px;display:flex;flex-direction:column">
+      <h2 style="margin:0 0 6px;padding-bottom:10px;border-bottom:1px solid var(--line);font-family:var(--font-serif);font-weight:400;font-size:18px">From the library</h2>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+        <a href="#" style="display:flex;flex-direction:column;gap:3px;padding:14px 3px;border-bottom:1px solid var(--line);color:var(--ink)" style-hover="background:var(--paper-2);color:var(--ink)"><span style="font-family:var(--font-serif);font-size:17px;line-height:1.35">{{ r.t }}</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">{{ r.s }}</span></a>
+      </sc-for>
+      <a href="#" style="align-self:flex-start;margin-top:20px;font-size:14px;color:var(--ink-2);padding:0 2px 4px;border-bottom:1px solid var(--line-strong)">All 29 guides →</a>
+    </section>
+  </main>
+</div>
+</div>
+
+<div id="mobile" style="display:flex;flex-direction:column;gap:10px">
+<span style="font-size:13px;color:#5A5349;font-family:var(--font-sans)">Home · mobile 390</span>
+<div style="width:390px;min-height:844px;background:var(--paper);color:var(--ink);border-radius:6px;overflow:hidden;display:flex;flex-direction:column">
+  <header style="display:flex;justify-content:space-between;align-items:baseline;padding:22px 24px">
+    <span style="font-family:var(--font-serif);font-size:18px">Compass</span>
+    <a href="#" style="font-size:14px;color:var(--ink-2);padding-bottom:3px;border-bottom:1px solid var(--line-strong)">Sign in</a>
+  </header>
+  <main style="padding:28px 24px 48px;display:flex;flex-direction:column;gap:56px">
+    <section style="display:flex;flex-direction:column;gap:18px">
+      <h1 style="margin:0;font-family:var(--font-serif);font-weight:400;font-size:32px;line-height:1.2">Plan and track your taper.</h1>
+      <p style="margin:0;font-family:var(--font-serif);font-size:17px;line-height:1.6;color:var(--ink-2);text-wrap:pretty">Compass draws a slow route down from the dose you take today. You set the pace, every day you take is kept, and nothing changes until you say so.</p>
+      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:18px;margin-top:8px">
+        <a href="#" style="font-family:var(--font-serif);font-size:17px;color:var(--paper);background:var(--ink);border-radius:8px;padding:12px 22px;align-self:stretch;text-align:center">Start a taper</a>
+        <a href="#" style="align-self:center;font-size:14px;color:var(--ink-2);padding:0 2px 4px;border-bottom:1px solid var(--line-strong)">Look around with a sample route</a>
+      </div>
+      <span style="font-size:12px;color:var(--ink-3);line-height:1.45">A route draft, not medical advice. Review changes with your prescriber or care team.</span>
+    </section>
+    <section style="display:flex;flex-direction:column">
+      <h2 style="margin:0 0 6px;padding-bottom:10px;border-bottom:1px solid var(--line);font-family:var(--font-serif);font-weight:400;font-size:18px">From the library</h2>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+        <a href="#" style="display:flex;flex-direction:column;gap:3px;padding:14px 3px;border-bottom:1px solid var(--line);color:var(--ink)"><span style="font-family:var(--font-serif);font-size:17px;line-height:1.35">{{ r.t }}</span><span style="font-size:13px;color:var(--ink-3);line-height:1.45">{{ r.s }}</span></a>
+      </sc-for>
+      <a href="#" style="align-self:flex-start;margin-top:20px;font-size:14px;color:var(--ink-2);padding:0 2px 4px;border-bottom:1px solid var(--line-strong)">All 29 guides →</a>
+    </section>
+  </main>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;,&quot;nightstand&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'|'nightstand'&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'light',
+      rows: [
+        { t: 'Understanding the descent', s: 'why tapers slow down as they go, and what a good route looks like' },
+        { t: 'When it gets hard', s: 'waves, windows, and what a rough stretch does and does not mean' },
+        { t: 'Talking with your prescriber', s: 'turning your record into a better conversation' },
+        { t: 'How Compass calculates', s: 'the arithmetic behind the pencil, in plain language' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

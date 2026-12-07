@@ -227,7 +227,7 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await marcus.select(page.getByRole('combobox', { name: 'Medication', exact: true }), 'Clonazepam', 'Medication dropdown: Clonazepam');
   await marcus.fill(page.getByRole('spinbutton').first(), '0.5', 'Current daily dose');
   await marcus.tap(page.getByRole('button', { name: 'Continue to my record' }), 'Continue to my record');
-  await marcus.tap(nav(page, 'Calculator'), 'Calculator tab');
+  await marcus.tap(nav(page, 'Plan'), 'Plan tab');
   await noHorizontalScroll(page, 'Marcus Calculator');
   await checkContrast(page, 'Marcus Calculator in Dark');
   await expect(page.getByRole('spinbutton', { name: 'Starting daily dose' })).toHaveValue('0.5');
@@ -287,7 +287,7 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await noHorizontalScroll(page, 'Marcus Calendar');
   await marcus.mark('calendar');
 
-  await marcus.tap(page.getByRole('banner').getByRole('button', { name: /Settings/ }), 'Settings');
+  await marcus.tap(page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Settings' }), 'Settings');
   const exporting = page.waitForEvent('download');
   await marcus.tap(page.getByRole('button', { name: 'Export Local Backup (.json)' }), 'Export Local Backup (.json)');
   const download = await exporting;

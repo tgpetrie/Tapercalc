@@ -24,6 +24,8 @@ export const LIBRARY_GROUPS = [
       'benzodiazepine-vaccination', MYTH_BUSTER_ID] },
   { id: 'people', title: 'People who can help', ids: ['people', 'taper-support', 'caregivers', 'videos'] },
 ];
+// Every row is a guide except the A–Z list of all resources.
+export const LIBRARY_GUIDE_COUNT = LIBRARY_GROUPS.flatMap(group => group.ids).filter(id => id !== 'all').length;
 const GROUP_OF = Object.fromEntries(LIBRARY_GROUPS.flatMap(group => group.ids.map(id => [id, group.id])));
 
 export function groupFor(entry) {
@@ -59,7 +61,7 @@ export default function LibraryIndex({ entries, videos, query, setQuery, topic, 
     <label className="library-search">
       <CompassIcon name="search" size={18} />
       <input type="search" aria-label="Search the Library" value={query} onChange={event => setQuery(event.target.value)}
-        placeholder="Search vaccines, sleep, kava…" />
+        placeholder="search the library" />
     </label>
     <div className="library-topics" role="group" aria-label="Filter Library by topic">
       <button className="library-topic" type="button" aria-pressed={topic === 'all'} onClick={() => setTopic('all')}>All</button>
