@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FEELING_LABELS, formatClockTime } from './journalDisplay.js';
 import SymptomCalendar from './SymptomCalendar.jsx';
+import { ClinicNotes } from './EquivalenceReference.jsx';
 import ElevationLine from './ElevationLine.jsx';
 import { WindowGlyph } from './JournalMarks.jsx';
 import { settledRestDays } from './elevationGeometry.js';
@@ -161,7 +162,8 @@ function UpcomingSteps({ steps, actions, today }) {
   </section>;
 }
 
-export default function Path({ state, today, actions, view, onView, onOpenPlanning, onOpenSummary }) {
+export default function Path({ state, today, actions, view, onView, onOpenPlanning, onOpenSummary, onOpenJournal }) {
+  const [notesOpen, setNotesOpen] = useState(false);
   const g = useMemo(() => buildGeometry(state, today), [state, today]);
   const fade = useId();
   const [captionDay, setCaptionDay] = useState(null);
@@ -366,9 +368,15 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
       {!openEnded && !g.future.paused && actions?.editStep && <UpcomingSteps steps={futureNodes} actions={actions} today={today} />}
 
       <div className="path__actions">
-        <button className="door" onClick={onOpenSummary}>Clinician Printout</button>
         <button className="door door--primary" onClick={onOpenPlanning}>Open the map table</button>
       </div>
+      <nav className="path__record" aria-label="Your record">
+        {onOpenJournal && <button className="margin-link" type="button" onClick={onOpenJournal}>Journal</button>}
+        <button className="margin-link" type="button" onClick={onOpenSummary}>Clinician Printout</button>
+        {actions?.addClinicNote && <button className="margin-link" type="button" onClick={() => setNotesOpen(true)}>Clinic Review Notes</button>}
+      </nav>
+      {notesOpen && <ClinicNotes notes={state.clinicNotes || []} onAdd={actions.addClinicNote}
+        onDelete={actions.deleteClinicNote} onBack={() => setNotesOpen(false)} />}
       </>}
     </main>
   );

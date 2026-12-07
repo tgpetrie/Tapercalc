@@ -270,7 +270,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   } else if (tab === 'path' || tab === 'calendar') {
     surface = <Path state={state} today={today} actions={actions}
       view={tab === 'calendar' ? 'calendar' : 'timeline'} onView={view => navigate(view === 'calendar' ? 'calendar' : 'path')}
-      onOpenSummary={() => openLibrarySection('summary')}
+      onOpenSummary={() => openLibrarySection('summary')} onOpenJournal={() => openLibrarySection('journal')}
       onOpenPlanning={() => { setReviewDraft(null); setPlanView('route'); setTab('plan'); }} />;
   } else if (tab === 'plan') {
     surface = !showCalculator

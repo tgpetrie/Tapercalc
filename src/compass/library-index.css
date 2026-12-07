@@ -349,3 +349,74 @@
 .library .field-guide-boundary { max-width: 68ch; }
 .library .morning-exercise { margin-block: 1.65rem; padding-block: 1rem; border-block: 1px solid var(--hairline); }
 .library .morning-exercise p { margin: 0.75rem 0 0; }
+
+/* Library index: the original prototype's shelf. A quiet serif title, then
+   groups of single-tap hairline rows on warm paper: a serif row title with
+   one quiet sans line under it. No cards, icons, badges or numbering. */
+.compass .page.library .library-index { max-width: 36rem; margin-inline: auto; }
+.compass .page.library .library-index h1 {
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.25;
+  margin: 0 0 1.25rem;
+}
+.library-index .library-search { margin: 0 0 6px; }
+.compass .library-index .library-topics {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0 1.1rem;
+  margin-block-end: 8px;
+  border-block-end: 1px solid var(--hairline);
+}
+.compass .library-index .library-topics::-webkit-scrollbar { display: none; }
+.compass .library-index .library-topic {
+  flex: none;
+  min-height: 44px;
+  padding: 0.4rem 0;
+  background: none;
+  border: 0;
+  border-block-end: 1px solid transparent;
+  margin-block-end: -1px;
+  border-radius: 0;
+  color: var(--ink-soft);
+  font: 400 0.875rem/1.35 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.compass .library-index .library-topic[aria-pressed='true'] { color: var(--ink); border-block-end-color: var(--ink); }
+.library-filter-status { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-block: 10px 0; }
+.library-filter-status .library-result-count { margin: 0; }
+.library-group { margin-block-start: 2.25rem; }
+.compass .page.library .library-group__title {
+  margin: 0;
+  padding-block-end: 0.35rem;
+  font-size: 1.125rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.library-rows { list-style: none; margin: 0; padding: 0; }
+.library-rows li { border-block-end: 1px solid var(--hairline); }
+.library-row {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 1.1rem 0.2rem;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.library-row__title { font: 400 1.05rem/1.35 var(--font-serif); color: var(--ink); }
+.library-row__hint { font: 400 0.8125rem/1.45 var(--font-sans); color: var(--ink-soft); }
+.library-row:hover .library-row__title { color: var(--accent); }
+.library-row:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+.compass .library-group--record .margin-link { margin-block-start: 0.6rem; justify-content: flex-start; text-align: start; }
+.library-empty { color: var(--ink-soft); margin-block: 1.5rem 0; }
+.wave-triage { margin-block: 2rem; }
+.wave-triage__block { padding-block: 0.9rem; border-block-start: 1px solid var(--hairline); }
+.wave-triage__block:last-child { border-block-end: 1px solid var(--hairline); }
+.compass .library .wave-triage__block h4 { margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 400; }
+.wave-triage__block ul { margin: 0; padding-inline-start: 1.1rem; }

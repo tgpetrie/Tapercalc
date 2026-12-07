@@ -100,6 +100,7 @@ export const LIBRARY_PAGES = [
       { row: [{ open: 'print-journal', label: 'Open Daily Dose & Symptom Log', style: 'door' }] },
     ],
     id: 'waves',
+    triage: true,
     title: 'Windows, Waves & Typical Symptoms',
     hint: 'delayed waves, steadier windows, and what is common',
     intro: 'Many people notice that symptoms come and go rather than fading in a straight line. People often call the harder stretches waves and the steadier stretches windows. If a day is difficult, you can use Today to note what changed, when it started, and what helped.',
@@ -187,3 +188,20 @@ export const GUIDE_TOPICS = {
 // guide cards (index guides, guideline summaries, liquids and Myth Buster).
 export const RELATED_ENTRY_IDS = [...Object.values(GUIDE_TOPICS).flat(), ...CLINICAL_GUIDES.map(guide => guide.id),
   'liquid-supplies', MYTH_BUSTER_ID];
+
+// "Wave or something else?" now lives on the Waves page as three stacked
+// blocks, all visible, so the third answer never hides behind a tab.
+export const WAVE_TRIAGE = [
+  { title: 'Delayed Wave (Days 3–10)', points: [
+    'A flare can start several days after a reduction. Timing varies by medicine and by person.',
+    'Note when symptoms started and share new or worsening symptoms with your prescriber.',
+  ] },
+  { title: 'Nervous System Overload', open: 'nervous-system', button: 'Open the nervous system guide', points: [
+    'Light, sound, and busy places can feel more intense during withdrawal.',
+    'If a quieter space helps, note that in your check-in and bring persistent changes to your care team.',
+  ] },
+  { title: 'When to Call a Doctor', open: 'support', button: 'Open urgent warning signs and support', points: [
+    'Call your clinician for new, worsening, or unfamiliar symptoms.',
+    'A seizure or trouble breathing needs emergency care right away.',
+  ] },
+];

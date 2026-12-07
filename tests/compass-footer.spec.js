@@ -39,7 +39,7 @@ for (const [theme, width] of [['dark', 393], ['nightstand', 320], ['light', 320]
       await page.getByRole('button', { name: /Open the Library/ }).click();
       await expect(page.getByRole('searchbox', { name: 'Search the Library' })).toBeVisible();
       await checkFooter(page);
-      await page.getByRole('region', { name: 'Fact checks' }).getByRole('button', { name: /^Myth Buster/ }).click();
+      await page.getByRole('region', { name: 'Check before you combine' }).getByRole('button', { name: /^Myth Buster/ }).click();
       await page.locator('.myth-card summary').first().click();
       await expect(page.getByRole('heading', { name: 'What clinical guidance says' })).toBeVisible();
       await checkFooter(page);
@@ -70,7 +70,7 @@ test('the shared shell covers recorded views, clinical guides and the print layo
     await checkFooter(page);
   }
 
-  const foundations = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines' });
+  const foundations = page.getByRole('region', { name: 'Pace it with your prescriber' });
   for (const name of [/^NICE NG215/, /^ASAM Benzodiazepine Tapering Guideline/, /^The Maudsley/, /^The Ashton Manual/]) {
     await foundations.getByRole('button', { name }).click();
     await expect(back(page)).toBeVisible();

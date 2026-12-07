@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { CLINICAL_GUIDES } from './clinicalGuides.js';
 import { FACT_CHECKS } from './mythBuster.js';
 import { SYMPTOM_EXERCISES, SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
-import { GUIDE_TOPICS, LIBRARY_REDIRECTS, PRINT_VIEWS, RELATED_ENTRY_IDS, SECTIONS, isLibraryRoute, libraryPage }
+import { GUIDE_TOPICS, WAVE_TRIAGE, LIBRARY_REDIRECTS, PRINT_VIEWS, RELATED_ENTRY_IDS, SECTIONS, isLibraryRoute, libraryPage }
   from './librarySections.js';
 
 const here = new URL('./', import.meta.url);
@@ -77,9 +77,10 @@ test('every Library destination named in the app code is a known route', async (
   const library = await source('Library.jsx');
   quoted(library.match(/HOME_READING_IDS = \[([^\]]+)\]/)[1]).forEach(id => ids.add(id));
   const index = await source('LibraryIndex.jsx');
-  quoted(index.match(/LIBRARY_SECTIONS = \[([\s\S]+?)\n\];/)[1])
-    .filter(id => !['foundations', 'body', 'support', '01', '02', '03'].includes(id)).forEach(id => ids.add(id));
-  quoted(index.match(/WAVE_TABS = \[([\s\S]+?)\n\];/)[1]).filter(id => !/^[0-9]/.test(id)).forEach(id => ids.add(id));
+  for (const [, list] of index.match(/LIBRARY_GROUPS = \[([\s\S]+?)\n\];/)[1].matchAll(/ids: \[([^\]]+)\]/g)) {
+    quoted(list).forEach(id => ids.add(id));
+  }
+  WAVE_TRIAGE.filter(block => block.open).forEach(block => ids.add(block.open));
   assert.ok(ids.size > 30, `found ${ids.size} destinations`);
   for (const id of ids) assert.ok(isLibraryRoute(id), `no Library route for ${id}`);
 });

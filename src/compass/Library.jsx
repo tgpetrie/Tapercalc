@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import LibraryIndex, { EvidenceBadge } from './LibraryIndex.jsx';
-import { EditorialRail } from './CompassIcons.jsx';
 import WeatherIcon from './WeatherIcon.jsx';
 import Summary from './Summary.jsx';
 import EquivalenceReference, { ClinicNotes } from './EquivalenceReference.jsx';
@@ -10,7 +9,7 @@ import { BottomLine, DefinitionList, EscalationList, LinkList, ReferenceRows, St
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
-import { SECTIONS, GUIDE_TOPICS, libraryPage } from './librarySections.js';
+import { SECTIONS, GUIDE_TOPICS, WAVE_TRIAGE, libraryPage } from './librarySections.js';
 import PrintableTools, { PRINTABLE_TOOLS } from './PrintableTools.jsx';
 import { VIDEO_METADATA } from '../data/videoMetadata.js';
 import VideoCover from './VideoCover.jsx';
@@ -70,7 +69,7 @@ function Journal({ state, onBack }) {
   const [shown, setShown] = useState(PAGE);
   return (
     <div className="reading">
-      <button className="back-link" onClick={onBack}>← Back to Library</button>
+      <button className="back-link" onClick={onBack}>← Back to Path</button>
       <h2>Journal</h2>
       <p>
         Every day you marked, in your own hand. Weather and notes stay with their days.
@@ -231,6 +230,14 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
             <h3>{title}</h3><p>{copy}</p>
           </section>)}
         </div>}
+      {section.triage && <section className="wave-triage" aria-labelledby="wave-triage-title">
+        <h3 id="wave-triage-title">Wave or something else?</h3>
+        {WAVE_TRIAGE.map(block => <section key={block.title} className="wave-triage__block" aria-label={block.title}>
+          <h4>{block.title}</h4>
+          <ul>{block.points.map(point => <li key={point}>{point}</li>)}</ul>
+          {block.open && <button className="margin-link" type="button" onClick={() => onOpenSection(block.open)}>{block.button}</button>}
+        </section>)}
+      </section>}
       {section.escalation === 'full' && <EscalationList />}
       {section.steps && <StepList label={`${section.title} steps`} steps={section.steps.map(step => ({ ...step,
         action: <LibraryAction action={{ ...step, style: 'door' }} {...actionProps} /> }))} />}
@@ -321,12 +328,6 @@ function FocusedVideo({ video, chapter, onBack, onBrowse }) {
     <VideoCard video={video} chapterOffset={chapter?.[0]} />
     <button className="margin-link" type="button" onClick={onBrowse}>Browse the Video Library</button>
   </section>;
-}
-
-function CuratedVideoRail({ videos }) {
-  return <EditorialRail as="ul" className="video-list" label="curated videos">
-    {videos.map(video => <li key={video.id}><VideoCard video={video} /></li>)}
-  </EditorialRail>;
 }
 
 function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
@@ -420,29 +421,40 @@ export default function Library({ state, actions, openSection, onOpenSection, on
       search: 'questions to ask your prescriber or pharmacist wallet pocket card daily dose symptom journal sheet micro-taper syringe measurement log' },
     LIQUID_ENTRY,
     toolEntry('all', 'All resources', 'Browse the reference library by category', 'book'),
+    { id: 'symptom-exercises', title: 'Symptom exercises', hint: 'short practices for panic, sleep, tingling, and other symptoms',
+      topic: 'coping', search: `exercise practice ${ALL_SYMPTOMS.join(' ')}` },
     ...SUPPORT_ENTRIES,
-    ...(state ? [
-      toolEntry('journal', 'Journal', 'Revisit your days, weather, and notes', 'book'),
-      toolEntry('summary', 'Clinician Printout', 'Bring your record to a prescriber or pharmacist'),
-      toolEntry('notes', 'Clinic Review Notes', 'Review questions and notes for your care team'),
-    ] : []),
   ];
+  // Back to the index keeps the search, the filter, the scroll position and
+  // the row the person opened; Clear filters is its own action.
+  const returnPoint = useRef(null);
   useEffect(() => {
     const page = pageRef.current;
+    const back = !openSection && returnPoint.current;
+    if (!openSection) returnPoint.current = null;
+    if (back) {
+      window.scrollTo(0, back.scroll);
+      const row = page.querySelector(`[data-entry="${CSS.escape(back.id)}"]`);
+      if (row) { row.focus({ preventScroll: true }); return; }
+    }
     const heading = openSection ? page.querySelector('h2') : page.querySelector('h1');
     if (heading && heading.tabIndex < 0) heading.tabIndex = -1;
     heading?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    if (!back) window.scrollTo(0, 0);
   }, [openSection]);
+  function openFromIndex(id) {
+    returnPoint.current = { id: id.replace(/^video\//, ''), scroll: window.scrollY };
+    onOpenSection(id);
+  }
   function returnToLibrary() {
-    setQuery('');
-    setTopic('all');
     onOpenSection(null);
   }
+  // Journal, the printout and clinic notes live with the record on Path.
+  const backToPath = () => onNavigate('path');
   return (
     <main className="page library" ref={pageRef}>
       {openSection === 'journal' && state ? (
-        <Journal state={state} onBack={returnToLibrary} />
+        <Journal state={state} onBack={backToPath} />
       ) : openSection === 'symptom-exercises' ? (
         <div className="reading">
           <button type="button" className="back-link" onClick={state ? () => onNavigate('today') : returnToLibrary}>
@@ -452,7 +464,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
           <SymptomExercises symptoms={ALL_SYMPTOMS} onOpenSection={onOpenSection} />
         </div>
       ) : openSection === 'summary' && state ? (
-        <Summary state={state} onBack={returnToLibrary} />
+        <Summary state={state} onBack={backToPath} backLabel="← Back to Path" />
       ) : openSection === 'equivalents' && showEquivalents ? (
         <EquivalenceReference onBack={returnToLibrary} onAdd={actions?.addClinicNote}
           onOpenNotes={() => setNotesOpen(true)} />
@@ -484,10 +496,9 @@ export default function Library({ state, actions, openSection, onOpenSection, on
         <Section section={section} onBack={returnToLibrary} onOpenSection={onOpenSection}
           onNavigate={onNavigate} hasRecord={Boolean(state)} />
       ) : (
-        <LibraryIndex entries={entries} videos={VIDEO_ENTRIES} showEquivalents={showEquivalents}
+        <LibraryIndex entries={entries} videos={VIDEO_ENTRIES}
           query={query} setQuery={setQuery} topic={topic} setTopic={setTopic}
-          videoRail={<CuratedVideoRail videos={CURATED_VIDEOS} />}
-          onOpen={id => id === 'notes' ? setNotesOpen(true) : onOpenSection(id)} />
+          onOpen={openFromIndex} onRecord={state ? backToPath : undefined} />
       )}
       {notesOpen && state && actions && <ClinicNotes notes={state.clinicNotes || []}
         onAdd={actions.addClinicNote} onDelete={actions.deleteClinicNote} onBack={() => setNotesOpen(false)} />}

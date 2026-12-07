@@ -2,7 +2,7 @@
 // so these helpers keep working when the index layout changes.
 
 export function libraryCard(page, name) {
-  return page.getByRole('article').filter({ has: page.getByRole('button', { name }) });
+  return page.getByRole('listitem').filter({ has: page.getByRole('button', { name }) });
 }
 
 // Opens an entry whether its row opens in one tap or first expands a preview

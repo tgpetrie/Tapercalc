@@ -36,11 +36,11 @@ function CompassFace() {
   </g>;
 }
 
-// Wide screens show the compass beside a short dotted step line; phones show
-// only a small compass next to the first action so the words lead.
+// A quiet accent beside the words on wide screens only; phones and tablets
+// go straight from the hero to Resources.
 function CompassMark() {
   return <div className="landing__hero-art" aria-hidden="true">
-    <svg className="landing__chart landing__chart--wide" viewBox="0 0 420 300" fill="none">
+    <svg className="landing__chart" viewBox="0 0 420 300" fill="none">
       <g className="landing__chart-course">
         <path className="landing__chart-past" d="M28 262C78 250 118 236 150 220" />
         <path className="landing__chart-future" d="M150 220C190 200 214 186 236 172" />
@@ -49,9 +49,6 @@ function CompassMark() {
         <circle className="landing__chart-rest" cx="150" cy="220" r="6.5" />
         <circle className="landing__chart-ahead" cx="196" cy="195" r="3" />
       </g>
-      <CompassFace />
-    </svg>
-    <svg className="landing__chart landing__chart--compact" viewBox="188 26 204 204" fill="none">
       <CompassFace />
     </svg>
   </div>;

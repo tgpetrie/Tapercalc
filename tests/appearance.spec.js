@@ -178,26 +178,26 @@ test('initial mobile setup fits its card, alternate action, backup, and footer i
   }
 });
 
-test('page and guide headings share Raleway with lining numerals', async ({ page }) => {
+test('page and guide headings share the literary serif at normal weight with lining numerals', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto('/');
 
   async function checkHeading(name) {
     const heading = page.getByRole('heading', { name, exact: true });
     await expect(heading).toBeVisible();
-    await expect(heading).toHaveCSS('font-family', /^Raleway,/);
-    await expect(heading).toHaveCSS('font-weight', /^(500|600)$/);
+    await expect(heading).toHaveCSS('font-family', /^"Palatino Linotype", Palatino,/);
+    await expect(heading).toHaveCSS('font-weight', '400');
     await expect(heading).toHaveCSS('font-kerning', 'normal');
     await expect(heading).toHaveCSS('font-variant-numeric', 'lining-nums');
     await expect(heading).toHaveCSS('font-feature-settings', '"lnum"');
     const { lineHeight, tracking } = await heading.evaluate(element => {
       const styles = getComputedStyle(element);
       const size = parseFloat(styles.fontSize);
-      return { lineHeight: parseFloat(styles.lineHeight) / size, tracking: parseFloat(styles.letterSpacing) / size };
+      return { lineHeight: parseFloat(styles.lineHeight) / size, tracking: (parseFloat(styles.letterSpacing) || 0) / size };
     });
     expect(lineHeight).toBeGreaterThanOrEqual(1.15);
-    expect(lineHeight).toBeLessThanOrEqual(1.2);
-    expect(tracking).toBeCloseTo(-0.01, 3);
+    expect(lineHeight).toBeLessThanOrEqual(1.3);
+    expect(tracking).toBeCloseTo(0, 3);
   }
 
   await checkHeading('Plan and track your taper.');
@@ -209,7 +209,7 @@ test('page and guide headings share Raleway with lining numerals', async ({ page
   await checkHeading('Taper calculator');
   await nav(page, 'Library').click();
   await checkHeading('Library');
-  await checkHeading('Tapering Foundations & Clinical Guidelines');
+  await checkHeading('Pace it with your prescriber');
   await page.getByRole('button', { name: /^NICE NG215/ }).click();
   await checkHeading('What NICE NG215 Actually Says About Safe Tapering');
 });
@@ -219,19 +219,17 @@ test('home and library distinguish headings, actions, and illustrated video cove
   const home = page.getByRole('button', { name: 'Compass home' });
   const heading = page.getByRole('heading', { name: 'Resources for your taper' });
   const hero = page.locator('.landing__hero-art');
-  const chart = hero.locator('.landing__chart:visible');
+  const chart = hero.locator('.landing__chart');
   const primary = page.getByRole('button', { name: 'Start a taper' });
   const secondary = page.getByRole('button', { name: /Open the Library/ });
-  const sectionTitles = ['Tapering Foundations & Clinical Guidelines', 'Body, Symptoms & Nervous System', 'Support, Therapies & Prescriber Tools', 'Curated Video Library'];
+  const sectionTitles = ['Right now', 'Understand what’s happening', 'Pace it with your prescriber', 'Check before you combine', 'People who can help'];
 
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await expect(hero).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(hero).toHaveCSS('border-top-width', '0px');
-    await expect(chart).toBeVisible();
-    // On phones the mark stays small beside the first action so the words lead.
-    if (width === 375) expect((await hero.boundingBox()).height).toBeLessThanOrEqual(100);
+    // The chart is a desktop accent; phones go straight from the hero to Resources.
+    if (width === 375) await expect(hero).toBeHidden();
+    else await expect(chart).toBeVisible();
     await expect(heading).toHaveCSS('border-top-width', '0px');
     await expect(page.locator('.landing__reading-rows li').first()).toHaveCSS('border-bottom-width', '1px');
     await expect(primary).toHaveCSS('border-radius', '4px');
@@ -240,33 +238,24 @@ test('home and library distinguish headings, actions, and illustrated video cove
     await expect(page.locator('main .door--primary')).toHaveCount(1);
 
     await page.getByRole('button', { name: /Open the Library/ }).click();
-    // Measure every section from one settled layout so a late font swap cannot shift one reading against the next.
+    // Measure every group from one settled layout so a late font swap cannot shift one reading against the next.
     await page.evaluate(() => document.fonts.ready);
     const boxes = await page.evaluate(titles => titles.map(title => {
-      const region = [...document.querySelectorAll('section[aria-labelledby], section[aria-label]')].find(section =>
-        (section.getAttribute('aria-label') || document.getElementById(section.getAttribute('aria-labelledby'))?.textContent.trim() || '').endsWith(title));
+      const region = [...document.querySelectorAll('section[aria-labelledby]')].find(section =>
+        document.getElementById(section.getAttribute('aria-labelledby'))?.textContent.trim() === title);
       const box = region.getBoundingClientRect();
       return { top: box.top, bottom: box.bottom };
     }), sectionTitles);
     for (const [index, title] of sectionTitles.entries()) {
-      const category = page.getByRole('region', { name: title, exact: true });
-      const categoryHeading = category.getByRole('heading', { name: title, exact: true });
-      await expect(categoryHeading).toHaveCSS('border-bottom-width', '1px');
-      if (index > 0) expect(boxes[index].top - boxes[index - 1].bottom, `${title} at ${width}px`).toBeGreaterThanOrEqual(56);
-      if (title !== sectionTitles.at(-1)) {
-        await expect(category.locator('.library-entry').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-        await expect(category.locator('.library-section__rows > article').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      }
+      const group = page.getByRole('region', { name: title, exact: true });
+      await expect(group.getByRole('heading', { name: title, exact: true })).toHaveCSS('font-weight', '400');
+      if (index > 0) expect(boxes[index].top - boxes[index - 1].bottom, `${title} at ${width}px`).toBeGreaterThanOrEqual(28);
+      const row = group.locator('.library-row').first();
+      await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(row.locator('..')).toHaveCSS('border-bottom-width', '1px');
+      await expect(row.locator('.library-row__title')).toHaveCSS('font-family', /^"Palatino Linotype"/);
     }
-    const videos = page.getByRole('region', { name: 'Curated Video Library', exact: true });
-    const covers = videos.locator('.video-cover');
-    await expect(covers).toHaveCount(19);
-    await expect(covers.first()).toHaveCSS('aspect-ratio', '16 / 10');
-    await expect(videos.locator('img')).toHaveCount(0);
-    const motifs = await videos.locator('.video-cover__art path').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
-    expect(motifs.every(Boolean)).toBe(true);
-    expect(new Set(motifs).size).toBe(await covers.count());
-    await expect(videos.getByRole('button', { name: /Play Common Patient Questions/ })).toBeVisible();
+    await expect(page.locator('main .editorial-rail, main .video-cover, main .library-entry')).toHaveCount(0);
     const discovery = page.getByRole('group', { name: 'Filter Library by topic' }).getByRole('button', { name: 'All', exact: true });
     await expect(discovery).toHaveCSS('font-size', '14px');
     await expect(discovery).toHaveCSS('border-radius', '0px');
@@ -345,9 +334,7 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
       await noOverflow(width);
       await checkContrast(page, `Calculator ${variant}/${theme}`);
       await nav(page, 'Library').click();
-      const videos = page.getByRole('region', { name: 'Curated Video Library' }).locator('.editorial-rail');
-      await expect(videos).toBeVisible();
-      expect(await videos.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+      await expect(page.getByRole('region', { name: 'Right now', exact: true }).locator('.library-row').first()).toBeVisible();
       await noOverflow(width);
       await checkContrast(page, `Library ${variant}/${theme}`);
       await nav(page, 'Settings').click();
@@ -458,7 +445,7 @@ for (const width of [375, 1280]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await page.getByRole('button', { name: /Open the Library/ }).click();
-    const process = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines' });
+    const process = page.getByRole('region', { name: 'Pace it with your prescriber' });
     const article = page.locator('.clinical-guide');
     for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -492,7 +479,8 @@ for (const width of [375, 1280]) {
         const back = article.getByRole('button', { name: '← Back to Library' });
         await expect(back).not.toBeInViewport();
         await back.click();
-        await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeFocused();
+        // Back returns focus to the row that opened the guide.
+        await expect(process.getByRole('button', { name: card })).toBeFocused();
       }
       await preference(page, `Switch to ${next} mode`).click();
     }

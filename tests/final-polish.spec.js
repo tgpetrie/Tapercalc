@@ -13,20 +13,19 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Open the Library/ }).click();
 
-  for (const title of ['Tapering Foundations & Clinical Guidelines', 'Body, Symptoms & Nervous System',
-    'Support, Therapies & Prescriber Tools', 'Curated Video Library']) {
+  for (const title of ['Right now', 'Understand what’s happening', 'Pace it with your prescriber',
+    'Check before you combine', 'People who can help']) {
     await expect(page.getByRole('region', { name: title, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('region', { name: 'Fact checks' }).getByRole('button', { name: /^Myth Buster/ })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Wave or Something Else?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Body & Symptoms', exact: true }).click();
-  const doctorTab = page.getByRole('tab', { name: 'When to Call a Doctor' });
-  await expect(doctorTab).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Check before you combine' }).getByRole('button', { name: /^Myth Buster/ })).toBeVisible();
+  // The wave triage lives on the Waves page now, never behind tabs on the index.
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Understand what’s happening', exact: true }).click();
   await openLibraryCard(page, /Vision, Agoraphobia & Surprising Sensory Symptoms/);
   await expect(page.getByRole('heading', { name: 'When vision changes are urgent' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'National Eye Institute on retinal detachment' })).toBeVisible();
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  await page.getByRole('button', { name: 'Support & Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'People who can help', exact: true }).click();
   await page.getByRole('button', { name: /^Video Library Clinical talks/ }).click();
   const videos = page.getByRole('link', { name: /Open on YouTube/ });
   await expect(videos).toHaveCount(19);
@@ -55,14 +54,18 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
 test('coping exercises and persistent symptoms are in separate Library categories', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Open the Library/ }).click();
-  await page.getByRole('button', { name: 'Support & Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Right now', exact: true }).click();
   await openLibraryCard(page, /Evidence-Backed Support & Therapies/);
   const exercise = page.getByRole('region', { name: 'Choose a first step' });
   await exercise.getByRole('button', { name: 'Freshen up' }).click();
   await expect(exercise.getByRole('status')).toContainText('washcloth at the bedside');
   await page.getByRole('button', { name: '← Back to Library' }).click();
+  // Back keeps the filter that was chosen; Clear filters returns to everything.
+  await expect(page.getByRole('button', { name: 'Right now', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-entry="behavioral-tools"]')).toBeFocused();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Body & Symptoms', exact: true }).click();
+  await page.getByRole('button', { name: 'Understand what’s happening', exact: true }).click();
   await openLibraryCard(page, /Longer Recovery Windows/);
   await expect(page.getByRole('heading', { name: 'Longer Recovery Windows' })).toBeVisible();
   await expect(page.getByText(/only a subset of people/)).toBeVisible();
@@ -149,19 +152,23 @@ test('public Home rotates Library picks and keeps Print Studio in the Library', 
   }
 
   await explore.getByRole('button', { name: /Open the Library/ }).click();
-  const delayed = page.getByRole('tab', { name: /Delayed Wave/ });
-  await delayed.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Nervous System Overload' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'When to Call a Doctor' }).click();
-  await expect(page.getByRole('tabpanel', { name: 'When to Call a Doctor' })).toContainText('emergency care');
+  await openLibraryCard(page, /^Windows, Waves & Typical Symptoms/);
+  const triage = page.getByRole('region', { name: 'Wave or something else?' });
+  for (const block of ['Delayed Wave (Days 3–10)', 'Nervous System Overload', 'When to Call a Doctor']) {
+    await expect(triage.getByRole('region', { name: block })).toBeVisible();
+  }
+  await expect(triage.getByRole('region', { name: 'When to Call a Doctor' })).toContainText('emergency care');
+  await page.getByRole('button', { name: '← Back to Library' }).click();
   const search = page.getByRole('searchbox', { name: 'Search the Library' });
   await search.fill('kava');
   await expect(page.getByRole('button', { name: /Vitamins & Supplements While Taking Benzodiazepines/ })).toBeVisible();
   await search.fill('windows and waves');
-  const video = page.locator('.library-entry').filter({ hasText: 'Panel discussion' });
+  const video = page.getByRole('button', { name: /Panel discussion/ });
   await expect(video).toBeVisible();
-  await video.getByRole('button', { name: /What Are/ }).click();
-  await expect(video.getByRole('link', { name: /Open on YouTube/ })).toHaveAttribute('href', /youtube\.com/);
+  await video.click();
+  await expect(page.getByRole('link', { name: /Open on YouTube/ }).first()).toHaveAttribute('href', /youtube\.com/);
+  await page.getByRole('button', { name: '← Back to Library' }).click();
+  await expect(search).toHaveValue('windows and waves');
   await search.fill('pocket');
   await expect(page.getByRole('button', { name: /Print Studio/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);

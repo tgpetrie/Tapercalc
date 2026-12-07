@@ -11,7 +11,7 @@ async function openLibrary(page) {
 }
 
 async function openMythBuster(page) {
-  await page.getByRole('region', { name: 'Fact checks' }).getByRole('button', { name: /^Myth Buster/ }).click();
+  await page.getByRole('region', { name: 'Check before you combine' }).getByRole('button', { name: /^Myth Buster/ }).click();
   await expect(page.getByRole('heading', { name: title })).toBeFocused();
 }
 

@@ -64,8 +64,11 @@
   --timeline-sand: var(--action-border);
   --timeline-ring: color-mix(in srgb, var(--accent-brass-ink) 40%, transparent);
   --font-sans: "Red Hat Display", system-ui, sans-serif;
-  --font-serif: var(--font-sans);
-  --font-heading: Raleway, var(--font-sans);
+  /* The literary serif from the original prototype: Palatino where the
+     system has it (Windows, macOS, iOS), a close Palladio cut on Linux,
+     Georgia elsewhere. Titles and row titles use it at normal weight. */
+  --font-serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, serif;
+  --font-heading: var(--font-serif);
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --paper: var(--bg-canvas);
   --paper-raised: var(--bg-surface);
@@ -398,6 +401,14 @@ body {
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 32px;
+}
+/* Journal, the printout and clinic notes sit with the record, as quiet links. */
+.path__record {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 20px;
 }
 
 /* labels drawn inside the svg — paper halo so they never fight the line */
@@ -1107,7 +1118,7 @@ body {
 }
 
 @media print {
-  .tabbar, .path__actions, .path-day-record { display: none !important; }
+  .tabbar, .path__actions, .path__record, .path-day-record { display: none !important; }
   body { background: white; color: black; }
 }
 
@@ -1746,17 +1757,17 @@ fieldset.clinical-fields, .rest-point-form fieldset {
 /* Shared editorial layout and controls */
 .compass :is(h1, h2, h3, h4, .explore-door__title, .library-entry__title) {
   font-family: var(--font-heading);
-  line-height: 1.18;
-  letter-spacing: -0.01em;
+  line-height: 1.25;
+  letter-spacing: 0;
   font-kerning: normal;
   font-variant-numeric: lining-nums;
   font-feature-settings: "lnum" 1;
 }
-.compass :where(h1, h2, h3, h4) { font-weight: 600; }
+.compass :where(h1, h2, h3, h4) { font-weight: 400; }
 
 @media screen {
   .compass :is(.page, .clinical-dialog) h1 {
-    font-size: clamp(34px, 5vw, 52px);
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
     color: var(--ink);
     margin: 0 0 8px;
   }

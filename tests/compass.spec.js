@@ -43,8 +43,8 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   const library = page.getByRole('main');
   await expect(library.getByRole('heading', { name: 'Urgent Warning Signs', exact: true })).toBeVisible();
   await expect(library.getByRole('link', { name: 'text 988', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '← Back to Library', exact: true }).click();
-  await openLibraryCard(page, /Clinician Printout/);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Clinician Printout', exact: true }).click();
   await expect(page.getByText('PATIENT/CAREGIVER DISCUSSION DRAFT', { exact: false })).toBeVisible();
   await expect(page.getByText('Logged urgent symptom triggers')).toBeVisible();
   await page.getByLabel('Include dose schedule', { exact: true }).check();
@@ -110,7 +110,7 @@ test('explorer switches tiers and saves a clinic note that survives offline relo
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole('button', { name: 'Library', exact: true }).click();
-  await openLibraryCard(page, /Clinic Review Notes/);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Clinic Review Notes', exact: true }).click();
   await expect(page.getByText('Discuss the approximate equivalence', { exact: false })).toBeVisible();
 });
