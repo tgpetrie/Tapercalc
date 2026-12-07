@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { CLINICAL_GUIDES } from './clinicalGuides.js';
 import { FACT_CHECKS } from './mythBuster.js';
 import { SYMPTOM_EXERCISES, SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
-import { GUIDE_TOPICS, LIBRARY_REDIRECTS, PRINT_VIEWS, SECTIONS, isLibraryRoute, libraryPage } from './librarySections.js';
+import { GUIDE_TOPICS, LIBRARY_REDIRECTS, PRINT_VIEWS, RELATED_ENTRY_IDS, SECTIONS, isLibraryRoute, libraryPage }
+  from './librarySections.js';
 
 const here = new URL('./', import.meta.url);
 const source = name => readFile(new URL(name, here), 'utf8');
@@ -23,14 +24,22 @@ test('every Library page has a unique id and the fields the page renders', () =>
 
 test('related reading, actions, and index topics all open a Library route', () => {
   for (const section of SECTIONS) {
+    for (const id of section.related || []) {
+      assert.ok(RELATED_ENTRY_IDS.includes(id), `${section.id} lists ${id}, which has no related-reading card`);
+    }
     const targets = [
-      ...(section.related || []),
       ...(section.afterRelated || []).map(guide => guide.id),
       ...(section.actions || []).flatMap(item => item.row || [item]).filter(item => item.open).map(item => item.open),
     ];
     for (const id of targets) assert.ok(isLibraryRoute(id), `${section.id} points to missing route ${id}`);
   }
   for (const id of Object.values(GUIDE_TOPICS).flat()) assert.ok(libraryPage(id), `index topic ${id}`);
+});
+
+test('unknown pages and videos are not routes', () => {
+  assert.equal(isLibraryRoute('definitely-not-a-page'), false);
+  assert.equal(isLibraryRoute('video/definitely-not-a-real-video'), false);
+  assert.equal(isLibraryRoute('video/asam-faq/208'), true);
 });
 
 test('old ids redirect to pages that exist', () => {

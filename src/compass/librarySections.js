@@ -1,4 +1,4 @@
-import { CLINICAL_RESOURCES } from '../data/resources.js';
+import { CLINICAL_RESOURCES, CURATED_VIDEOS } from '../data/resources.js';
 import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID } from './clinicalGuides.js';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
 import { MYTH_BUSTER_ID } from './mythBuster.js';
@@ -163,9 +163,14 @@ export const LIBRARY_VIEWS = ['journal', 'symptom-exercises', 'summary', 'equiva
 // Mirrors PRINTABLE_TOOLS in PrintableTools.jsx; librarySections.test.js keeps them in step.
 export const PRINT_VIEWS = ['print-appointment', 'print-pocket', 'print-journal', 'print-micro'];
 
+function isVideoRoute(id) {
+  const [, videoId] = id.match(/^video\/([^/]+)(?:\/\d+)?$/) || [];
+  return Boolean(videoId && CURATED_VIDEOS.some(video => video.id === videoId));
+}
+
 export function isLibraryRoute(id) {
   return Boolean(libraryPage(id) || CLINICAL_GUIDE_BY_ID[id] || LIBRARY_VIEWS.includes(id) || PRINT_VIEWS.includes(id) ||
-    /^video\/[^/]+(\/\d+)?$/.test(id));
+    isVideoRoute(id));
 }
 
 export const GUIDE_TOPICS = {
@@ -177,3 +182,8 @@ export const GUIDE_TOPICS = {
   tools: ['prescriber', 'how-compass-calculates'],
   support: ['taper-support', 'support'],
 };
+
+// Ids a page can list under related reading: Library.jsx renders these as
+// guide cards (index guides, guideline summaries, liquids and Myth Buster).
+export const RELATED_ENTRY_IDS = [...Object.values(GUIDE_TOPICS).flat(), ...CLINICAL_GUIDES.map(guide => guide.id),
+  'liquid-supplies', MYTH_BUSTER_ID];

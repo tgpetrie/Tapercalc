@@ -3,7 +3,7 @@
 //   node scripts/library-snapshot.mjs <out-dir> [base-url]
 // Writes <out-dir>/text/<entry>.txt for every Library entry and
 // <out-dir>/shots/<theme>-<width>-<page>.png for a representative set.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
 const [out = 'library-snapshot', base = 'http://127.0.0.1:4173/'] = process.argv.slice(2);
@@ -37,6 +37,9 @@ async function titles(page) {
 }
 
 const browser = await chromium.launch({ executablePath: process.env.COMPASS_BROWSER_EXECUTABLE || undefined });
+// Start clean so a removed entry can't leave an old file behind in the diff.
+await rm(`${out}/text`, { recursive: true, force: true });
+await rm(`${out}/shots`, { recursive: true, force: true });
 await mkdir(`${out}/text`, { recursive: true });
 await mkdir(`${out}/shots`, { recursive: true });
 
