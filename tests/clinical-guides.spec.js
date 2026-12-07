@@ -3,7 +3,7 @@ import { openLibraryCard } from './library-helpers.js';
 
 async function openLibrary(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: /Open the Library/ }).click();
 }
 
 test('clinical guide actions open the worksheet and equivalence explorer inside COMPASS', async ({ page }) => {

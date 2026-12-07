@@ -15,24 +15,26 @@
   --radius-xs: 2px;
   --radius-surface: var(--radius-sm);
   --radius-action: var(--radius-sm);
-  --bg-canvas: #111315;
-  --bg-surface: #181B1F;
-  --border-hairline: #282D35;
-  --text-primary: #EDEBE6;
-  --text-secondary: #A7AEB9;
+  /* Dark is a warm slate, not black: stone surfaces, soft off-white ink,
+     and quiet sage and sand accents in place of gold. */
+  --bg-canvas: #24272A;
+  --bg-surface: #2C3033;
+  --border-hairline: #3E4347;
+  --text-primary: #E9E6DF;
+  --text-secondary: #B6B4AD;
   --text-muted: var(--text-secondary);
-  --accent-brass: #C9A25B;
+  --accent-brass: #C2B49A;
   --accent-brass-ink: var(--accent-brass);
-  --accent-sage: #6E8F76;
-  --accent-sage-ink: #A5BAA7;
-  --callout-text: #E6D5B8;
+  --accent-sage: #8AA58F;
+  --accent-sage-ink: #AFC3B1;
+  --callout-text: #E3D9C6;
   --danger-text: #F0B9AD;
   --readout-texture: repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 16px),
     repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 16px);
   --bg-surface-hover: color-mix(in srgb, var(--bg-surface), var(--text-primary) 6%);
   --bg-recessed: color-mix(in srgb, var(--bg-canvas), black 16%);
-  --recessed-depth: inset 0 1px 0 rgb(0 0 0 / 25%);
-  --raised-depth: inset 0 1px 0 rgb(255 255 255 / 6%), 0 8px 24px -12px rgb(0 0 0 / 45%);
+  --recessed-depth: inset 0 1px 0 rgb(0 0 0 / 16%);
+  --raised-depth: inset 0 1px 0 rgb(255 255 255 / 4%), 0 8px 24px -14px rgb(0 0 0 / 30%);
   --accent-brass-wash: color-mix(in srgb, var(--accent-brass) 10%, transparent);
   --accent-sage-wash: color-mix(in srgb, var(--accent-sage) 15%, transparent);
   --callout-bg: var(--accent-brass-wash);
@@ -45,9 +47,9 @@
   --color-rule-strong: var(--action-border);
   --color-espresso: var(--accent-brass-ink);
   --color-espresso-hover: color-mix(in srgb, var(--ink) 35%, var(--color-espresso));
-  --on-primary: var(--bg-canvas);
-  --primary-fill: var(--color-espresso);
-  --primary-hover: var(--color-espresso-hover);
+  --on-primary: #1E2321;
+  --primary-fill: var(--accent-sage-ink);
+  --primary-hover: color-mix(in srgb, var(--accent-sage-ink) 85%, white);
   --color-hold: var(--accent-brass-ink);
   --color-hold-bg: var(--accent-brass-wash);
   --color-urgent: var(--danger-text);
@@ -137,9 +139,12 @@
   --bg-surface: #151E2D;
   --bg-recessed: #080D16;
   --border-hairline: #2E3C52;
-  --text-primary: #DBE1EE;
-  --text-secondary: #A6B2C8;
-  --accent-brass: #B5A9DE;
+  /* Ultra-quiet and low-glare for 3 AM: dimmer ink, muted accents. */
+  --text-primary: #CDD3DF;
+  --text-secondary: #9EA9BC;
+  --accent-brass: #A89FC8;
+  --primary-fill: #8FA9A9;
+  --primary-hover: #9DB5B5;
   --accent-sage: #85AAAB;
   --accent-sage-ink: #A5C1C0;
   --callout-text: #CDC1EB;

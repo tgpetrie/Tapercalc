@@ -7,7 +7,7 @@ const back = page => page.getByRole('button', { name: '← Back to Library' });
 
 async function openLibrary(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: /Open the Library/ }).click();
 }
 
 async function openMythBuster(page) {
@@ -106,7 +106,7 @@ test('verdict pills, badges, and expanded evidence meet contrast in all three th
   await openLibrary(page);
   await openMythBuster(page);
   await page.locator('.myth-card summary').first().click();
-  for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
+  for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await checkContrast(page, `Myth Buster in ${theme}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);

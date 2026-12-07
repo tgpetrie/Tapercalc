@@ -25,7 +25,7 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   };
   await expect(header.getByText(/urgent warning signs/i)).toHaveCount(0);
   await fit(safetyLink);
-  await expect(safetyLink).toHaveCSS('color', 'rgb(167, 174, 185)');
+  await expect(safetyLink).toHaveCSS('color', 'rgb(67, 80, 92)');
   const homeBox = await header.getByRole('button', { name: 'Compass home' }).boundingBox();
   const navBox = await nav.boundingBox();
   expect(Math.abs(homeBox.y - navBox.y)).toBeLessThan(5);

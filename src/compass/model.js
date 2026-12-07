@@ -133,7 +133,7 @@ function seedState() {
     journal,
     strategy: { id: 'hyperbolic', percent: 9, intervalDays: 21, targetDose: 4 },
     reminderHour: 20,
-    theme: 'dark',
+    theme: 'light',
     routeHistory: [], // roads not taken, kept quietly
     sample: true,
   };
@@ -177,7 +177,7 @@ export function sampleState() {
 export function migrate(state) {
   const s = { ...state };
   if (s.theme === 'paper') s.theme = 'light';
-  if (!THEMES.some(option => option.id === s.theme)) s.theme = 'dark';
+  if (!THEMES.some(option => option.id === s.theme)) s.theme = 'light';
   s.strategy = normalizeStrategy(s.strategy);
   if (!s.doseSchedule) s.doseSchedule = ['morning'];
   if (!s.routeHistory) s.routeHistory = [];

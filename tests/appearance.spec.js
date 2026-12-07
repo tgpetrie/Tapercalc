@@ -15,23 +15,18 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   await page.goto('/');
   const root = page.locator('html');
   const variants = page.getByRole('group', { name: 'Visual variation' });
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  const homeRail = page.getByRole('region', { name: 'Resources for your taper' }).locator('.editorial-rail');
-  const homeSection = page.getByRole('region', { name: 'Resources for your taper' });
+  // New visitors start on the calm light paper.
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  const homeRows = page.getByRole('region', { name: 'Resources for your taper' }).getByRole('listitem');
   for (const width of [375, 768, 1280, 2560]) {
     await page.setViewportSize({ width, height: 850 });
-    await expect(homeRail).toBeVisible();
+    await expect(homeRows).toHaveCount(4);
+    await expect(page.locator('.editorial-rail, .explore-door')).toHaveCount(0);
     const viewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
-    const railBox = await homeRail.boundingBox();
-    // Narrow screens let the rail peek to the screen edge; once the page is a
-    // centred column the rail stops at the column edge.
-    const sectionBox = await homeSection.boundingBox();
-    const edge = width < 1200 ? viewportWidth : sectionBox.x + sectionBox.width;
-    expect(Math.abs(railBox.x + railBox.width - edge)).toBeLessThan(2);
-    expect(await homeRail.evaluate(rail => rail.scrollWidth > rail.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewportWidth);
   }
   await variants.getByRole('button', { name: 'B: Swiss Monograph' }).click();
+  await preference(page, 'Switch to dark mode').click();
   await preference(page, 'Switch to nightstand mode').click();
   await preference(page, 'Switch to light mode').click();
   await expect(root).toHaveAttribute('data-variant', 'b');
@@ -39,7 +34,7 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   await page.reload();
   await expect(variants.getByRole('button', { name: 'B: Swiss Monograph' })).toHaveAttribute('aria-pressed', 'true');
   await expect(root).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: /Open the Library/ }).click();
   await nav(page, 'Calculator').click();
   await preference(page, 'Switch to dark mode').click();
   await preference(page, 'Switch to nightstand mode').click();
@@ -88,8 +83,7 @@ test('the signed-in header and Settings share the device theme', async ({ page }
 test('archival Light ink, focus and control boundaries contrast across all three surfaces', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await preference(page, 'Switch to nightstand mode').click();
-  await preference(page, 'Switch to light mode').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const variants = page.getByRole('group', { name: 'Visual variation' });
   for (const name of ['A: Nocturnal Brass', 'B: Swiss Monograph', 'C: Botanical Night']) {
     await variants.getByRole('button', { name }).click();
@@ -142,7 +136,7 @@ test('initial mobile setup fits its card, alternate action, backup, and footer i
   await expect(card.getByText(/Saved on this device only/)).toBeVisible();
   await expect(card).toHaveCSS('border-radius', '6px');
   await expect(card).toHaveCSS('border-top-width', '2px');
-  for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
+  for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.evaluate(() => document.fonts.ready);
     for (const control of [medication, advance, explore, backup, copyright]) {
@@ -225,10 +219,9 @@ test('home and library distinguish headings, actions, and illustrated video cove
   const home = page.getByRole('button', { name: 'Compass home' });
   const heading = page.getByRole('heading', { name: 'Resources for your taper' });
   const hero = page.locator('.landing__hero-art');
-  const needle = hero.locator('.landing__dial-needle');
-  const sheen = hero.locator('.landing__dial-sheen');
+  const chart = hero.locator('.landing__chart');
   const primary = page.getByRole('button', { name: 'Start a taper' });
-  const secondary = page.getByRole('button', { name: /Field Guide & Library/ });
+  const secondary = page.getByRole('button', { name: /Open the Library/ });
   const sectionTitles = ['Tapering Foundations & Clinical Guidelines', 'Body, Symptoms & Nervous System', 'Support, Therapies & Prescriber Tools', 'Curated Video Library'];
 
   for (const width of [375, 1280]) {
@@ -236,21 +229,15 @@ test('home and library distinguish headings, actions, and illustrated video cove
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect(hero).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(hero).toHaveCSS('border-top-width', '0px');
-    await expect(needle).toHaveCSS('animation-name', 'compass-needle-drift');
-    await expect(needle).toHaveCSS('animation-duration', '14s');
-    await expect(sheen).toHaveCSS('animation-name', 'compass-ring-sweep');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(needle).toHaveCSS('animation-name', 'none');
-    await expect(sheen).toHaveCSS('animation-name', 'none');
-    await expect(heading.locator('..')).toHaveCSS('border-bottom-width', '1px');
+    await expect(chart).toBeVisible();
     await expect(heading).toHaveCSS('border-top-width', '0px');
+    await expect(page.locator('.landing__reading-rows li').first()).toHaveCSS('border-bottom-width', '1px');
     await expect(primary).toHaveCSS('border-radius', '4px');
-    await expect(primary).toHaveCSS('background-color', 'rgb(201, 162, 91)');
-    await expect(secondary).toHaveCSS('border-radius', '4px');
+    await expect(primary).toHaveCSS('background-color', 'rgb(20, 33, 43)');
     await expect(secondary).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('main .door--primary')).toHaveCount(1);
 
-    await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+    await page.getByRole('button', { name: /Open the Library/ }).click();
     // Measure every section from one settled layout so a late font swap cannot shift one reading against the next.
     await page.evaluate(() => document.fonts.ready);
     const boxes = await page.evaluate(titles => titles.map(title => {
@@ -287,40 +274,22 @@ test('home and library distinguish headings, actions, and illustrated video cove
   }
 });
 
-test('the home compass lies flat, tips like a tabletop, and the needle only leans a little toward the pointer', async ({ page }) => {
+test('the home compass is a still, flat chart with no letterform, numerals, or motion', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   const face = page.locator('.landing__hero-art');
-  const dial = face.locator('.landing__dial');
-  const needle = face.locator('.landing__dial-bearing');
-  await page.evaluate(() => document.fonts.ready);
-  const move = async x => {
-    const box = await face.boundingBox();
-    await page.mouse.move(box.x + box.width * x, box.y + box.height / 2);
-  };
-  const bearing = () => needle.evaluate(element => Math.round(new DOMMatrix(getComputedStyle(element).transform).b * 100));
-  const plane = () => dial.evaluate(element => getComputedStyle(element).transform);
-  const rest = await plane();
-  // At rest the face lies back like a compass on a table, not upright.
-  expect(rest).toMatch(/^matrix3d\(/);
-
-  await move(0.8);
-  await expect.poll(plane).not.toBe(rest);
-  await expect.poll(bearing).toBeGreaterThan(5);
-  await page.waitForTimeout(1500);
-  // A lean of about ten degrees at most, never a turn: sin(10°) ≈ 0.17.
-  expect(Math.abs(await bearing())).toBeLessThanOrEqual(18);
-  await move(0.2);
-  await expect.poll(bearing).toBeLessThan(-5);
-
-  await page.mouse.move(0, 0);
-  await expect.poll(plane).toBe(rest);
-  await expect.poll(async () => Math.abs(await bearing())).toBe(0);
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await move(0.8);
-  await expect.poll(plane).toBe(rest);
-  await expect(needle).toHaveCSS('transform', 'none');
+  await expect(face.locator('svg')).toHaveCount(1);
+  const text = (await face.locator('text').allTextContents()).map(value => value.trim());
+  expect(text.sort()).toEqual(['E', 'N', 'S', 'W']);
+  const before = await face.locator('.landing__chart-pointer').evaluate(element => getComputedStyle(element).transform);
+  const box = await face.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height / 2);
+  await page.waitForTimeout(600);
+  expect(await face.locator('.landing__chart-pointer').evaluate(element => getComputedStyle(element).transform)).toBe(before);
+  const animated = await face.evaluate(root => [root, ...root.querySelectorAll('*')].filter(element => getComputedStyle(element).animationName !== 'none').length);
+  expect(animated).toBe(0);
+  await expect(face.locator('.landing__chart-step')).toHaveCount(2);
+  await expect(face.locator('.landing__chart-rest')).toHaveCount(1);
 });
 
 test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ page }) => {
@@ -350,7 +319,7 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
   for (const [width, variant] of [[375, 'a'], [768, 'b'], [1280, 'c']]) {
     await page.setViewportSize({ width, height: 900 });
     await variations.getByRole('button', { name: new RegExp(`^${variant.toUpperCase()}:`) }).click();
-    for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
+    for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
       await expect(root).toHaveAttribute('data-theme', theme);
       await nav(page, 'Today').click();
       const todayGrid = page.locator('.today-workspace');
@@ -388,7 +357,7 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
 
 async function openNervousSystem(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: /Open the Library/ }).click();
   await openLibraryCard(page, /The Dysregulated Nervous System/);
   await expect(page.getByRole('heading', { name: 'The Dysregulated Nervous System' })).toBeVisible();
 }
@@ -439,7 +408,7 @@ test('symptom cards and dialogs fit phone and desktop in all three themes', asyn
   const panic = page.getByRole('region', { name: 'Panic & air hunger' });
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 812 });
-    for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
+    for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const cards = await page.locator('.symptom-exercise-card').evaluateAll(items => items.map(item => {
         const card = item.getBoundingClientRect();
@@ -486,10 +455,10 @@ for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 812 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+    await page.getByRole('button', { name: /Open the Library/ }).click();
     const process = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines' });
     const article = page.locator('.clinical-guide');
-    for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
+    for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       for (const [card, title, figureCount, source] of clinicalReferences) {
         await process.getByRole('button', { name: card }).click();

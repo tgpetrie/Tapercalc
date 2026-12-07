@@ -36,7 +36,7 @@ for (const [theme, width] of [['dark', 393], ['nightstand', 320], ['light', 320]
       await expect(page.getByRole('heading', { name: 'Plan and track your taper.' })).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await checkFooter(page);
-      await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+      await page.getByRole('button', { name: /Open the Library/ }).click();
       await expect(page.getByRole('searchbox', { name: 'Search the Library' })).toBeVisible();
       await checkFooter(page);
       await page.getByRole('region', { name: 'Fact checks' }).getByRole('button', { name: /^Myth Buster/ }).click();

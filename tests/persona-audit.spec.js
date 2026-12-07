@@ -109,8 +109,9 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   const elena = auditor(page, 'Elena');
   const root = page.locator('html');
 
-  // She opens the app at 3 AM. The header toggle goes Dark → Nightstand without passing through Light.
-  await expect(root).toHaveAttribute('data-theme', 'dark');
+  // She opens the app at 3 AM on the light default. The toggle goes Light → Dark → Nightstand.
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await elena.tap(header(page, 'Switch to dark mode'), 'Header theme toggle (Light → Dark)');
   await elena.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Dark → Nightstand)');
   await expect(root).toHaveAttribute('data-theme', 'nightstand');
   await expect(page.getByRole('group', { name: 'Visual variation' })).toHaveCount(0);
@@ -152,7 +153,7 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   expect(box.x + box.width).toBeLessThanOrEqual(375);
   await checkContrast(page, 'Elena exercise dialog in Nightstand');
   await elena.mark('exercise open');
-  expect(elena.log.taps).toBe(7);
+  expect(elena.log.taps).toBe(8);
   expect(elena.log.scrolledTaps).toBeLessThan(4);
   expect(elena.log.smallTargets).toEqual([]);
 });
@@ -163,8 +164,7 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   const arthur = auditor(page, 'Arthur');
   const root = page.locator('html');
 
-  await arthur.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Dark → Nightstand)');
-  await arthur.tap(header(page, 'Switch to light mode'), 'Header theme toggle (Nightstand → Light)');
+  // Light is the default, so Arthur needs no theme taps.
   await expect(root).toHaveAttribute('data-theme', 'light');
   await checkContrast(page, 'Arthur Home in Light');
   await arthur.tap(header(page, 'Sign in'), 'Sign in');
@@ -218,6 +218,8 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   const marcus = auditor(page, 'Marcus');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await marcus.tap(header(page, 'Switch to dark mode'), 'Header theme toggle (Light → Dark)');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   await marcus.tap(page.getByRole('button', { name: 'Start a taper' }), 'Start a taper');
@@ -296,6 +298,6 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await expect(page.getByText('Your logs stay on this device—export a backup anytime')).toBeVisible();
   await checkContrast(page, 'Marcus Settings in Dark');
   await marcus.mark('backup exported');
-  expect(marcus.log.taps).toBeLessThan(19);
+  expect(marcus.log.taps).toBeLessThan(20);
   expect(marcus.log.scrolledTaps).toBeLessThan(9);
 });
