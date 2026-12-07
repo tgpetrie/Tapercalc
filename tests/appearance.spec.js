@@ -287,7 +287,7 @@ test('home and library distinguish headings, actions, and illustrated video cove
   }
 });
 
-test('the home compass face tilts in depth while the needle tracks the pointer', async ({ page }) => {
+test('the home compass lies flat, tips like a tabletop, and the needle swings toward the pointer', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   const face = page.locator('.landing__hero-art');
@@ -299,20 +299,24 @@ test('the home compass face tilts in depth while the needle tracks the pointer',
     await page.mouse.move(box.x + box.width * x, box.y + box.height / 2);
   };
   const bearing = () => needle.evaluate(element => Math.round(new DOMMatrix(getComputedStyle(element).transform).b * 100));
+  const plane = () => dial.evaluate(element => getComputedStyle(element).transform);
+  const rest = await plane();
+  // At rest the face lies back like a compass on a table, not upright.
+  expect(rest).toMatch(/^matrix3d\(/);
 
   await move(0.8);
-  await expect(dial).toHaveCSS('transform', /^matrix3d\(/);
+  await expect.poll(plane).not.toBe(rest);
   await expect.poll(bearing).toBeGreaterThan(90);
   await move(0.2);
   await expect.poll(bearing).toBeLessThan(-90);
 
   await page.mouse.move(0, 0);
-  await expect.poll(() => dial.evaluate(element => new DOMMatrix(getComputedStyle(element).transform).isIdentity)).toBe(true);
+  await expect.poll(plane).toBe(rest);
   await expect.poll(bearing).toBe(0);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await move(0.8);
-  await expect(dial).toHaveCSS('transform', 'none');
+  await expect.poll(plane).toBe(rest);
   await expect(needle).toHaveCSS('transform', 'none');
 });
 

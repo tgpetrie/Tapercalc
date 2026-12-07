@@ -1,5 +1,5 @@
 import { DoorGrid } from './CompassIcons.jsx';
-import React, { useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { cloudAvailable, signUp, signIn, sendReset, setNewPassword, friendly } from './auth.js';
 import { HOME_READING } from './Library.jsx';
 
@@ -15,37 +15,79 @@ const COPY = {
   reset: { title: 'Choose a new password', cta: 'Save password' },
 };
 
+// The dial lies flat like a compass on a tabletop. The pointer tips the table
+// a few degrees and the needle swings toward it with a little inertia, so
+// small movements read as calm rather than twitchy.
+const DIAL_TILT_MAX = 7;        // degrees the tabletop can tip each way
+const DIAL_PLANE = 56;          // how far the face lies back from upright
+const NEEDLE_PULL = 0.035;      // spring stiffness per frame
+const NEEDLE_DRAG = 0.11;       // damping per frame; lower swings more
+const TILT_PULL = 0.05;
+const TILT_DRAG = 0.22;
+
 function CompassDial() {
   const sheen = useId();
-  const bearing = useRef(0);
+  const art = useRef(null);
+  const state = useRef({
+    bearing: 0, bearingV: 0, bearingTarget: 0,
+    tiltX: 0, tiltY: 0, tiltXV: 0, tiltYV: 0, tiltXTarget: 0, tiltYTarget: 0,
+    frame: 0, tracking: false,
+  });
+
+  useEffect(() => {
+    const face = art.current;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const s = state.current;
+    function step() {
+      s.bearingV = (s.bearingV + (s.bearingTarget - s.bearing) * NEEDLE_PULL) * (1 - NEEDLE_DRAG);
+      s.bearing += s.bearingV;
+      s.tiltXV = (s.tiltXV + (s.tiltXTarget - s.tiltX) * TILT_PULL) * (1 - TILT_DRAG);
+      s.tiltYV = (s.tiltYV + (s.tiltYTarget - s.tiltY) * TILT_PULL) * (1 - TILT_DRAG);
+      s.tiltX += s.tiltXV;
+      s.tiltY += s.tiltYV;
+      face.style.setProperty('--dial-bearing', `${s.bearing.toFixed(2)}deg`);
+      face.style.setProperty('--dial-tilt-x', `${s.tiltX.toFixed(2)}deg`);
+      face.style.setProperty('--dial-tilt-y', `${s.tiltY.toFixed(2)}deg`);
+      const settled = Math.abs(s.bearingV) < 0.01 && Math.abs(s.bearingTarget - s.bearing) < 0.05
+        && Math.abs(s.tiltXV) + Math.abs(s.tiltYV) < 0.005
+        && Math.abs(s.tiltXTarget - s.tiltX) + Math.abs(s.tiltYTarget - s.tiltY) < 0.02;
+      s.frame = settled ? 0 : requestAnimationFrame(step);
+    }
+    s.kick = () => { if (!motion.matches && !s.frame) s.frame = requestAnimationFrame(step); };
+    return () => cancelAnimationFrame(s.frame);
+  }, []);
 
   function move(event) {
     if (event.pointerType === 'touch') return;
-    const face = event.currentTarget;
-    const bounds = face.getBoundingClientRect();
-    const x = event.clientX - (bounds.left + bounds.width / 2);
-    const y = event.clientY - (bounds.top + bounds.height / 2);
-    // Keep the bearing continuous when the pointer passes south.
-    if (Math.hypot(x, y) > 8) {
-      const next = Math.atan2(x, -y) * 180 / Math.PI;
-      bearing.current = next + 360 * Math.round((bearing.current - next) / 360);
+    const s = state.current;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, (event.clientX - (bounds.left + bounds.width / 2)) / (bounds.width / 2)));
+    const ny = Math.max(-1, Math.min(1, (event.clientY - (bounds.top + bounds.height / 2)) / (bounds.height / 2)));
+    // The near edge of the table dips toward the pointer.
+    s.tiltXTarget = -ny * DIAL_TILT_MAX;
+    s.tiltYTarget = nx * DIAL_TILT_MAX;
+    // Read the bearing on the flat face: undo the foreshortening of the plane.
+    const y = ny / Math.cos(DIAL_PLANE * Math.PI / 180);
+    if (Math.hypot(nx, y) > 0.12) {
+      const next = Math.atan2(nx, -y) * 180 / Math.PI;
+      s.bearingTarget = next + 360 * Math.round((s.bearing - next) / 360);
     }
-    face.style.setProperty('--dial-bearing', `${bearing.current}deg`);
-    face.style.setProperty('--dial-tilt-x', `${y / bounds.height * 24}deg`);
-    face.style.setProperty('--dial-tilt-y', `${-x / bounds.width * 36}deg`);
-    face.dataset.tracking = 'true';
+    if (!s.tracking) { s.tracking = true; event.currentTarget.dataset.tracking = 'true'; }
+    s.kick?.();
   }
 
   function center(event) {
-    const face = event.currentTarget;
-    bearing.current = Math.round(bearing.current / 360) * 360;
-    face.style.setProperty('--dial-bearing', `${bearing.current}deg`);
-    face.style.removeProperty('--dial-tilt-x');
-    face.style.removeProperty('--dial-tilt-y');
-    delete face.dataset.tracking;
+    const s = state.current;
+    s.bearingTarget = Math.round(s.bearing / 360) * 360;
+    s.tiltXTarget = 0;
+    s.tiltYTarget = 0;
+    s.tracking = false;
+    delete event.currentTarget.dataset.tracking;
+    s.kick?.();
   }
 
-  return <div className="landing__hero-art" aria-hidden="true"
+  return <div className="landing__hero-art" aria-hidden="true" ref={art}
+    style={{ '--dial-plane': `${DIAL_PLANE}deg` }}
     onPointerMove={move} onPointerLeave={center} onPointerCancel={center}>
     <svg className="landing__dial" viewBox="0 0 320 260" fill="none">
       <defs>

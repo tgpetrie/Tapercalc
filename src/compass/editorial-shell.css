@@ -48,19 +48,29 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  perspective: 760px;
+  perspective: 900px;
+  perspective-origin: 50% 20%;
 }
 .landing__hero-art::before {
   content: '';
   position: absolute;
-  width: min(100%, 420px);
-  aspect-ratio: 1;
-  background: radial-gradient(circle, var(--accent-brass) 0%, transparent 68%);
+  width: min(100%, 520px);
+  aspect-ratio: 2 / 1;
+  background: radial-gradient(ellipse, var(--accent-brass) 0%, transparent 68%);
   opacity: 0.14;
   z-index: -1;
   pointer-events: none;
 }
-.landing__dial { display: block; width: min(100%, 380px); height: auto; pointer-events: none; }
+.landing__dial {
+  display: block;
+  width: min(100%, 460px);
+  height: auto;
+  pointer-events: none;
+  /* Lying flat on the table: the face is tipped back from upright. */
+  transform: rotateX(var(--dial-plane, 56deg));
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 18px 14px color-mix(in srgb, #000 22%, transparent));
+}
 .landing__dial-guides { stroke: var(--hairline); opacity: 0.65; }
 .landing__dial-ink { stroke: var(--ink-soft); }
 .landing__dial-bearing, .landing__dial-needle, .landing__dial-sheen { transform-origin: 160px 130px; }
@@ -107,13 +117,9 @@
 .setup-backup .door { min-height: 44px; }
 @media (prefers-reduced-motion: no-preference) {
   .landing__dial {
-    transform: rotateX(var(--dial-tilt-x, 0deg)) rotateY(var(--dial-tilt-y, 0deg));
-    transition: transform 220ms ease-out;
+    transform: rotateX(calc(var(--dial-plane, 56deg) + var(--dial-tilt-x, 0deg))) rotateY(var(--dial-tilt-y, 0deg));
   }
-  .landing__dial-bearing {
-    transform: rotate(var(--dial-bearing, 0deg));
-    transition: transform 240ms ease-out;
-  }
+  .landing__dial-bearing { transform: rotate(var(--dial-bearing, 0deg)); }
   .landing__dial-needle { animation: compass-needle-drift 7.5s ease-in-out infinite; }
   .landing__hero-art[data-tracking] .landing__dial-needle { animation: none; }
   .landing__dial-sheen { animation: compass-ring-sweep 20s linear infinite; }
@@ -249,7 +255,13 @@
 @media (min-width: 640px) {
   .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--rail-bleed) - 35px) / 2.18); }
 }
+@media (min-width: 1600px) {
+  .compass:has(.page.landing) { --workspace-max: 1440px; }
+  .compass .page.landing .editorial-display { font-size: 5.25rem; }
+  .landing__dial { width: min(100%, 560px); }
+}
 @media (min-width: 900px) {
+  .landing__hero-art { min-height: clamp(300px, 26vw, 460px); }
   .landing__hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .editorial-rail-frame > .editorial-rail { grid-auto-columns: calc((100% + var(--rail-bleed) - 51px) / 3.18); }
   .editorial-rail-controls {
@@ -266,7 +278,7 @@
   .compass .page.landing { padding-block-start: 32px; }
   .compass .page.setup { gap: 12px; }
   .landing__hero { padding-block: 8px; }
-  .landing__dial { width: min(63%, 240px); }
+  .landing__dial { width: min(86%, 320px); }
 }
 @media (max-width: 420px) {
   .variant-switcher button[aria-pressed='false'] .variant-switcher__label { display: none; }
