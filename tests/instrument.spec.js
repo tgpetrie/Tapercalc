@@ -23,8 +23,9 @@ test('the Today dial and Path scrubber fit phone, tablet, and desktop widths', a
     await nav.getByRole('button', { name: 'Today', exact: true }).click();
     const dialBounds = await dial.boundingBox();
     const journalBounds = await journal.boundingBox();
-    if (width < 900) expect(journalBounds.y).toBeGreaterThan(dialBounds.y);
-    else expect(journalBounds.x).toBeGreaterThan(dialBounds.x + dialBounds.width);
+    // One 560px column at every width (design-system/DESIGN_SYSTEM.md): the note sits below the dose.
+    expect(journalBounds.y).toBeGreaterThan(dialBounds.y + dialBounds.height);
+    expect(journalBounds.width).toBeLessThanOrEqual(561);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
     await nav.getByRole('button', { name: 'Path', exact: true }).click();

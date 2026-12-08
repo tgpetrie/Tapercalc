@@ -317,9 +317,12 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
     for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
       await expect(root).toHaveAttribute('data-theme', theme);
       await nav(page, 'Today').click();
-      const todayGrid = page.locator('.today-workspace');
-      await expect(todayGrid).toBeVisible();
-      expect(await todayGrid.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(width >= 900 ? 2 : 1);
+      // Today is one centered 560px column at every width; the note follows the dose.
+      const instrument = page.locator('.today-instrument');
+      await expect(instrument).toBeVisible();
+      const [instrumentBox, journalBox] = [await instrument.boundingBox(), await page.locator('.today-journal').boundingBox()];
+      expect(journalBox.y).toBeGreaterThan(instrumentBox.y + instrumentBox.height);
+      expect(instrumentBox.width).toBeLessThanOrEqual(561);
       await noOverflow(width);
       await page.locator('.daily-check-in > summary').click();
       await checkContrast(page, `Today ${variant}/${theme}`);

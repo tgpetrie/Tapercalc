@@ -332,7 +332,9 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
             return <g key={step.date}>
               <circle className="path__future-node" cx={x} cy={y} r="3" />
               <CutMark x={x} y={y} future />
-              {index === 0 && <text x={x + 14} y={y + 4}>{fmtDose(step.dose)}</text>}
+              {index === 0 && (Math.abs(y - nowY) < 18
+                ? <text x={x - 12} y={y + 12} textAnchor="end">{fmtDose(step.dose)}</text>
+                : <text x={x + 14} y={y + 4}>{fmtDose(step.dose)}</text>)}
             </g>;
           })}
 
@@ -358,9 +360,9 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
             </path>;
           })}
 
-          <circle className="path__today-ring" cx={nowX} cy={nowY} r="8" />
-          <circle className="path__node" cx={nowX} cy={nowY} r="5" />
-          <text className="path__now-label" x={nowX + 14} y={nowY + 4}>Today</text>
+          <circle className="path__today-ring" cx={nowX} cy={nowY} r="11" />
+          <circle className="path__node path__node--here" cx={nowX} cy={nowY} r="6" />
+          <text className="path__now-label" x={nowX + 18} y={nowY + 4}>Today</text>
         </svg>
 
       </div>

@@ -36,6 +36,7 @@ import { downloadProfiles, uploadProfiles, withCloudWorkspace } from './cloudSyn
 import { repository, LOCAL_OWNER } from '../db/repository.js';
 import './compass.css';
 import './editorial-shell.css';
+import './screens.css';
 
 /**
  * Compass — one object, four altitudes.
