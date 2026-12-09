@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useRef } from 'react';
+import React, { useId } from 'react';
 import { CURATED_VIDEOS } from '../data/resources.js';
 import { VIDEO_METADATA } from '../data/videoMetadata.js';
 import { SYMPTOM_EXERCISES } from './symptomExercises.js';
@@ -12,29 +12,25 @@ export function SymptomExerciseCard({ symptom, onOpen }) {
       <h4 id={title}>{name}</h4>
       <p>{summary}</p>
     </div>
-    <button className="door symptom-exercise-card__action" type="button"
-      aria-haspopup="dialog" aria-describedby={title} onClick={event => onOpen(symptom, event.currentTarget)}>Exercise →</button>
+    <button className="margin-link symptom-exercise-card__action" type="button"
+      aria-describedby={title} onClick={() => onOpen(symptom)}>Exercise →</button>
   </section>;
 }
 
-export function SymptomExerciseDialog({ symptom, trigger, onClose, onNavigate }) {
-  const title = useId();
-  const ref = useRef(null);
+/**
+ * An exercise opens as its own quiet page, not a modal: the same shape as a
+ * guide, with a back link to wherever it was opened from. Library moves focus
+ * to the heading when the page opens.
+ */
+export function SymptomExercisePage({ symptom, backLabel = '← Back to Library', onBack, onNavigate }) {
   const exercise = SYMPTOM_EXERCISES[symptom];
   const [videoId, offset] = exercise.video;
   const video = CURATED_VIDEOS.find(entry => entry.id === videoId);
   const chapter = VIDEO_METADATA[videoId]?.chapters?.find(([seconds]) => seconds === offset);
 
-  useLayoutEffect(() => {
-    if (!ref.current.open) ref.current.showModal();
-    return () => { if (trigger.isConnected) trigger.focus({ preventScroll: true }); };
-  }, [trigger]);
-
-  return <dialog className="clinical-dialog symptom-exercise-dialog" ref={ref} aria-labelledby={title} onClose={onClose}>
-    <header className="symptom-exercise-dialog__header">
-      <h2 id={title}>{exercise.title}</h2>
-      <button className="door" type="button" autoFocus onClick={() => ref.current.close()}><span aria-hidden="true">× </span>Close</button>
-    </header>
+  return <div className="reading symptom-exercise-page">
+    <button className="back-link" type="button" onClick={onBack}>{backLabel}</button>
+    <h2>{exercise.title}</h2>
     <h3>What’s happening</h3>
     <p>{exercise.happening}</p>
     {exercise.care && <aside className="caution">{exercise.care}</aside>}
@@ -51,5 +47,5 @@ export function SymptomExerciseDialog({ symptom, trigger, onClose, onNavigate })
       </button></li>
     </ul>
     <SourceAttribution links={exercise.sources} />
-  </dialog>;
+  </div>;
 }

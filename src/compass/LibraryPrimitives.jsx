@@ -1,5 +1,4 @@
 import React, { useId } from 'react';
-import { CompassIcon } from './CompassIcons.jsx';
 import { CrisisSupport } from './Safety.jsx';
 import { URGENT_TIERS } from './safetyData.js';
 import './library-primitives.css';
@@ -19,17 +18,14 @@ export function BottomLine({ title, label, children }) {
 }
 
 // Urgent warning signs as labelled tiers, most urgent first. The tier name is
-// always printed; the icon only backs it up.
+// printed in words, with no icon and no colour to carry the meaning.
 export function EscalationList({ heading = 'Urgent Warning Signs' }) {
   const id = useId();
   return <section className="library-escalation" aria-labelledby={id}>
     <h3 id={id}>{heading}</h3>
     <ol className="library-escalation__tiers">
       {URGENT_TIERS.map(tier => <li key={tier.level} data-level={tier.level}>
-        <p className="library-escalation__tier">
-          <CompassIcon name={tier.icon} size={20} />
-          <span>{tier.label}</span>
-        </p>
+        <p className="library-escalation__tier">{tier.label}</p>
         <p><strong>{tier.action}</strong> {tier.signs}</p>
       </li>)}
     </ol>

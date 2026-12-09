@@ -1,11 +1,16 @@
 import React from 'react';
-import { CompassIcon } from './CompassIcons.jsx';
 import { MYTH_BUSTER_ID } from './mythBuster.js';
+import { NEURO_GROUP_IDS, NEURO_GROUP_TITLE } from './neuroplasticityGuides.js';
 import ReaderContext from './ReaderContext.jsx';
 import { readerPicks, useReader } from './readerContext.js';
 import './library-index.css';
 
-export const EVIDENCE_LABELS = { guideline: 'CLINICAL GUIDELINE', experience: 'PATIENT EXPERIENCE' };
+// Evidence tags: lowercase sans, one per entry, per the design system.
+export const EVIDENCE_LABELS = {
+  guideline: 'clinical guidance',
+  research: 'research summary',
+  experience: 'lived experience',
+};
 
 export function EvidenceBadge({ kind }) {
   if (!EVIDENCE_LABELS[kind]) return null;
@@ -22,9 +27,10 @@ export const LIBRARY_GROUPS = [
     ids: ['descent', 'guide-nice-ng215', 'guide-asam-benzodiazepine', 'guide-maudsley-hyperbolic', 'guide-ashton-manual',
       'crossover-restoration', 'prescriber', 'printables', 'equivalents', 'liquid-supplies', 'how-compass-calculates', 'all'] },
   { id: 'combine', title: 'Check before you combine',
-    ids: ['interactions', 'benzodiazepine-supplements', 'cbd-and-tapering', 'psychedelics-and-tapering',
+    ids: ['interactions', 'benzodiazepine-supplements', 'cbd-and-tapering',
       'benzodiazepine-vaccination', MYTH_BUSTER_ID] },
-  { id: 'people', title: 'People who can help', ids: ['people', 'taper-support', 'caregivers', 'videos'] },
+  { id: 'neuroplasticity', title: NEURO_GROUP_TITLE, ids: NEURO_GROUP_IDS },
+  { id: 'people', title: 'People who can help', ids: ['people', 'caregivers', 'videos'] },
 ];
 // Every row is a guide except the A–Z list of all resources.
 export const LIBRARY_GUIDE_COUNT = LIBRARY_GROUPS.flatMap(group => group.ids).filter(id => id !== 'all').length;
@@ -64,7 +70,6 @@ export default function LibraryIndex({ entries, videos, query, setQuery, topic, 
     <h1 tabIndex={-1}>Library</h1>
     <ReaderContext state={state} today={today} />
     <label className="library-search">
-      <CompassIcon name="search" size={18} />
       <input type="search" aria-label="Search the Library" value={query} onChange={event => setQuery(event.target.value)}
         placeholder="search the library" />
     </label>

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { CLINICAL_GUIDES } from './clinicalGuides.js';
 import { FACT_CHECKS } from './mythBuster.js';
 import { SYMPTOM_EXERCISES, SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
-import { GUIDE_TOPICS, WAVE_TRIAGE, LIBRARY_REDIRECTS, PRINT_VIEWS, RELATED_ENTRY_IDS, SECTIONS, isLibraryRoute, libraryPage }
+import { GUIDE_TOPICS, WAVE_TRIAGE, LIBRARY_REDIRECTS, PRINT_VIEWS, RELATED_ENTRY_IDS, SECTIONS, isLibraryRoute, libraryPage, libraryRoute }
   from './librarySections.js';
 
 const here = new URL('./', import.meta.url);
@@ -52,7 +52,8 @@ test('unknown pages and videos are not routes', () => {
 test('old ids redirect to pages that exist', () => {
   for (const [from, to] of Object.entries(LIBRARY_REDIRECTS)) {
     assert.ok(!SECTIONS.some(section => section.id === from), `${from} should only exist as a redirect`);
-    assert.equal(libraryPage(from)?.id, to);
+    assert.equal(libraryRoute(from), to);
+    assert.ok(isLibraryRoute(from), `${from} should still open something`);
   }
 });
 

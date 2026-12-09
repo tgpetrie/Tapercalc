@@ -226,7 +226,8 @@ test('home and library distinguish headings, actions, and illustrated video cove
   const chart = hero.locator('.landing__route');
   const primary = page.getByRole('button', { name: 'Start a taper' });
   const secondary = page.getByRole('button', { name: /guides →/ });
-  const sectionTitles = ['Right now', 'Understand what’s happening', 'Pace it with your prescriber', 'Check before you combine', 'People who can help'];
+  const sectionTitles = ['Right now', 'Understand what’s happening', 'Pace it with your prescriber', 'Check before you combine',
+    'Neuroplasticity & psychedelic science', 'People who can help'];
 
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -369,15 +370,16 @@ test('symptom cards open unique exercises and a selected curated chapter', async
       const title = await card.getByRole('heading').textContent();
       const trigger = card.getByRole('button', { name: 'Exercise →', exact: true });
       await trigger.click();
-      const dialog = page.getByRole('dialog', { name: title, exact: true });
-      await expect(dialog.getByRole('heading', { name: 'What’s happening' })).toBeVisible();
-      await expect(dialog.locator('ol')).toHaveCount(2);
-      await expect(dialog.locator('ol li')).toHaveCount(6);
-      await expect(dialog.getByRole('link').first()).toHaveAttribute('href', /^https:\/\//);
-      explanations.add(await dialog.locator('p').first().textContent());
-      await page.keyboard.press('Escape');
-      await expect(dialog).toHaveCount(0);
-      await expect(trigger).toBeFocused();
+      // An exercise is its own page now, and Back returns to the page it was opened from.
+      const exercise = page.locator('.symptom-exercise-page');
+      await expect(exercise.getByRole('heading', { name: title, exact: true })).toBeFocused();
+      await expect(exercise.getByRole('heading', { name: 'What’s happening' })).toBeVisible();
+      await expect(exercise.locator('ol')).toHaveCount(2);
+      await expect(exercise.locator('ol li')).toHaveCount(6);
+      await expect(exercise.getByRole('link').first()).toHaveAttribute('href', /^https:\/\//);
+      explanations.add(await exercise.locator('p').first().textContent());
+      await exercise.getByRole('button', { name: /^← Back to/ }).click();
+      await expect(exercise).toHaveCount(0);
     }
   }
   await checkCards(9);
@@ -398,7 +400,7 @@ test('symptom cards open unique exercises and a selected curated chapter', async
   await expect(page.locator('iframe')).toHaveAttribute('src', /hD8y6QeWDJI.*start=373/);
 });
 
-test('symptom cards and dialogs fit phone and desktop in all three themes', async ({ page }) => {
+test('symptom cards and exercise pages fit phone and desktop in all three themes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openNervousSystem(page);
   const panic = page.getByRole('region', { name: 'Panic & air hunger' });
@@ -417,22 +419,21 @@ test('symptom cards and dialogs fit phone and desktop in all three themes', asyn
         if (index > 0) expect(card.top).toBeGreaterThanOrEqual(cards[index - 1].bottom);
       }
       const trigger = panic.getByRole('button', { name: 'Exercise →' });
-      await expect(trigger).toHaveCSS('border-radius', '4px');
+      await expect(trigger).toHaveCSS('border-radius', '0px');
       await trigger.click();
-      const modal = page.getByRole('dialog', { name: 'Panic & air hunger' });
-      const { x, width: dialogWidth } = await modal.boundingBox();
-      expect(x).toBeGreaterThan(0);
-      expect(x + dialogWidth).toBeLessThan(width);
+      const exercise = page.locator('.symptom-exercise-page');
+      await expect(exercise.getByRole('heading', { name: 'Panic & air hunger' })).toBeVisible();
+      const { x, width: pageWidth } = await exercise.boundingBox();
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + pageWidth).toBeLessThanOrEqual(width);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await checkContrast(page, `Symptom exercises at ${width}px in ${theme}`);
-      await modal.getByRole('heading', { name: 'Other resources' }).scrollIntoViewIfNeeded();
-      const close = modal.getByRole('button', { name: 'Close', exact: true });
-      const closeBounds = await close.boundingBox();
-      const modalBounds = await modal.boundingBox();
-      expect(closeBounds.y).toBeGreaterThanOrEqual(modalBounds.y);
-      expect(closeBounds.y + closeBounds.height).toBeLessThan(modalBounds.y + 92);
-      await close.click();
-      await expect(modal).toHaveCount(0);
+      await exercise.getByRole('heading', { name: 'Other resources' }).scrollIntoViewIfNeeded();
+      const back = exercise.getByRole('button', { name: /^← Back to/ });
+      const backBounds = await back.boundingBox();
+      expect(backBounds.x).toBeGreaterThanOrEqual(0);
+      await back.click();
+      await expect(exercise).toHaveCount(0);
       await preference(page, `Switch to ${next} mode`).click();
     }
   }

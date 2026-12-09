@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
+import { SECTIONS } from './librarySections.js';
 import { FACT_CHECKS, factChecksForVerdict, VERDICT_LABELS } from './mythBuster.js';
 
 test('verdict filters keep vaccination first and show only matching fact-checks', () => {
@@ -16,7 +17,7 @@ test('verdict filters keep vaccination first and show only matching fact-checks'
 });
 
 test('every fact-check supplies an evidence drawer and valid source and guide destinations', () => {
-  const guideIds = new Set(LIBRARY_GUIDES.map(guide => guide.id));
+  const guideIds = new Set(SECTIONS.map(section => section.id));
   assert.equal(FACT_CHECKS.length, 20);
   assert.equal(new Set(FACT_CHECKS.map(card => card.id)).size, FACT_CHECKS.length);
   for (const card of FACT_CHECKS) {

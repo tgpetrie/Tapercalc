@@ -136,6 +136,8 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   const [focusConcurrent, setFocusConcurrent] = useState(false);
   const [profileView, setProfileView] = useState(null);
   const [librarySection, setLibrarySection] = useState(null);
+  // Back from a Library page returns to the screen it was opened from.
+  const [sectionOrigin, setSectionOrigin] = useState('library');
   const resting = tab === 'today' && !settingsOpen && !profileView && !hardDayOpen && Boolean(activeHold(state, today));
   const showCalculator = tab === 'plan' && planView === 'calculator' && !settingsOpen && !profileView && !hardDayOpen;
 
@@ -158,6 +160,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
 
   function openLibrarySection(section) {
     setSettingsOpen(false);
+    setSectionOrigin(tab === 'library' ? 'library' : tab);
     setLibrarySection(section);
     setTab('library');
   }
@@ -308,7 +311,8 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
           onOpenCalculator={() => setPlanView('calculator')} />
       : null;
   } else {
-    surface = <Library state={state} actions={actions} openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={navigate}
+    surface = <Library state={state} actions={actions} openSection={librarySection} sectionOrigin={sectionOrigin}
+      onOpenSection={section => { setSectionOrigin('library'); setLibrarySection(section); }} onNavigate={navigate}
       showEquivalents={taperClassFor(state.medication, state.drugClass) === 'benzodiazepine'} />;
   }
 
@@ -333,7 +337,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
           onOpenRoute={() => { setReviewDraft(null); setPlanView('route'); }}
           onOpenEquivalents={() => openLibrarySection('equivalents')}
           onOpenLiquids={() => openLibrarySection('liquid-supplies')}
-          onOpenSupport={() => openLibrarySection('taper-support')} />
+          onOpenSupport={() => openLibrarySection('people')} />
       </div>
       {children}
     </>
@@ -359,7 +363,7 @@ function PublicTools({ initialView, onClose, onSignIn, theme, onTheme, children 
         theme={theme} onTheme={onTheme} onNavigate={id => id === 'library' ? openLibrary(null) : setShowLibrary(false)} />
       <div hidden={showLibrary}>
         <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}
-          onOpenSupport={() => openLibrary('taper-support')}
+          onOpenSupport={() => openLibrary('people')}
           onOpenLiquids={() => openLibrary('liquid-supplies')}
           onOpenEquivalents={() => openLibrary('equivalents')} onDraftChange={setCalculatorDraft} />
       </div>
