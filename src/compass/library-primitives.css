@@ -15,18 +15,12 @@
 }
 .library .library-bottom-line h3 {
   margin: 0 0 0.4rem;
-  font-family: var(--sans);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  font: var(--w-regular) var(--t-small)/18px var(--sans);
+  color: var(--ink-3);
 }
 .library .library-bottom-line p {
   margin: 0;
-  font-family: var(--serif);
-  font-size: clamp(1.05rem, 2.2vw, 1.2rem);
-  line-height: 1.55;
+  font: var(--w-regular) var(--t-lede)/1.4 var(--serif);
   color: var(--ink);
 }
 
@@ -41,19 +35,11 @@
 .library .library-escalation__tiers > li:last-child { border-bottom: 1px solid var(--hairline); }
 .library .library-escalation__tiers p { margin: 0.3rem 0 0; color: var(--ink); }
 .library .library-escalation__tier {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   margin: 0;
-  font-family: var(--sans);
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink);
+  font: var(--w-regular) var(--t-small)/18px var(--sans);
+  color: var(--ink-3);
 }
-.library .library-escalation__tier svg { flex: 0 0 auto; }
-.library .library-escalation__tiers > li[data-level='emergency'] .library-escalation__tier { color: var(--color-urgent); }
+.library .library-escalation__tiers > li[data-level='emergency'] .library-escalation__tier { color: var(--care); }
 .library .library-escalation .crisis-support {
   margin: 0.9rem 0 0;
   padding: 0;
@@ -97,7 +83,7 @@
   color: var(--accent-brass-ink);
 }
 .library .library-steps > li > * { grid-column: 2; }
-.library .library-steps h3 { margin: 0 0 0.25rem; }
+.library .library-steps :is(h3, h4) { margin: 0 0 0.25rem; }
 .library .library-steps p { margin: 0 0 0.6rem; }
 
 /* Reference rows: one item each, with its evidence in words. */
@@ -107,12 +93,8 @@
 .library .library-reference h3 { margin: 0; }
 .library .library-reference__evidence {
   margin: 0.2rem 0 0.4rem;
-  font-family: var(--sans);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  font: var(--w-regular) var(--t-small)/18px var(--sans);
+  color: var(--ink-3);
 }
 .library .library-reference p { margin: 0.3rem 0; }
 .library .library-reference__sources { margin: 0.4rem 0 0; padding-inline-start: 1.1rem; font-size: 0.9rem; }

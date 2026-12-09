@@ -56,9 +56,14 @@ test('coping exercises and persistent symptoms are in separate Library categorie
   await page.getByRole('button', { name: /guides →/ }).click();
   await page.getByRole('button', { name: 'Right now', exact: true }).click();
   await openLibraryCard(page, /Evidence-Backed Support & Therapies/);
-  const exercise = page.getByRole('region', { name: 'Choose a first step' });
-  await exercise.getByRole('button', { name: 'Freshen up' }).click();
-  await expect(exercise.getByRole('status')).toContainText('washcloth at the bedside');
+  // The hard-morning practice lives with the exercises now, with all three starts on the page.
+  await expect(page.getByRole('region', { name: 'Choose a first step' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try one small start' }).click();
+  const starts = page.getByRole('region', { name: 'Choose a first step' });
+  await expect(starts.getByRole('heading', { name: 'Start in bed' })).toBeVisible();
+  await expect(starts.getByRole('heading', { name: 'Move to a seat' })).toBeVisible();
+  await expect(starts.getByRole('heading', { name: 'Freshen up' })).toBeVisible();
+  await expect(starts).toContainText('washcloth at the bedside');
   await page.getByRole('button', { name: '← Back to Library' }).click();
   // Back keeps the filter that was chosen; Clear filters returns to everything.
   await expect(page.getByRole('button', { name: 'Right now', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -100,7 +105,7 @@ test('the public calculator and Library hide diazepam-equivalence prompts for ea
   for (const classId of ['antidepressant', 'zDrug', 'gabapentinoid']) {
     await classPicker.selectOption(classId);
     await expect(explorer).toHaveCount(0);
-    await page.getByRole('button', { name: 'Taper support' }).click();
+    await page.getByRole('button', { name: 'Find care' }).click();
     await page.getByRole('button', { name: '← Back to Library' }).click();
     await expect(explorer).toHaveCount(0);
     await page.getByRole('button', { name: /^ASAM Benzodiazepine Tapering Guideline/ }).click();
@@ -136,7 +141,7 @@ test('public Home lists four Library picks and keeps Print Studio in the Library
   const rows = explore.locator('.landing__reading-rows');
   await expect(rows.getByRole('button')).toHaveCount(4);
   await expect(explore.getByRole('button', { name: /printables|print studio/i })).toHaveCount(0);
-  await expect(explore.getByRole('button', { name: 'All 29 guides →' })).toBeVisible();
+  await expect(explore.getByRole('button', { name: 'All 33 guides →' })).toBeVisible();
   const titles = await rows.locator('.landing__reading-title').allTextContents();
   expect(titles).toEqual(['How Tapering Works', 'Windows, Waves & Typical Symptoms', 'Working With Your Prescriber', 'How Compass calculates']);
   for (const title of titles.slice(0, 2)) {

@@ -1,7 +1,9 @@
 import { CLINICAL_RESOURCES, CURATED_VIDEOS } from '../data/resources.js';
 import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID } from './clinicalGuides.js';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
+import { NEUROPLASTICITY_GUIDES, NEURO_GROUP_IDS } from './neuroplasticityGuides.js';
 import { MYTH_BUSTER_ID } from './mythBuster.js';
+import { SYMPTOM_EXERCISES } from './symptomExercises.js';
 
 /**
  * Library pages and how they connect. A page's related reading, actions and
@@ -20,6 +22,8 @@ import { MYTH_BUSTER_ID } from './mythBuster.js';
  * - focusHeading: move focus to the heading when the page opens
  */
 
+// Find Care holds these steps: the tools to use on your own or with a taper
+// coach, which used to be a page of their own.
 export const TAPER_SUPPORT_STEPS = [
   {
     tab: 'plan',
@@ -71,19 +75,6 @@ export const LIBRARY_PAGES = [
       ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations']], categories: [],
   },
   {
-    focusHeading: true,
-    steps: TAPER_SUPPORT_STEPS,
-    actions: [{ row: [
-      { open: 'videos', label: 'Video Library', style: 'door' },
-      { open: 'people', label: 'Find Care', style: 'door' },
-    ] }],
-    id: 'taper-support',
-    title: 'Taper support',
-    hint: 'tools to use on your own or with a taper coach',
-    intro: 'Explore changes, keep track of what you notice, and prepare questions in one place. Work at your own pace or bring your notes to a taper coach. Review medication changes with your prescriber.',
-    categories: ['Taper Support Videos', 'Support Communities'],
-  },
-  {
     related: [...CLINICAL_GUIDES.map(guide => guide.id), 'interactions', 'liquid-supplies', 'behavioral-tools',
       'crossover-restoration', 'persistent-symptoms'],
     id: 'descent',
@@ -97,7 +88,7 @@ export const LIBRARY_PAGES = [
     related: ['guide-ashton-manual', 'behavioral-tools'],
     actions: [
       { open: 'vision-and-sensory-symptoms', label: 'Read about vision and sensory changes' },
-      { row: [{ open: 'print-journal', label: 'Open Daily Dose & Symptom Log', style: 'door' }] },
+      { row: [{ open: 'print-journal', label: 'Open Daily Dose & Symptom Log' }] },
     ],
     id: 'waves',
     triage: true,
@@ -114,8 +105,8 @@ export const LIBRARY_PAGES = [
   },
   {
     actions: [{ row: [
-      { open: 'questions', label: 'Questions to Ask Your Prescriber or Pharmacist', style: 'door' },
-      { open: 'summary', label: 'make a one-page summary', style: 'door', record: true },
+      { open: 'questions', label: 'Questions to Ask Your Prescriber or Pharmacist' },
+      { open: 'summary', label: 'make a one-page summary', record: true },
     ] }],
     afterRelated: [{ id: 'print-appointment', title: 'Prescriber Worksheet', hint: 'Open the Print Studio appointment prep sheet' }],
     id: 'prescriber',
@@ -147,14 +138,22 @@ export const LIBRARY_PAGES = [
   },
 ];
 
-export const SECTIONS = [...LIBRARY_GUIDES, ...LIBRARY_PAGES];
+export const SECTIONS = [...LIBRARY_GUIDES, ...NEUROPLASTICITY_GUIDES, ...LIBRARY_PAGES];
 
-// Old ids that now open another page.
-export const LIBRARY_REDIRECTS = { 'what-to-expect': 'waves' };
+// Old ids that now open another page or view, so saved links keep working.
+export const LIBRARY_REDIRECTS = {
+  'what-to-expect': 'waves',
+  'taper-support': 'people',
+  'psychedelics-and-tapering': NEURO_GROUP_IDS[0],
+};
+
+// The id a route actually opens.
+export function libraryRoute(id) {
+  return LIBRARY_REDIRECTS[id] || id;
+}
 
 export function libraryPage(id) {
-  const target = LIBRARY_REDIRECTS[id] || id;
-  return SECTIONS.find(section => section.id === target);
+  return SECTIONS.find(section => section.id === libraryRoute(id));
 }
 
 // Library views with their own component rather than a page entry.
@@ -164,24 +163,31 @@ export const LIBRARY_VIEWS = ['journal', 'symptom-exercises', 'summary', 'equiva
 // Mirrors PRINTABLE_TOOLS in PrintableTools.jsx; librarySections.test.js keeps them in step.
 export const PRINT_VIEWS = ['print-appointment', 'print-pocket', 'print-journal', 'print-micro'];
 
+function isExerciseRoute(id) {
+  const [, symptom] = id.match(/^exercise\/(.+)$/) || [];
+  return Boolean(symptom && SYMPTOM_EXERCISES[symptom]);
+}
+
 function isVideoRoute(id) {
   const [, videoId] = id.match(/^video\/([^/]+)(?:\/\d+)?$/) || [];
   return Boolean(videoId && CURATED_VIDEOS.some(video => video.id === videoId));
 }
 
 export function isLibraryRoute(id) {
-  return Boolean(libraryPage(id) || CLINICAL_GUIDE_BY_ID[id] || LIBRARY_VIEWS.includes(id) || PRINT_VIEWS.includes(id) ||
-    isVideoRoute(id));
+  const target = libraryRoute(id);
+  return Boolean(libraryPage(target) || CLINICAL_GUIDE_BY_ID[target] || LIBRARY_VIEWS.includes(target) ||
+    PRINT_VIEWS.includes(target) || isVideoRoute(target) || isExerciseRoute(target));
 }
 
 export const GUIDE_TOPICS = {
   body: ['nervous-system', 'waves', 'vision-and-sensory-symptoms', 'caregivers'],
-  meds: ['descent', 'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination', 'psychedelics-and-tapering',
+  meds: ['descent', 'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination',
     'dependence-and-addiction', 'crossover-restoration', 'cbd-and-tapering'],
+  neuroplasticity: NEURO_GROUP_IDS,
   coping: ['behavioral-tools'],
   nuance: ['persistent-symptoms'],
   tools: ['prescriber', 'how-compass-calculates'],
-  support: ['taper-support', 'support'],
+  support: ['support'],
 };
 
 // Ids a page can list under related reading: Library.jsx renders these as

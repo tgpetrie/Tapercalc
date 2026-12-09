@@ -9,12 +9,14 @@ import { BottomLine, DefinitionList, EscalationList, LinkList, ReferenceRows, St
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
-import { SECTIONS, GUIDE_TOPICS, WAVE_TRIAGE, libraryPage } from './librarySections.js';
+import { SECTIONS, GUIDE_TOPICS, TAPER_SUPPORT_STEPS, WAVE_TRIAGE, libraryPage, libraryRoute } from './librarySections.js';
+import { NEURO_GUIDE_BY_ID } from './neuroplasticityGuides.js';
+import NeuroArticle from './NeuroArticle.jsx';
 import PrintableTools, { PRINTABLE_TOOLS } from './PrintableTools.jsx';
 import { VIDEO_METADATA } from '../data/videoMetadata.js';
 import VideoCover from './VideoCover.jsx';
-import { SymptomExerciseCard, SymptomExerciseDialog } from './SymptomExercise.jsx';
-import { SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
+import { SymptomExerciseCard, SymptomExercisePage } from './SymptomExercise.jsx';
+import { HARD_MORNING_START, SYMPTOM_EXERCISES, SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
 import LiquidReference from './LiquidReference.jsx';
 import ClinicalGuide from './ClinicalGuide.jsx';
 import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID, NATIVE_RESOURCE_GUIDES } from './clinicalGuides.js';
@@ -23,21 +25,15 @@ import { MYTH_BUSTER_ID, MYTH_BUSTER_KEYWORDS, MYTH_BUSTER_TITLE } from './mythB
 
 const ALL_SYMPTOMS = [...new Set(Object.values(SYMPTOM_GUIDE_CARDS).flat())];
 
-function SymptomExercises({ symptoms, onOpenSection }) {
-  const [exercise, setExercise] = useState(null);
+function SymptomExercises({ symptoms, onOpenExercise, smallStart = false }) {
   return <>
     <section className="symptom-exercises" aria-label="Symptom exercises">
       <h3>Choose a symptom</h3>
       <div className="symptom-exercise-grid">
-        {symptoms.map(symptom => <SymptomExerciseCard key={symptom} symptom={symptom}
-          onOpen={(id, trigger) => setExercise({ id, trigger })} />)}
+        {symptoms.map(symptom => <SymptomExerciseCard key={symptom} symptom={symptom} onOpen={onOpenExercise} />)}
       </div>
     </section>
-    {exercise && <SymptomExerciseDialog symptom={exercise.id} trigger={exercise.trigger}
-      onClose={() => setExercise(null)} onNavigate={destination => {
-        setExercise(null);
-        onOpenSection(destination);
-      }} />}
+    {smallStart && <SmallStart exercise={HARD_MORNING_START} />}
   </>;
 }
 
@@ -168,15 +164,17 @@ function AllResources({ onBack, onOpenGuide }) {
   );
 }
 
+// A hard morning: all three starts on the page, so none is hidden behind a
+// selector on the day it is needed.
 function SmallStart({ exercise }) {
-  const [step, setStep] = useState(0);
   return <section className="morning-exercise" aria-label={exercise.label}>
     <h3>{exercise.title}</h3>
-    <div className="draft-pills" role="group" aria-label="Morning exercise">
-      {exercise.steps.map(([label], index) => <button type="button" className="chip" key={label}
-        aria-pressed={step === index} onClick={() => setStep(index)}>{label}</button>)}
-    </div>
-    <p role="status">{exercise.steps[step][1]}</p>
+    <ol className="library-steps">
+      {exercise.steps.map(([label, description]) => <li key={label}>
+        <h4>{label}</h4>
+        <p>{description}</p>
+      </li>)}
+    </ol>
     {exercise.note && <p>{exercise.note}</p>}
   </section>;
 }
@@ -187,7 +185,7 @@ function LibraryAction({ action, hasRecord, onOpenSection, onNavigate }) {
     onClick={() => action.tab ? onNavigate(action.tab) : onOpenSection(action.open)}>{action.label}</button>;
 }
 
-function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
+function Section({ section, onBack, onOpenSection, onOpenExercise, onNavigate, hasRecord }) {
   const external = STARTER_RESOURCES.filter(resource => section.categories.includes(resource.category) && !NATIVE_RESOURCE_GUIDES.has(resource.id));
   const guideLinks = section.related || [];
   const referenceRows = Boolean(section.evidenceLabels);
@@ -220,8 +218,7 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
       {section.intro && <p>{section.intro}</p>}
       {section.boundary && <BottomLine title={section.boundary.title}>{section.boundary.text}</BottomLine>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-      {section.smallStart && <SmallStart exercise={section.smallStart} />}
-      {symptoms && <SymptomExercises key={section.id} symptoms={symptoms} onOpenSection={onOpenSection} />}
+      {symptoms && <SymptomExercises key={section.id} symptoms={symptoms} onOpenExercise={onOpenExercise} />}
       {section.definitions && <DefinitionList items={section.definitions} />}
       {referenceRows ? <ReferenceRows rows={section.topics.map(([name, text, links]) =>
         ({ name, text, links, evidence: section.evidenceLabels[name] }))} />
@@ -252,12 +249,17 @@ function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
   );
 }
 
-function PeopleDirectory({ onBack }) {
+function PeopleDirectory({ onBack, onOpenSection, onNavigate, hasRecord }) {
   const showResources = ids => SUPPORT_DIRECTORY.filter(item => ids.includes(item.id)).map(item => <Resource key={item.id} resource={item} />);
   return <div className="reading">
     <button className="back-link" onClick={onBack}>← Back to Library</button>
     <h2>Find Care</h2>
     <p>Directories of clinicians who are familiar with gradual tapering, plus peer groups and support lines. Listings are not endorsements. Confirm credentials, availability, and fit, and confirm dose changes with your prescriber.</p>
+    <h3>On your own or with a taper coach</h3>
+    <p>Explore changes, keep track of what you notice, and prepare questions in one place. Work at your own pace or bring your notes to a taper coach. Review medication changes with your prescriber.</p>
+    <StepList label="Taper support steps" steps={TAPER_SUPPORT_STEPS.map(step => ({ ...step,
+      action: step.record && !hasRecord ? null
+        : <button className="margin-link" type="button" onClick={() => onNavigate(step.tab)}>{step.label}</button> }))} />
     <h3>Tapering-literate clinicians</h3>
     {showResources(['bic-providers', 'tapercommunity-deprescribers'])}
     <h3>CBT-I therapists</h3>
@@ -269,6 +271,7 @@ function PeopleDirectory({ onBack }) {
     <p>PostScript360 support line <a href="tel:+441179663629">0117 966 3629</a> · Monday–Friday, 10 a.m.–4 p.m. UK time.</p>
     <p>Ask your primary care clinic or pharmacist about local CBT or CBT-I therapists and in-person groups for families and caregivers.</p>
     {showResources(['nami-family'])}
+    <button className="margin-link" type="button" onClick={() => onOpenSection('videos')}>Video Library</button>
     <EscalationList />
   </div>;
 }
@@ -288,7 +291,7 @@ function PrescriberQuestions({ onBack, onAdd, onOpenNotes, notes = [] }) {
         </li>;
       })}
     </ul>
-    {onAdd && <button className="door" onClick={onOpenNotes}>Open Clinic Review Notes</button>}
+    {onAdd && <button className="margin-link" onClick={onOpenNotes}>Open Clinic Review Notes</button>}
   </div>;
 }
 
@@ -338,8 +341,8 @@ function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
     <h2>Video Library</h2>
     <p>Compass groups these links by topic without using YouTube’s recommendations. You can choose what feels useful to watch. The list includes clinical discussion, personal stories, and caregiver perspectives.</p>
     <div className="settings__actions">
-      <button className="door" type="button" onClick={() => onOpen('people')}>Find Care</button>
-      <button className="door" type="button" onClick={() => onOpen('support')}>Urgent warning signs &amp; crisis support</button>
+      <button className="margin-link" type="button" onClick={() => onOpen('people')}>Find Care</button>
+      <button className="margin-link" type="button" onClick={() => onOpen('support')}>Urgent warning signs &amp; crisis support</button>
     </div>
     <div className="video-topics" role="group" aria-label="Video topic">
       {VIDEO_TOPICS.map(({ id, label }) => <button className="chip" type="button" key={id}
@@ -352,7 +355,8 @@ function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
   </div>;
 }
 
-const TOPIC_ICONS = { body: 'wave', meds: 'medicine', tools: 'sheet', support: 'video', coping: 'wave', nuance: 'book' };
+const TOPIC_ICONS = { body: 'wave', meds: 'medicine', neuroplasticity: 'book', tools: 'sheet', support: 'video',
+  coping: 'wave', nuance: 'book' };
 
 const GUIDE_ENTRIES = Object.entries(GUIDE_TOPICS).flatMap(([topic, ids]) => ids.map(id => {
   const guide = SECTIONS.find(section => section.id === id);
@@ -373,7 +377,7 @@ const MYTH_BUSTER_ENTRY = {
 const RELATED_ENTRIES = [...GUIDE_ENTRIES, LIQUID_ENTRY, MYTH_BUSTER_ENTRY];
 const SUPPORT_ENTRIES = [
   { id: 'videos', title: 'Video Library', hint: 'Clinical talks, skills demonstrations, and personal accounts', topic: 'support', icon: 'video', direct: true },
-  { id: 'people', title: 'Find Care', hint: 'Tapering-literate clinician directories, CBT-I therapists, and peer support', topic: 'support', icon: 'account', action: 'Open directory' },
+  { id: 'people', title: 'Find Care', hint: 'Taper support steps, tapering-literate clinician directories, CBT-I therapists, and peer support', topic: 'support', icon: 'account', action: 'Open directory' },
 ];
 
 export function videoEvidence(video) {
@@ -405,10 +409,20 @@ export const HOME_READING = HOME_READING_IDS.map(id => {
   return { id, icon, title, description: hint };
 });
 
-export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents, calculatorDraft }) {
-  const section = libraryPage(openSection);
-  const clinical = CLINICAL_GUIDE_BY_ID[openSection];
-  const [, videoId, chapterOffset] = openSection?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
+// Which screen the current page was opened from, so Back goes back there.
+const TAB_LABELS = { today: 'Today', path: 'Path', plan: 'Plan' };
+
+export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents, calculatorDraft,
+  sectionOrigin = 'library' }) {
+  // An old id opens the page it now lives on, so saved links keep working.
+  const view = openSection ? libraryRoute(openSection) : openSection;
+  const section = libraryPage(view);
+  const neuro = NEURO_GUIDE_BY_ID[view];
+  const clinical = CLINICAL_GUIDE_BY_ID[view];
+  const [, exerciseId] = view?.match(/^exercise\/(.+)$/) || [];
+  const exerciseSymptom = SYMPTOM_EXERCISES[exerciseId] ? exerciseId : undefined;
+  const origin = state ? sectionOrigin : 'library';
+  const [, videoId, chapterOffset] = view?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
   const focusedVideo = videoId && CURATED_VIDEOS.find(video => video.id === videoId);
   const focusedChapter = focusedVideo && VIDEO_METADATA[videoId]?.chapters?.find(([offset]) => offset === Number(chapterOffset));
   const [notesOpen, setNotesOpen] = useState(false);
@@ -445,6 +459,15 @@ export default function Library({ state, actions, openSection, onOpenSection, on
     heading?.focus({ preventScroll: true });
     if (!back) window.scrollTo(0, 0);
   }, [openSection]);
+  // An exercise opens as its own page and returns to the page it was opened
+  // from: the practices shelf, a guide, or the Library index.
+  const exerciseOrigin = useRef(null);
+  const exerciseBackLabel = exerciseOrigin.current === 'symptom-exercises' ? '← Back to Symptom Exercises'
+    : `← Back to ${libraryPage(exerciseOrigin.current)?.title || 'Library'}`;
+  function openExercise(symptom) {
+    exerciseOrigin.current = openSection || null;
+    onOpenSection(`exercise/${symptom}`);
+  }
   function openFromIndex(id, rowKey) {
     returnPoint.current = { id: rowKey || id.replace(/^video\//, ''), scroll: window.scrollY };
     onOpenSection(id);
@@ -456,48 +479,56 @@ export default function Library({ state, actions, openSection, onOpenSection, on
   const backToPath = () => onNavigate('path');
   return (
     <main className="page library" ref={pageRef}>
-      {openSection === 'journal' && state ? (
+      {view === 'journal' && state ? (
         <Journal state={state} onBack={backToPath} />
-      ) : openSection === 'symptom-exercises' ? (
+      ) : view === 'symptom-exercises' ? (
         <div className="reading">
-          <button type="button" className="back-link" onClick={state ? () => onNavigate('today') : returnToLibrary}>
-            {state ? '← Back to Today' : '← Back to Library'}
+          <button type="button" className="back-link"
+            onClick={origin === 'library' ? returnToLibrary : () => onNavigate(origin)}>
+            {origin === 'library' ? '← Back to Library' : `← Back to ${TAB_LABELS[origin] || 'Library'}`}
           </button>
           <h2>Symptom Exercises</h2>
-          <SymptomExercises symptoms={ALL_SYMPTOMS} onOpenSection={onOpenSection} />
+          <SymptomExercises symptoms={ALL_SYMPTOMS} onOpenExercise={openExercise} smallStart />
         </div>
-      ) : openSection === 'summary' && state ? (
+      ) : exerciseSymptom ? (
+        <SymptomExercisePage key={view} symptom={exerciseSymptom} backLabel={exerciseBackLabel}
+          onBack={() => onOpenSection(exerciseOrigin.current)} onNavigate={onOpenSection} />
+      ) : view === 'summary' && state ? (
         <Summary state={state} onBack={backToPath} backLabel="← Back to Path" />
-      ) : openSection === 'equivalents' && showEquivalents ? (
+      ) : view === 'equivalents' && showEquivalents ? (
         <EquivalenceReference onBack={returnToLibrary} onAdd={actions?.addClinicNote}
           onOpenNotes={() => setNotesOpen(true)} />
-      ) : openSection === 'all' ? (
+      ) : view === 'all' ? (
         <AllResources onBack={returnToLibrary} onOpenGuide={onOpenSection} />
-      ) : openSection === 'people' ? (
-        <PeopleDirectory onBack={returnToLibrary} />
+      ) : view === 'people' ? (
+        <PeopleDirectory onBack={returnToLibrary} onOpenSection={onOpenSection} onNavigate={onNavigate}
+          hasRecord={Boolean(state)} />
       ) : focusedVideo ? (
-        <FocusedVideo key={openSection} video={focusedVideo} chapter={focusedChapter} onBack={returnToLibrary}
+        <FocusedVideo key={view} video={focusedVideo} chapter={focusedChapter} onBack={returnToLibrary}
           onBrowse={() => onOpenSection('videos')} />
-      ) : openSection === 'videos' || openSection === 'liquid-videos' ? (
-        <VideoLibrary key={openSection} initialTopic={openSection === 'liquid-videos' ? 'liquid' : 'all'}
+      ) : view === 'videos' || view === 'liquid-videos' ? (
+        <VideoLibrary key={view} initialTopic={view === 'liquid-videos' ? 'liquid' : 'all'}
           onBack={returnToLibrary} onOpen={onOpenSection} />
-      ) : openSection === 'liquid-supplies' ? (
+      ) : view === 'liquid-supplies' ? (
         <LiquidReference onBack={returnToLibrary} onLog={() => onOpenSection('print-micro')}
-          onVideos={() => onOpenSection('liquid-videos')} sources={sourceLinksFor(openSection)} />
-      ) : openSection === 'questions' ? (
+          onVideos={() => onOpenSection('liquid-videos')} sources={sourceLinksFor(view)} />
+      ) : view === 'questions' ? (
         <PrescriberQuestions onBack={returnToLibrary} onAdd={actions?.addClinicQuestion}
           notes={state?.clinicNotes} onOpenNotes={() => setNotesOpen(true)} />
-      ) : openSection === 'printables' || PRINTABLE_TOOLS.some(item => item.id === openSection) ? (
-        <PrintableTools selected={openSection} state={state} calculatorDraft={calculatorDraft} onBack={returnToLibrary} onOpen={onOpenSection}
+      ) : view === 'printables' || PRINTABLE_TOOLS.some(item => item.id === view) ? (
+        <PrintableTools selected={view} state={state} calculatorDraft={calculatorDraft} onBack={returnToLibrary} onOpen={onOpenSection}
           drafts={printDrafts} setDrafts={setPrintDrafts} onQuestions={() => onOpenSection('questions')} />
-      ) : openSection === MYTH_BUSTER_ID ? (
+      ) : view === MYTH_BUSTER_ID ? (
         <MythBuster onBack={() => onOpenSection(null)} onOpen={onOpenSection} />
+      ) : neuro ? (
+        <NeuroArticle key={view} guide={neuro} onBack={returnToLibrary} onOpenSection={onOpenSection}
+          relatedEntries={RELATED_ENTRIES} />
       ) : clinical ? (
         <ClinicalGuide guide={clinical} onBack={returnToLibrary} onOpen={onOpenSection} showEquivalents={showEquivalents}
-          sources={uniqueSourceLinks(sourceLinksFor(openSection), clinical.source.url)} />
+          sources={uniqueSourceLinks(sourceLinksFor(view), clinical.source.url)} />
       ) : section ? (
         <Section section={section} onBack={returnToLibrary} onOpenSection={onOpenSection}
-          onNavigate={onNavigate} hasRecord={Boolean(state)} />
+          onOpenExercise={openExercise} onNavigate={onNavigate} hasRecord={Boolean(state)} />
       ) : (
         <LibraryIndex entries={entries} videos={VIDEO_ENTRIES}
           query={query} setQuery={setQuery} topic={topic} setTopic={setTopic}

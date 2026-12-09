@@ -44,8 +44,8 @@ for (const [theme, width] of [['dark', 393], ['nightstand', 320], ['light', 320]
       await expect(page.getByRole('heading', { name: 'What clinical guidance says' })).toBeVisible();
       await checkFooter(page);
       await checkContrast(page, `Myth Buster and its copyright at ${width}px in ${theme}`);
-      await page.getByRole('button', { name: /^Psychedelics,/ }).click();
-      await expect(page.getByRole('heading', { name: /^Psychedelics,/ })).toBeVisible();
+      await page.getByRole('button', { name: /^Psilocybin & Antidepressants/ }).click();
+      await expect(page.getByRole('heading', { name: /^Psilocybin & Antidepressants/ })).toBeVisible();
       await checkFooter(page);
 
       await nav(page, 'Calculator').click();

@@ -11,29 +11,32 @@ const THEMES = ['dark', 'light', 'nightstand'];
 const WIDTHS = [375, 1280];
 const SHOT_PAGES = [
   'The Dysregulated Nervous System', 'Windows, Waves & Typical Symptoms', 'Evidence-Backed Support & Therapies',
-  'Vitamins & Supplements While Taking Benzodiazepines', 'NICE NG215', 'Find Care',
+  'Symptom exercises', 'Vitamins & Supplements While Taking Benzodiazepines', 'NICE NG215', 'Find Care',
   'For Families, Friends & Caregivers', 'Urgent Warning Signs & Crisis Support',
+  'Reopening the Critical Period: Psychedelics & Neuroplasticity',
+  'Psilocybin & Antidepressants: Blunting, Washout & Post-Taper Recovery',
+  'Ketamine, Glutamate & the GABA Balance',
+  'Microdosing vs. Macrodosing: Clinical Signal, Expectancy & Nervous-System Load',
+  'The Pharmacology & Interaction Atlas',
+  'Timing, Readiness & Integration Around a Taper',
 ];
 const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
 async function openIndex(page) {
   await page.goto(base);
-  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: /guides \u2192/ }).click();
   await page.getByRole('heading', { level: 1, name: 'Library' }).waitFor();
 }
 
-// Opens an index entry by its title, whether rows open in one tap or expand first.
+// Opens an index row by its title.
 async function openEntry(page, title) {
-  const toggle = page.locator('.library-entry__toggle, [data-library-entry]')
-    .filter({ hasText: title }).first();
-  const controls = await toggle.getAttribute('aria-controls');
-  await toggle.click();
-  if (controls) await page.locator(`[id="${controls}"]`).getByRole('button').first().click();
-  await page.waitForTimeout(150);
+  await page.locator('.library-row').filter({ hasText: title }).first().click();
+  // Long enough for the ink plates to finish their trace before the shot.
+  await page.waitForTimeout(1500);
 }
 
 async function titles(page) {
-  return page.locator('.library-entry__title, [data-library-entry-title]').allInnerTexts();
+  return page.locator('.library-row__title').allInnerTexts();
 }
 
 const browser = await chromium.launch({ executablePath: process.env.COMPASS_BROWSER_EXECUTABLE || undefined });

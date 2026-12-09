@@ -146,12 +146,12 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   await checkContrast(page, 'Elena Symptom Exercises in Nightstand');
   const panic = page.getByRole('region', { name: 'Panic & air hunger' });
   await elena.tap(panic.getByRole('button', { name: 'Exercise →' }), 'Panic & air hunger: Exercise →');
-  const dialog = page.getByRole('dialog', { name: 'Panic & air hunger' });
-  await expect(dialog).toBeVisible();
-  const box = await dialog.boundingBox();
+  const exercise = page.locator('.symptom-exercise-page');
+  await expect(exercise.getByRole('heading', { name: 'Panic & air hunger' })).toBeVisible();
+  const box = await exercise.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(375);
-  await checkContrast(page, 'Elena exercise dialog in Nightstand');
+  await checkContrast(page, 'Elena exercise page in Nightstand');
   await elena.mark('exercise open');
   expect(elena.log.taps).toBe(8);
   expect(elena.log.scrolledTaps).toBeLessThan(4);

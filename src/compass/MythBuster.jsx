@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import { SourceAttribution } from './ClinicalGuide.jsx';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
+import { NEUROPLASTICITY_GUIDES } from './neuroplasticityGuides.js';
 import { factChecksForVerdict, MYTH_BUSTER_TITLE, VERDICT_LABELS } from './mythBuster.js';
 import './myth-buster.css';
 
+// A card can point at any Library guide, the neuroplasticity articles included.
+const RELATED_GUIDES = [...LIBRARY_GUIDES, ...NEUROPLASTICITY_GUIDES];
+
 function RelatedGuide({ id, onOpen }) {
-  const guide = LIBRARY_GUIDES.find(item => item.id === id);
-  return <button type="button" className="door" onClick={() => onOpen(guide.id)}>{guide.title}</button>;
+  const guide = RELATED_GUIDES.find(item => item.id === id);
+  return <button type="button" className="margin-link" onClick={() => onOpen(guide.id)}>{guide.title}</button>;
 }
 
 function FactCheck({ card, onOpen }) {
