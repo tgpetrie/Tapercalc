@@ -12,10 +12,10 @@ test('the Today dial and Path scrubber fit phone, tablet, and desktop widths', a
   await page.goto('/');
 
   const nav = page.getByRole('navigation', { name: 'Compass' });
-  const dial = page.locator('.today-dose-value');
+  const dial = page.locator('.today-dose__value');
   const journal = page.locator('.today-journal');
   const coordinate = page.locator('.today-coordinate');
-  await expect(dial).toHaveText('3.50 mg');
+  await expect(dial).toHaveText('3.5 mg today');
   await page.getByRole('button', { name: 'Steady', exact: true }).click();
   await expect(coordinate).toContainText('Steady');
   for (const width of [375, 768, 1280]) {

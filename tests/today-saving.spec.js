@@ -21,7 +21,9 @@ test('saving a dose confirms the time, supports editing, and applies the clock s
   const time = doseLog.getByLabel('Dose time');
   await expect(time).toHaveAttribute('type', 'time');
   await expect(time).toHaveValue('14:35');
-  await expect(doseLog.getByRole('spinbutton', { name: 'Actual dose (mg)' })).toHaveValue('');
+  // The check-off starts from today's dose; clearing it asks for an amount.
+  await expect(doseLog.getByRole('spinbutton', { name: 'Actual dose (mg)' })).toHaveValue('4');
+  await doseLog.getByRole('spinbutton', { name: 'Actual dose (mg)' }).fill('');
   await doseLog.getByRole('button', { name: 'Save dose entry' }).click();
   await expect(doseLog.getByRole('alert')).toHaveText('Enter the dose taken or a planned dose.');
   await time.fill('14:30');

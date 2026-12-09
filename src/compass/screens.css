@@ -83,19 +83,6 @@
 }
 .compass .page .today-coordinate span + span::before { content: '·' / ''; }
 
-/* The sage summary wash: dose, quiet meta, a sentence or two, nothing boxed inside. */
-.compass .today-instrument { display: grid; gap: 12px; margin: 0 0 40px; }
-.compass .today-instrument .today__sentence p { margin: 0; font: 400 16px/1.6 var(--serif); color: var(--ink); }
-.compass .today-instrument .today__sentence .today-dose-dial { margin: 0 0 4px; }
-.compass .today-instrument .dose-log { margin: 8px 0 0; padding-top: 16px; border-top: 1px solid var(--wash-line); }
-.compass .today-instrument .dose-log h2 { font-size: 16px; margin: 0 0 8px; }
-.compass .today-instrument .today__sentence { margin: 0; }
-.compass .page .today-instrument .dose-log .welcome__field {
-  display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
-  margin: 0 0 12px; font: 400 14px/1.45 var(--sans); color: var(--ink-2, var(--ink-soft));
-}
-.compass .page .today-instrument .dose-log .welcome__field input { width: auto; max-width: 11rem; height: 34px; min-height: 34px; border-radius: 6px; }
-
 /* Feeling: four words, no pictures; the chosen one takes the ink border. */
 .compass .feeling-check-in .weather-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .compass .feeling-check-in .weather-word {
@@ -354,3 +341,331 @@
   .compass .calculator-form .calculator-field :is(.calculator-input, select, input.calculator-date) { width: 100%; }
   .compass .calculator-form .calculator-start > .welcome__field select { width: 100%; }
 }
+
+/* ── Field-notebook form primitives (DESIGN_SYSTEM.md §5 "Form primitives") ──
+   Inputs sit on the paper with a single bottom hairline; numbers are tabular and
+   right-aligned; selects lose their browser chrome and show a quiet ⌄. No boxes,
+   no fills, no native date pickers (dates use the DayStepper). */
+.compass .page:is(.today-page, .path, .calculator, .maptable) :is(input:is([type='text'], [type='number'], [type='time'], [type='email'], :not([type])), select, textarea) {
+  min-height: 36px;
+  height: auto;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--action-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font: 400 15px/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.compass .page:is(.today-page, .path, .calculator, .maptable) textarea { border: 1px solid var(--action-border); border-radius: 6px; padding: 8px 10px; }
+.compass .page:is(.today-page, .path, .calculator, .maptable) input[type='number'] { text-align: right; }
+.compass .page:is(.today-page, .path, .calculator, .maptable) select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 22px;
+  background-image: none;
+  cursor: pointer;
+}
+.compass .page:is(.today-page, .path, .calculator, .maptable) :is(.welcome__field, .notebook-row, .calculator-field, .clinical-fields label):has(> select) { position: relative; }
+.compass .page:is(.today-page, .path, .calculator, .maptable) :is(.welcome__field, .notebook-row, .calculator-field, .clinical-fields label):has(> select)::after {
+  content: '⌄' / '';
+  position: absolute;
+  right: 4px;
+  bottom: 10px;
+  color: var(--ink-faint);
+  font: 400 14px/1 var(--sans);
+  pointer-events: none;
+}
+.compass .page:is(.today-page, .path, .calculator, .maptable) :is(input, select, textarea):focus-visible {
+  outline: none;
+  border-bottom-color: var(--accent);
+  box-shadow: 0 1px 0 0 var(--accent);
+}
+.compass .page:is(.today-page, .path, .calculator, .maptable) input::-webkit-calendar-picker-indicator { opacity: .55; }
+
+/* Inline row: label left (sans 14), control right, hairline below. */
+.compass .notebook-row,
+.compass .page:is(.today-page, .path, .maptable) .clinical-fields > .welcome__field,
+.compass .page .step-editor .welcome__field,
+.compass .page .rest-point-form > .welcome__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline);
+  font: 400 14px/1.45 var(--sans);
+  color: var(--ink-2, var(--ink-soft));
+}
+.compass .notebook-row > :is(input, select),
+.compass .page:is(.today-page, .path, .maptable) .clinical-fields > .welcome__field > :is(input, select),
+.compass .page .step-editor .welcome__field > input,
+.compass .page .rest-point-form > .welcome__field > :is(input, select) { width: min(100%, 11rem); }
+.compass .notebook-rows fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+
+/* Quiet text actions in a row; the ink variant is the one that commits. */
+.compass .notebook-actions,
+.compass .page .step-editor .settings__actions,
+.compass .page .rest-point-form .maptable__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  margin: 12px 0 0;
+}
+.compass .margin-link--ink { color: var(--ink); text-decoration-color: var(--ink-faint); }
+.compass .page:is(.today-page, .path) :is(.step-editor, .rest-point-form) .door { min-height: 44px; }
+
+/* A date written in words with quiet steps either side. */
+.compass .day-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline);
+  font: 400 14px/1.45 var(--sans);
+  color: var(--ink-2, var(--ink-soft));
+}
+.compass .day-stepper__date { font: 400 17px/1.35 var(--serif); color: var(--ink); }
+.compass .day-stepper__moves { display: inline-flex; flex-wrap: wrap; gap: 0 16px; margin-inline-start: auto; }
+.compass .day-stepper__moves .margin-link { min-height: 44px; font-size: 14px; }
+
+/* ── Today: no card. Medication, the dose, how to measure it, where it sits, what you can do. ── */
+.compass .page .today-instrument.today-dose {
+  display: block;
+  margin: 0 0 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  position: static;
+}
+.compass .today-dose > * { margin: 0; }
+.compass .today-dose__med { font: 400 14px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .today-dose__value { margin-top: 6px !important; font: 400 34px/1.2 var(--serif); color: var(--ink); }
+.compass .today-dose__value > span { font-size: 22px; color: var(--ink-2, var(--ink-soft)); }
+.compass .today-dose__measure { margin-top: 4px !important; font: 400 18px/1.4 var(--serif); color: var(--ink-2, var(--ink-soft)); }
+.compass .today-dose__route { display: grid; gap: 2px; margin-top: 10px !important; font: 400 14px/1.5 var(--sans); color: var(--ink-2, var(--ink-soft)); }
+.compass .today-dose .today__sentence { margin-top: 12px; }
+.compass .today-dose .today__sentence p { margin: 0; font: 400 16px/1.6 var(--serif); color: var(--ink); }
+.compass .today-dose .caution { margin-top: 12px; }
+.compass .today-dose__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 12px !important;
+}
+.compass .today-dose__actions .margin-link { min-height: 44px; font-size: 14px; color: var(--ink-2, var(--ink-soft)); }
+.compass .today-dose > section[aria-label='Rest Point']:empty { display: none; }
+.compass .today-dose > section[aria-label='Rest Point'] { margin: 0 0 8px; }
+
+.compass .measure-row { margin-top: 8px !important; border-block: 1px solid var(--hairline); }
+.compass .measure-row__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'label link' 'summary summary';
+  align-items: baseline;
+  gap: 0 16px;
+  padding: 8px 0 10px;
+}
+.compass .measure-row__label { grid-area: label; }
+.compass .measure-row__line .margin-link { grid-area: link; min-height: 44px; min-width: 44px; }
+@media (min-width: 641px) {
+  .compass .measure-row__line { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'label summary link'; }
+  .compass .measure-row__summary { text-align: right; }
+}
+.compass .measure-row__label { font: 400 14px/1.45 var(--sans); color: var(--ink-2, var(--ink-soft)); }
+.compass .measure-row__summary { grid-area: summary; font: 400 15px/1.45 var(--sans); color: var(--ink); }
+.compass .measure-row__line .margin-link { font-size: 14px; }
+.compass .measure-row__fields { padding: 0 0 12px 16px; }
+.compass .measure-row > .measurement { margin: 0 0 12px; padding: 0; border: 0; background: none; box-shadow: none; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .measure-row__note { margin: 12px 0 0; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+
+/* Dose log: a notebook check-off row, entries as hairline rows, the earlier-day stepper on request. */
+.compass .page .today-dose .dose-log { margin: 24px 0 0; padding: 0; border: 0; }
+.compass .page .today-dose .dose-log h2 { margin: 0 0 6px; font: 400 14px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .check-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 3px;
+  border: 0;
+  border-block: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.compass .check-row:hover { background: var(--paper-2, var(--bg-surface)); }
+.compass .check-row__box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--ink-2, var(--ink-soft));
+  border-radius: 4px;
+  font: 400 15px/1 var(--sans);
+  color: var(--ink);
+}
+.compass .check-row__text { font: 400 17px/1.35 var(--serif); }
+.compass .check-row__meta { margin-inline-start: auto; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); text-align: right; }
+.compass .dose-log .notebook-actions .margin-link { min-height: 44px; font-size: 14px; }
+.compass .page .dose-log .dose-log__entries { margin: 0; padding: 0; list-style: none; }
+.compass .page .dose-log .dose-log__entry { padding: 10px 3px; border-bottom: 1px solid var(--hairline); background: none; border-radius: 0; }
+
+/* ── Sample: one quiet hairline line above every screen. ── */
+.compass .sample-bar {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: calc(640px + 2 * var(--workspace-gutter, 24px));
+  margin: 0 auto;
+  padding: 10px var(--workspace-gutter, 24px);
+  border-bottom: 1px solid var(--hairline);
+  font: 400 13px/1.5 var(--sans);
+  color: var(--ink-2, var(--ink-soft));
+}
+.compass .sample-bar p { margin: 0; }
+.compass .sample-bar__tag { color: var(--ink); }
+.compass .sample-bar__tag::after { content: ' ·'; color: var(--ink-faint); }
+.compass .sample-bar__now { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 20px; }
+.compass .sample-bar__try { margin-top: 2px !important; color: var(--ink-faint); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.compass .sample-bar__pick {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2, var(--ink-soft));
+  font: inherit;
+  cursor: pointer;
+}
+.compass .sample-bar__pick[aria-pressed='true'] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-faint); text-underline-offset: 5px; }
+.compass .sample-bar__pick:hover { color: var(--ink); }
+.compass .sample-bar__exits { display: inline-flex; gap: 0 20px; }
+.compass .sample-bar__exits .margin-link { min-height: 36px; font-size: 13px; }
+@media (max-width: 640px) {
+  .compass .sample-bar__summary { display: none; }
+}
+
+/* ── Path: where you are in words, then the line, then the steps in pencil. ── */
+.compass .path__header p { margin: 0; }
+.compass .path__where { font: 400 14px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .path__now { margin-top: 2px !important; font: 400 17px/1.4 var(--serif); color: var(--ink); }
+.compass .path__ahead { margin-top: 4px !important; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .upcoming-steps__list { margin: 8px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
+.compass .page .upcoming-step { padding: 10px 3px; border-bottom: 1px solid var(--hairline); }
+.compass .page .upcoming-step__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font: inherit;
+}
+.compass .upcoming-step__main { display: grid; gap: 3px; min-width: 0; }
+.compass .upcoming-step__title { font: 400 17px/1.35 var(--serif); color: var(--ink-2, var(--ink-soft)); }
+.compass .upcoming-step__title strong { font-weight: 400; color: var(--ink); }
+.compass .upcoming-step__sub { font: 400 13.5px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .page .upcoming-step__sub > span { padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+.compass .upcoming-step__links { display: inline-flex; gap: 0 16px; flex: none; }
+.compass .upcoming-step__links .margin-link { font-size: 14px; }
+.compass .path__actions { margin-top: 24px; }
+.compass .path__actions .margin-link { min-height: 44px; font-size: 15px; }
+
+/* ── The dock never covers content: generous clearance under every scrolling screen. ── */
+.compass:has(.dock) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.compass:has(.dock) .page { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.compass:has(.dock) :is(.page, .today, .path, .calculator, .maptable, .library) > :last-child { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+html:has(.compass .dock) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+/* The delayed-wave reassurance is a level-one note: text between hairlines, no tinted box. */
+.compass .page:is(.today-page, .path) .rest-reassurance {
+  margin: 8px 0;
+  padding: 12px 0;
+  border: 0;
+  border-block: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 400 16px/1.6 var(--serif);
+  color: var(--ink);
+}
+.compass .page:is(.today-page, .path) .rest-reassurance p:first-child { font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .page:is(.today-page, .path) .rest-reassurance p { margin: 0; }
+
+/* Units stay inside the hairline input, clear of the number. */
+.compass .page .calculator-input { position: relative; }
+.compass .page .calculator-form .calculator-input input,
+.compass .page .calculator-input input { padding-right: 2.6rem; }
+.compass .page .calculator-input span { right: 2px; }
+
+/* The one grounded action reads as an ink outline on paper, not a heavy dark slab. */
+.compass .page:is(.today-page, .path, .calculator, .maptable) .door--primary {
+  min-height: 44px;
+  padding: 9px 20px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 400 17px/1.35 var(--serif);
+  box-shadow: none;
+}
+.compass .page:is(.today-page, .path, .calculator, .maptable) .door--primary:hover { background: var(--paper-2, var(--bg-surface)); opacity: 1; }
+
+/* Sliders: a hairline track and a small ink thumb. */
+.compass .page:is(.path, .calculator, .maptable) input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.compass .page:is(.path, .calculator, .maptable) input[type='range']::-webkit-slider-runnable-track {
+  height: 1px; border-radius: 0; box-shadow: none; background: var(--action-border);
+}
+.compass .page:is(.path, .calculator, .maptable) input[type='range']::-moz-range-track { height: 1px; background: var(--action-border); }
+.compass .page:is(.path, .calculator, .maptable) input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px; margin-top: -9px;
+  border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper, var(--bg));
+}
+.compass .page:is(.path, .calculator, .maptable) input[type='range']::-moz-range-thumb {
+  width: 16px; height: 16px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper, var(--bg));
+}
+.compass .page:is(.path, .calculator, .maptable) input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--wash-line, var(--hairline)); }
+
+/* Cautions on these screens are level-one notes: words between hairlines, no tinted box. */
+.compass .page:is(.today-page, .path, .calculator, .maptable) .caution {
+  padding: 10px 0;
+  border: 0;
+  border-block: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 400 15px/1.55 var(--serif);
+  color: var(--ink);
+}
+
+/* Formulation rows on Plan follow the same inline-row rhythm as Today's. */
+.compass .page.calculator .clinical-fields > .welcome__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline);
+  font: 400 14px/1.45 var(--sans);
+  color: var(--ink-2, var(--ink-soft));
+}
+.compass .page.calculator .clinical-fields > .welcome__field > :is(input, select) { width: min(100%, 11rem); }

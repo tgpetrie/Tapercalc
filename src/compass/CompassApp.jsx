@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   loadGuestState, getGuestMode, setGuestMode, eraseGuest,
-  freshState, sampleState, markDay, setWeather, setNote, commitStrategy,
+  freshState, markDay, migrate, setWeather, setNote, commitStrategy,
   activeHold, setMedication, setDoseSchedule, editOrigin,
   adjustDoseToday, addRestPoint, pauseRoute, resumeRoute, restoreRoute,
   addClinicQuestion, setConcurrentMedications,
@@ -29,6 +29,7 @@ import { THEMES, VARIANTS, applyAppearance, designReviewEnabled, preferredTheme,
 import { SafetyAccess } from './Safety.jsx';
 import { readerChosen, readerPicks, useReader } from './readerContext.js';
 import { BackupImport } from './BackupControls.jsx';
+import { buildSample, DEFAULT_SAMPLE, SAMPLE_ROUTES, sampleRoute } from './samples.js';
 import {
   cloudAvailable, getSession, onAuthChange, signOut, deleteCloudState,
 } from './auth.js';
@@ -87,6 +88,27 @@ function ShellHeader({ tab, resting, theme, onTheme, onHome, onNavigate, onSignI
 }
 
 
+/** One quiet hairline line above every sample screen: which sample, others to try, and the way out. */
+function SampleBar({ current, onPick, onMapOwn, onLeave }) {
+  const route = sampleRoute(current);
+  return <aside className="sample-bar" aria-label="Sample route">
+    <p className="sample-bar__now">
+      <span><span className="sample-bar__tag">Sample route</span> <span className="sample-bar__summary">{route.summary} </span>Nothing here is saved.</span>
+      <span className="sample-bar__exits">
+        <button type="button" className="margin-link margin-link--ink" onClick={onMapOwn}>Map your own taper →</button>
+        <button type="button" className="margin-link" onClick={onLeave}>Leave sample</button>
+      </span>
+    </p>
+    <p className="sample-bar__try" role="group" aria-label="Try another sample">
+      {SAMPLE_ROUTES.map((option, index) => <React.Fragment key={option.id}>
+        {index > 0 && <span aria-hidden="true"> · </span>}
+        <button type="button" className="sample-bar__pick" aria-pressed={option.id === route.id}
+          onClick={() => onPick(option.id)}>{option.label}</button>
+      </React.Fragment>)}
+    </p>
+  </aside>;
+}
+
 /** Text size is also kept on the device so the welcome page honors it before sign-in. */
 function applyTextSize(size) {
   document.documentElement.dataset.text = size;
@@ -104,10 +126,10 @@ function applyTextSize(size) {
  * guests persist to this device, accounts to the cloud (debounced).
  */
 function Compass({ state, recordedState, setState, persistChange, calculatorDraft, identity, onAccount, onSignOut, onEraseAll, onHome, onSignIn,
-  storageError, cloudError, onRetrySync, profiles, profileId, onSwitchProfile, onNewProfile, theme, onTheme, children }) {
+  storageError, cloudError, onRetrySync, profiles, profileId, onSwitchProfile, onNewProfile, theme, onTheme, sampleBar, children }) {
   const [today, setToday] = useState(todayISO);
   const [hardDayOpen, setHardDayOpen] = useState(false);
-  const [tab, setTab] = useState(calculatorDraft ? 'plan' : 'today');
+  const [tab, setTab] = useState(calculatorDraft ? 'plan' : identity.kind === 'sample' ? 'path' : 'today');
   const [planView, setPlanView] = useState('calculator');
   const [reviewDraft, setReviewDraft] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -232,6 +254,8 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     setTimeFormat: format => persistChange(s => ({ ...s, timeFormat: format })).catch(() => {}),
     setTextSize: (t) => setState(s => ({ ...s, textSize: t })),
     openPath: () => navigate('path'),
+    openMapTable: () => { navigate('plan'); setPlanView('route'); },
+    setFormulation: formulation => setState(s => ({ ...s, strategy: { ...s.strategy, formulation } })),
     openCalendar: () => navigate('calendar'),
     openGroundingKit: () => setProfileView('grounding'),
     openHardDay: () => setHardDayOpen(true),
@@ -274,7 +298,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   } else if (tab === 'today') {
     surface = <Today state={state} recordedState={recordedState} actions={actions} today={today} />;
   } else if (tab === 'path' || tab === 'calendar') {
-    surface = <Path state={state} today={today} actions={actions}
+    surface = <Path key={state.sampleId || 'path'} state={state} today={today} actions={actions}
       view={tab === 'calendar' ? 'calendar' : 'timeline'} onView={view => navigate(view === 'calendar' ? 'calendar' : 'path')}
       onOpenSummary={() => openLibrarySection('summary')} onOpenJournal={() => openLibrarySection('journal')}
       onOpenPlanning={() => { setReviewDraft(null); setPlanView('route'); setTab('plan'); }} />;
@@ -292,10 +316,11 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     <>
       <ShellHeader tab={tab} resting={resting} onHome={onHome} onNavigate={navigate}
         theme={theme} onTheme={selectTheme}
-        onSignIn={identity.kind === 'user' ? undefined : onSignIn}
+        onSignIn={identity.kind === 'user' || sampleBar ? undefined : onSignIn}
         signInLabel={identity.kind === 'sample' ? 'Leave sample' : 'Sign in'}
         onProfile={() => setProfileView('dossier')} profileOpen={Boolean(profileView)}
         onSettings={() => openSettings()} settingsOpen={settingsOpen} />
+      {sampleBar}
       {storageError && <p className="storage-error caution" role="alert">{storageError}</p>}
       {cloudError && <p className="storage-error caution" role="status">{cloudError}</p>}
       {surface}
@@ -711,7 +736,7 @@ function CompassGate({ theme, onTheme }) {
             setGuestMode(false);
             setIdentity({ kind: 'sample' });
             setProfileId(null);
-            setState(sampleState());
+            setState(migrate(buildSample(DEFAULT_SAMPLE, todayISO())));
             setPhase('app');
           }}
         />
@@ -739,8 +764,13 @@ function CompassGate({ theme, onTheme }) {
     : savedRecord?.profileId === profileId && savedRecord.owner === owner ? savedRecord.state : null;
 
   // A sample route is never saved anywhere; leaving it returns to the welcome page.
+  const sampleBar = identity.kind === 'sample' && <SampleBar current={state.sampleId}
+    onPick={id => setState(migrate(buildSample(id, todayISO())))}
+    onMapOwn={() => { leaveToWelcome(); startingTaper.current = true; setAccountMode('start'); }}
+    onLeave={leaveToWelcome} />;
   return (
     <Compass
+      sampleBar={sampleBar}
       key={profileId || identity.kind}
       state={state}
       recordedState={recordedState}

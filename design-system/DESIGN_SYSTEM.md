@@ -94,6 +94,41 @@ The marker is the only uppercase style. It names a place in time. Max one per vi
   - Translation: every step shows the dose as a serif 17 row heading (`4.28 mg`) and, directly under it, sans 13 `--ink-3` plain instructions (`two 2 mg tablets + 0.28 mL liquid`). Spell out counts one–five, then digits. Use `and a half` / `half a 2 mg tablet` when halves are allowed. Drop the liquid part when it is zero. Round mL to 2 decimals.
   - Liquid/tablet results never become big-number tiles.
 
+### Form primitives (Today, Path, Plan, for real data and samples alike)
+
+Every input looks like something written in a notebook. These apply to every screen a person enters numbers on, so a custom taper and a sample look the same.
+
+- **Notebook input** — sits on `--paper`, no fill, no box: `border: 0; border-bottom: 1px solid var(--action-border); border-radius: 0; min-height: 36px; padding: 4px 2px`. Sans 15 `--ink`, `tabular-nums`; numbers right-aligned; units in sans 13 `--ink-3` inside the right edge. Focus: bottom edge turns `--accent` (1px line plus a 1px shadow), never a glow or ring box. Textareas are the one exception: 1px `--action-border`, radius 6.
+- **Inline row** — label left (sans 14 `--ink-2`), control right, 8px vertical padding, 1px `--line` below. Wrap to label-over-control below 360px.
+- **Select** — the same bottom hairline, `appearance: none`, and a quiet `⌄` in `--ink-3` drawn by the row (decorative, empty alt text so it never joins the label). No browser chevron, no box.
+- **Dates (DayStepper)** — never a browser date picker (`<input type="date">` is banned on these screens). Write the date in words, serif 17 (`Today, December 9` · `Yesterday, …` · `Tuesday, December 8`), with sans 14 text actions `← day` · `day →` (and `← week` · `week →` where a far date is likely) and `back to today` when it has moved. Default to today. On Today, the earlier-day stepper stays hidden behind a quiet `Log an earlier day` link.
+- **Check-off row** — Today's dose log is a notebook tick, not a button: full-width hairline row, 22px square box (1.5px `--ink-2`, radius 4, ✓ when done), serif 17 `Log dose taken`, sans 13 `--ink-3` meta on the right (`4.28 mg · not yet today`). Tapping opens inline rows prefilled with today's dose; `Save dose entry` and `Cancel` are text links.
+- **Text actions** — sans 14 `--ink-2`, underline in `--line-strong`; the committing action in a row uses `--ink` text. A row of actions is a flex row with 24px gaps, 44px tap height.
+- **The one grounded action** — where a screen needs one (Plan's `See projection`), it is an ink outline: 1px `--ink`, transparent fill, serif 17, radius 8, padding 9 20; hover `--paper-2`. No dark slabs.
+- **Sliders** — 1px `--action-border` track, 18px paper thumb with a 1.5px `--ink` ring.
+- **Notes** — reassurance and level-one notes sit between two hairlines with no fill (no tinted callout boxes).
+
+### Today's dose block
+
+No card and no wash on Today. In order, on the paper:
+1. Medication, sans 14 `--ink-3`.
+2. Dose, serif 34, `today` in serif 22 `--ink-2` (`4.28 mg today`), measurable amount to two decimals.
+3. The measurement in words, serif 18 `--ink-2` (`Two 2 mg tablets + 0.28 mL liquid`).
+4. Where it sits, sans 14 `--ink-2`, two lines: `Down from 20 mg · Step 15 of 30` and `Next step: 3.85 mg on Monday, December 28.`
+5. One serif 16 sentence only when something is different (resting, paused, a step day, record only).
+6. Text actions: `See full route on Path →` · `Hold this dose longer` · `Adjust inputs on Plan →`.
+7. `How you measure it` row (collapsed summary + `Change`), the syringe / tablet drawing under it, then the dose log.
+
+Never show a dose as `recorded baseline` when a route exists; that phrase is only for a plain record with no plan.
+
+### Sample routes
+
+`Look around` opens Path on a realistic mid-taper sample. One hairline bar sits above every sample screen: `Sample route · Nothing here is saved.`, `Map your own taper →` and `Leave sample` on the right, and one line of samples to switch between (`SSRI tablet + liquid · Benzo hyperbolic · Rough-week hold`, the current one underlined). Sample paces stay inside the published ranges the app cites (about 10% of the current dose every 3–4 weeks) and are never presented as advice.
+
+### Dock clearance
+
+Every scrolling screen with the dock reserves `padding-bottom: calc(96px + env(safe-area-inset-bottom))` so the last row always clears the dock.
+
 ## 6. Content
 
 - Second person, plain, unhurried. Sentences end with periods. "6 mg this morning." "Nothing here is fixed."
@@ -110,7 +145,7 @@ Fades and colour only: `--dur-fast` 140ms hover, `--dur` 220ms state, `--dur-slo
 
 ## 8. Never do this
 
-No bento grids or dashboards · no drop-shadow cards (shadow is for the dock and route callout only) · no corner icon badges or icon-led rows · no ALL-CAPS tracked labels beyond the marker · no metallic or gradient fills in any theme · no bouncy or cursor-chasing animation · no red sirens, toasts, or confetti · no bold serif · no pure #000 / #FFF · no second accent colour · no more than one wash and one filled button per screen.
+No bento grids or dashboards · no drop-shadow cards (shadow is for the dock and route callout only) · no corner icon badges or icon-led rows · no ALL-CAPS tracked labels beyond the marker · no metallic or gradient fills in any theme · no bouncy or cursor-chasing animation · no red sirens, toasts, or confetti · no bold serif · no pure #000 / #FFF · no second accent colour · no more than one wash and one filled button per screen · no browser date pickers, boxed inputs or native select chevrons on Today, Path or Plan · no card around Today's dose · no dark filled buttons on Today.
 
 ## 9. Font note
 
