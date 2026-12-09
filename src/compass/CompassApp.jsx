@@ -255,7 +255,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     setTextSize: (t) => setState(s => ({ ...s, textSize: t })),
     openPath: () => navigate('path'),
     openMapTable: () => { navigate('plan'); setPlanView('route'); },
-    setFormulation: formulation => setState(s => ({ ...s, strategy: { ...s.strategy, formulation } })),
+    setFormulation: formulation => persistChange(s => ({ ...s, strategy: { ...s.strategy, formulation } })).catch(() => {}),
     openCalendar: () => navigate('calendar'),
     openGroundingKit: () => setProfileView('grounding'),
     openHardDay: () => setHardDayOpen(true),

@@ -30,3 +30,9 @@ test('the benzo sample sits mid-taper with its next step ahead', () => {
   assert.equal(position.total, 30);
   assert.ok(position.next.date > today);
 });
+
+test('split days read one phrase per dose time', () => {
+  const strategy = { formulation: { type: 'liquid', concentration: 10, syringeSize: 1, graduation: 0.01, verified: true },
+    slots: { Morning: 5, Midday: 0, Evening: 0, Bedtime: 5 }, targetSlot: 'Bedtime' };
+  assert.equal(measureInWords(9, strategy, 10).text, 'morning 0.5 mL liquid · bedtime 0.4 mL liquid');
+});

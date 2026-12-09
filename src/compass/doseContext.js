@@ -38,18 +38,22 @@ export function formulationSummary(form) {
  */
 export function measureInWords(dose, strategy, baseline = dose) {
   const form = strategy?.formulation;
-  if (!Number.isFinite(dose) || !form?.type || !incrementMg(form) || strategy.slots) return null;
+  if (!Number.isFinite(dose) || !form?.type || !incrementMg(form)) return null;
   if (dose <= 0) return { mg: 0, text: 'nothing to measure', review: false };
   const result = measureDose(dose, dose, strategy, baseline);
   if (result.rounded == null) return null;
+  const words = (mg, tabletMg, ml) => {
+    if (isHybrid(form)) return [tablets(tabletMg, form.strength), ml > 0 && `${num(ml)} mL liquid`].filter(Boolean).join(' + ');
+    if (isLiquid(form)) return `${num(ml)} mL liquid`;
+    return tablets(mg, form.strength);
+  };
   let text;
-  if (isHybrid(form)) {
-    const parts = [tablets(result.tabletMg, form.strength), result.ml > 0 && `${num(result.ml)} mL liquid`].filter(Boolean);
-    text = parts.join(' + ');
-  } else if (isLiquid(form)) {
-    text = `${num(result.ml)} mL liquid`;
+  if (result.slots) {
+    // Split days: one short phrase per dose time that has something in it.
+    text = Object.entries(result.slots).filter(([, mg]) => mg > 0).map(([slot, mg]) =>
+      `${slot.toLowerCase()} ${words(mg, result.slotsTabletMg?.[slot], result.slotsMl?.[slot])}`).join(' · ');
   } else {
-    text = tablets(result.rounded, form.strength);
+    text = words(result.rounded, result.tabletMg, result.ml);
   }
   return { mg: tidy(result.rounded), text, review: result.review };
 }
