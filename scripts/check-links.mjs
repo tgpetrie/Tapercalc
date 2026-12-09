@@ -10,7 +10,8 @@ const SKIP = /fonts\.(googleapis|gstatic)\.com|supabase\.co|localhost|example\.(
 
 const urls = new Set();
 for (const { url } of await collectLinks(ROOT)) {
-  if (/^https?:/.test(url) && !url.includes('${') && !SKIP.test(url)) urls.add(url);
+  if (!/^https?:\/\/[a-z0-9-]+\.[a-z0-9.-]+/i.test(url)) continue; // not a real address, such as a pattern in code
+  if (!url.includes('${') && !SKIP.test(url)) urls.add(url);
 }
 
 // Only public https sites are requested, and every redirect is checked the same way,
