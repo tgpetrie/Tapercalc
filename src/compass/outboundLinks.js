@@ -14,7 +14,7 @@ const DATA_MODULES = ['src/data/resources.js'];
 const TRACKING_NAMES = new Set([
   'fbclid', 'gclid', 'gbraid', 'wbraid', 'dclid', 'msclkid', 'yclid', 'twclid', 'ttclid',
   'mc_cid', 'mc_eid', 'igshid', 'srsltid', 'mkt_tok', '_hsenc', '_hsmi',
-  'ref', 'ref_src', 'ref_url', 'referrer', 'si', 'source',
+  'ref', 'ref_src', 'ref_url', 'referrer', 'referer', 'referral', 'si', 'source',
 ]);
 const TRACKING_PREFIXES = ['utm_', 'oai_', 'pk_', 'mtm_'];
 const TRACKING_SUFFIXES = ['_link_source', '_referrer'];
@@ -25,7 +25,7 @@ const PHONE_SCHEMES = new Set(['tel:', 'sms:']);
 const PHONE_ALLOWED = new Set(['body']);
 
 // Parentheses are allowed inside a URL (DOIs use them); an unbalanced closing one is trimmed.
-const URL_PATTERN = /\b(?:https?|tel|sms|mailto):[^\s"'`<>\]]+/g;
+const URL_PATTERN = /\b(?:https?|tel|sms|mailto):[^\s"'`<>\]]+/gi;
 // A quoted piece that carries a query string but no scheme, such as a file name added to a base URL.
 const QUERY_PIECE_PATTERN = /(["'`])([^"'`\s]*\?[^"'`\s]*=[^"'`\s]*)\1/g;
 
@@ -75,7 +75,7 @@ export function extractLinks(text) {
   }
   for (const match of text.matchAll(QUERY_PIECE_PATTERN)) {
     const piece = match[2];
-    if (/^[a-z]+:/i.test(piece)) continue; // already found as a full link
+    if (/^[a-z][a-z0-9+.-]*:/i.test(piece)) continue; // already found as a full link
     found.push({ line: lineOf(match.index), url: `https://piece.invalid/${piece.replace(/^\/+/, '')}` });
   }
   return found;
@@ -91,7 +91,7 @@ function files(root, path) {
 
 function strings(value, path, out) {
   if (typeof value === 'string') {
-    if (/^(?:https?|tel|sms|mailto):/.test(value)) out.push({ path, url: value });
+    if (/^(?:https?|tel|sms|mailto):/i.test(value)) out.push({ path, url: value });
   } else if (value && typeof value === 'object') {
     for (const [key, child] of Object.entries(value)) strings(child, `${path}.${key}`, out);
   }
