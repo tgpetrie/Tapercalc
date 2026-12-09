@@ -185,7 +185,9 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
   const nowY = g.dayToY(g.todayDay);
   const showBaseline = state.baselineRecorded !== false;
   const position = showBaseline ? routePosition(state, today) : null;
-  const shownDose = showBaseline && position ? (measureInWords(g.future.plannedDose ?? currentDose(state, today), state.strategy)?.mg ?? g.future.plannedDose ?? currentDose(state, today)) : currentDose(state, today);
+  // Same dose selection as Today: a hold's dose, else a step dated today, else the planned dose.
+  const routeDose = hold?.dose ?? g.future.steps.find(step => step.date === today)?.dose ?? g.future.plannedDose ?? currentDose(state, today);
+  const shownDose = showBaseline && position ? (measureInWords(routeDose, state.strategy)?.mg ?? routeDose) : currentDose(state, today);
   const baselineLabel = !showBaseline ? 'as-needed record'
     : position ? `${doseLabel(shownDose)} today` : `${fmtDose(shownDose)} recorded baseline`;
   const formulation = formulationSummary(state.strategy.formulation);

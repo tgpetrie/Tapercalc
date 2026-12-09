@@ -56,8 +56,8 @@ export function measureInWords(dose, strategy, baseline = dose) {
 
 export const capitalize = text => text ? text[0].toUpperCase() + text.slice(1) : text;
 
-/** "4.28 mg", with at most two decimals for display. */
-export const doseLabel = mg => `${num(mg)} mg`;
+/** "4.28 mg": trailing zeros dropped, but never coarser than 0.001 mg, so a small liquid step is never shown as 0. */
+export const doseLabel = mg => `${Math.round(mg * 1000) / 1000} mg`;
 
 /**
  * Where today sits on the route: the starting dose, which step this is,
