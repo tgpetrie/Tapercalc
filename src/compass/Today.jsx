@@ -344,7 +344,7 @@ export default function Today({ state, recordedState = state, actions, today = t
   const roughStretch = stormyRun(state, iso) >= DIALS.STORMY_RUN_LENGTH;
   const hasDailyDose = state.baselineRecorded !== false && !state.doseSchedule?.includes('as needed');
   const baseline = state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose;
-  const measured = hasDailyDose ? measureInWords(measurementDose, state.strategy, baseline) : null;
+  const measured = hasDailyDose ? measureInWords(measurementDose, state.strategy, baseline, future.plannedDose ?? measurementDose) : null;
   const shownDose = hasDailyDose && Number.isFinite(measurementDose) ? measured?.mg ?? measurementDose : null;
   const position = hasDailyDose ? routePosition(state, iso) : null;
   const [restOpen, setRestOpen] = useState(false);

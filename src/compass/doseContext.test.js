@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { doseLabel, measureInWords, formulationSummary, routePosition } from './doseContext.js';
 import { buildSample } from './samples.js';
-import { migrate } from './model.js';
+import { migrate, projectFuture } from './model.js';
 
 const hybrid = { formulation: { type: 'hybrid', strength: 2, scoring: 0.5, concentration: 1, syringeSize: 1, graduation: 0.01, verified: true } };
 
@@ -35,4 +35,31 @@ test('split days read one phrase per dose time', () => {
   const strategy = { formulation: { type: 'liquid', concentration: 10, syringeSize: 1, graduation: 0.01, verified: true },
     slots: { Morning: 5, Midday: 0, Evening: 0, Bedtime: 5 }, targetSlot: 'Bedtime' };
   assert.equal(measureInWords(9, strategy, 10).text, 'morning 0.5 mL liquid · bedtime 0.4 mL liquid');
+});
+
+test('a rounded cut larger than planned is flagged for review', () => {
+  const whole = { formulation: { type: 'tablet', strength: 1, scoring: 1 } };
+  assert.equal(measureInWords(9.4, whole, 10, 10).review, true);
+});
+
+test('progress does not count steps skipped during an open Rest Point', async () => {
+  const { freshState } = await import('./model.js');
+  const state = migrate(freshState({ medication: 'Diazepam', dose: 10, startDate: '2026-11-01', routePlanned: true,
+    strategy: { shape: 'linear', amount: 1, intervalDays: 14, targetDose: 5 } }));
+  state.planAnchor = { date: '2026-11-01', dose: 10 };
+  state.events.push({ kind: 'hold', date: '2026-11-05', dose: 10, isOpenEnded: true, lengthDays: null });
+  assert.equal(routePosition(state, '2026-11-29').step, 0);
+});
+
+test('sample steps ahead only flag a step the syringe cannot measure', () => {
+  for (const id of ['benzo', 'ssri']) {
+    const state = migrate(buildSample(id, '2026-12-09'));
+    let previous = state.planAnchor.dose;
+    for (const step of projectFuture(state, '2026-12-09').steps.filter(step => step.dose > 0)) {
+      // With 0.1 mL marks on 1 mg/mL, the SSRI's last sub-1 mg step measures as a doubled cut: that one should ask for review.
+      const expected = id === 'ssri' && step.dose < 1;
+      assert.equal(measureInWords(step.dose, state.strategy, state.planAnchor.dose, previous).review, expected, `${id} ${step.dose}`);
+      previous = step.dose;
+    }
+  }
 });

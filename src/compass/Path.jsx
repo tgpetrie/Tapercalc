@@ -7,6 +7,7 @@ import { WindowGlyph } from './JournalMarks.jsx';
 import { settledRestDays } from './elevationGeometry.js';
 import { WINDOW_LABEL } from './dailyCheckIn.js';
 import { HORIZON_LABEL } from './route.js';
+import { FORMULATION_REVIEW } from './measurement.js';
 import { capitalize, doseLabel, formulationSummary, measureInWords, routePosition } from './doseContext.js';
 import {
   activeHold, addDays, prettyDate, fmtDose, recordedReductionDates,
@@ -118,8 +119,8 @@ function StepEditor({ step, holdDays, isLast, onSave, onCancel }) {
   </form>;
 }
 
-function UpcomingSteps({ steps, actions, today, strategy, baseline }) {
-  const measured = dose => measureInWords(dose, strategy, baseline);
+function UpcomingSteps({ steps, actions, today, strategy, baseline, previousDose }) {
+  const measured = (dose, previous = dose) => measureInWords(dose, strategy, baseline, previous);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -139,7 +140,8 @@ function UpcomingSteps({ steps, actions, today, strategy, baseline }) {
               <span className="upcoming-step__title"><strong>{doseLabel(measured(step.dose)?.mg ?? step.dose)}</strong> · {prettyDate(step.date)}</span>
               <span className="upcoming-step__sub">
                 <span className="upcoming-step__index">Step {index + 1}</span>
-                {measured(step.dose)?.text && <> · <span className="upcoming-step__measure">{measured(step.dose).text}</span></>}
+                {measured(step.dose, steps[index - 1]?.dose ?? previousDose)?.text && <> · <span className="upcoming-step__measure">{measured(step.dose, steps[index - 1]?.dose ?? previousDose).text}</span></>}
+                {measured(step.dose, steps[index - 1]?.dose ?? previousDose)?.review && <> · <span className="upcoming-step__review">{FORMULATION_REVIEW}</span></>}
                 {' · '}<span className="upcoming-step__hold">{holdDays ? `holds ${holdDays} days` : 'endpoint'}</span>
                 {step.restBefore > 0 && <> · <span className="upcoming-step__tag">Rest Point {step.restBefore} d before</span></>}
                 {step.edited && <> · <span className="upcoming-step__tag">Edited</span></>}
@@ -385,7 +387,7 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
       </div>
 
       {!openEnded && !g.future.paused && actions?.editStep && <UpcomingSteps steps={futureNodes} actions={actions} today={today}
-        strategy={state.strategy} baseline={state.planAnchor?.dose ?? state.events[0]?.dose} />}
+        strategy={state.strategy} baseline={state.planAnchor?.dose ?? state.events[0]?.dose} previousDose={routeDose} />}
 
       <div className="path__actions">
         <button className="margin-link margin-link--ink" type="button" onClick={onOpenPlanning}>Adjust the route on the map table →</button>

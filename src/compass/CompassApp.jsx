@@ -296,7 +296,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
         onClose={() => setSettingsOpen(false)} onOpenProfile={() => setProfileView('dossier')}
         focusConcurrent={focusConcurrent} theme={theme} onTheme={selectTheme} />;
   } else if (tab === 'today') {
-    surface = <Today state={state} recordedState={recordedState} actions={actions} today={today} />;
+    surface = <Today key={state.sampleId || 'today'} state={state} recordedState={recordedState} actions={actions} today={today} />;
   } else if (tab === 'path' || tab === 'calendar') {
     surface = <Path key={state.sampleId || 'path'} state={state} today={today} actions={actions}
       view={tab === 'calendar' ? 'calendar' : 'timeline'} onView={view => navigate(view === 'calendar' ? 'calendar' : 'path')}
@@ -325,7 +325,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
       {cloudError && <p className="storage-error caution" role="status">{cloudError}</p>}
       {surface}
       <div hidden={!showCalculator}>
-        <Calculator initialDraft={state.calculatorDraft || calculatorDraft} medication={state.medication}
+        <Calculator key={state.sampleId || 'calculator'} initialDraft={state.calculatorDraft || calculatorDraft} medication={state.medication}
           currentDose={state.doseSchedule?.includes('as needed') ? undefined : currentDose(state, today)}
           drugClass={taperClassFor(state.medication, state.drugClass)}
           onSaveDraft={draft => setState(s => ({ ...s, calculatorDraft: draft }))}
