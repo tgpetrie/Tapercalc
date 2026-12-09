@@ -594,6 +594,7 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
           <>
             <div className="commit-summary">
               <h3 tabIndex={-1} ref={reviewHeading}>Review before tracking</h3>
+              <p className="commit-summary__label">Hypothetical projection</p>
               {firstStep && !draftIssue ? (
                 <>Your next step becomes {fmtDose(firstStep.dose)} on {prettyDate(firstStep.date)}. </>
               ) : null}

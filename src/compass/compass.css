@@ -523,6 +523,13 @@ body {
   margin: 1.2rem 0;
 }
 
+.commit-summary__label {
+  margin: 0 0 0.4rem;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
 .commit-summary__keep {
   display: block;
   margin-top: 0.7rem;
