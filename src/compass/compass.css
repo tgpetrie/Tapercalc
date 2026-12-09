@@ -90,6 +90,66 @@
   --storm-wash: var(--bg-surface-hover);
   --serif: var(--font-serif);
   --sans: var(--font-sans);
+
+  /* Quiet Field Notebook names (design-system/tokens.css), mapped onto the
+     values above so new UI can use the contract's names directly. The
+     strict contract is docs/DESIGN_SYSTEM.md. */
+  --paper-2: var(--bg-surface);
+  --paper-recess: var(--bg-recessed);
+  --ink-2: var(--text-secondary);
+  --ink-3: var(--text-muted);
+  --line: var(--border-hairline);
+  --sage: var(--accent-sage);
+  --sage-ring: #55685A;
+  --accent-wash: var(--accent-brass-wash);
+  --care: var(--danger-text);
+  --focus: var(--control-focus);
+
+  --t-display: 40px;
+  --t-dose: 26px;
+  --t-lede: 22px;
+  --t-title: 22px;
+  --t-section: 18px;
+  --t-row: 17px;
+  --t-body: 16px;
+  --t-ui: 14px;
+  --t-meta: 13px;
+  --t-small: 12px;
+  --lh-read: 1.6;
+  --lh-title: 1.3;
+  --lh-sans: 1.45;
+  --w-regular: 400;
+  --track-marker: 0.12em;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 56px;
+  --s-10: 80px;
+  --row-pad-y: 14px;
+  --measure: 560px;
+  --measure-wide: 640px;
+  --gutter: 24px;
+  --gutter-desktop: 48px;
+  --page-top: 40px;
+  --dock-h: 52px;
+  --dock-clearance: calc(var(--dock-h) + 40px + env(safe-area-inset-bottom, 0px));
+  --r-tag: 4px;
+  --r-input: 6px;
+  --r-option: 8px;
+  --r-callout: 8px;
+  --r-wash: 10px;
+  --r-pill: 999px;
+  --hair: 1px;
+  --border-selected: 1.5px;
+  --route-stroke: 2.5px;
+  --ease: var(--ease-calm);
+  --dur: var(--dur-med);
+  --dur-hold: 1200ms;
 }
 
 [data-variant='b'] {
@@ -148,6 +208,7 @@
   --line-strong: #C6BBA4;
   --pencil-line: #8F8574;
   --control-focus: var(--text-primary);
+  --sage-ring: #A7B6A4;
 }
 [data-theme='light'][data-variant='b'] {
   --accent-sage: var(--text-secondary);
@@ -182,6 +243,7 @@
   --pencil-line: #6B5E4A;
   --control-focus: var(--text-primary);
   --shadow-float: none;
+  --sage-ring: #3E3B2D;
 }
 
 .num, .figure, .summary__table td, .calculator-table td, input[type='number'], input[type='date'] {
