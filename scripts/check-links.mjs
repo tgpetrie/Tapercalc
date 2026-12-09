@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { collectLinks } from '../src/compass/outboundLinks.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SKIP = /fonts\.(googleapis|gstatic)\.com|supabase\.co|localhost|example\.(org|com)|piece\.invalid|www\.w3\.org/(1999|2000)/;
+const SKIP = /fonts\.(googleapis|gstatic)\.com|supabase\.co|localhost|example\.(org|com)|piece\.invalid|www\.w3\.org\/(1999|2000)\//;
 
 const urls = new Set();
 for (const { url } of await collectLinks(ROOT)) {
