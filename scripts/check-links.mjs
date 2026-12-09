@@ -2,27 +2,15 @@
 //   npm run check:links
 // Needs network access, so it is not part of the build. Some sites refuse automated
 // requests (403/429); those are listed separately to open by hand.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectLinks } from '../src/compass/outboundLinks.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SKIP = /fonts\.(googleapis|gstatic)\.com|supabase\.co|localhost|example\.(org|com)/;
-const URL_PATTERN = /\bhttps?:\/\/[^\s"'`<>)\]]+/g;
-
-function files(path) {
-  const full = join(ROOT, path);
-  if (statSync(full).isDirectory()) return readdirSync(full).flatMap(name => files(join(path, name)));
-  return ['.js', '.jsx'].includes(extname(path)) && !path.endsWith('.test.js') ? [path] : [];
-}
+const SKIP = /fonts\.(googleapis|gstatic)\.com|supabase\.co|localhost|example\.(org|com)|piece\.invalid/;
 
 const urls = new Set();
-for (const file of files('src')) {
-  for (const [raw] of readFileSync(join(ROOT, file), 'utf8').matchAll(URL_PATTERN)) {
-    if (raw.includes('${')) continue;
-    const url = raw.replace(/[.,;]+$/, '');
-    if (!SKIP.test(url)) urls.add(url);
-  }
+for (const { url } of await collectLinks(ROOT)) {
+  if (/^https?:/.test(url) && !url.includes('${') && !SKIP.test(url)) urls.add(url);
 }
 
 async function check(url) {
