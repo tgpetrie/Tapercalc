@@ -64,11 +64,11 @@ test('the live hybrid draft draws the tablet portion and graduated liquid remain
   await page.getByRole('radio', { name: 'Scored halves (0.5)' }).check();
   await page.getByRole('button', { name: '0.1 mg/mL', exact: true }).click();
   const sandbox = page.getByRole('region', { name: 'Live sandbox' });
-  await expect(sandbox.getByText('0.25 mg from tablet · 2 mL liquid')).toBeVisible();
+  await expect(sandbox.getByText('½ × 0.5 mg + 2 mL liquid')).toBeVisible();
   await expect(sandbox.locator('.tablet-portions__icons')).toBeVisible();
   await expect(sandbox.getByRole('img', { name: /^Liquid portion plunger at 2 mL / })).toBeVisible();
   await page.getByRole('button', { name: 'See projection' }).click();
-  await expect(page.getByRole('table', { name: 'Projected daily doses by date' }).getByText(/0.25 mg from tablet · 2 mL liquid/)).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Projected daily doses by date' }).getByText(/½ × 0.5 mg \+ 2 mL liquid/)).toBeVisible();
 });
 
 test('review lists missing endpoint and formulation inputs before submission', async ({ page }) => {

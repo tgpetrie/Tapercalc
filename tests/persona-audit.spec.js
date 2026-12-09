@@ -254,8 +254,8 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   });
   expect(spacing).toBeGreaterThanOrEqual(3.99);
   await expect(syringe.locator('.syringe__label')).toHaveText('4.5 mL');
-  expect(await syringe.locator('.syringe__plunger').first().evaluate(element =>
-    parseFloat(element.style.getPropertyValue('--plunger-travel')))).toBeCloseTo(138.6);
+  // Static drawing: the plunger edge sits at 4.5 of 5 mL along the barrel (24 + 276 × 0.9).
+  expect(parseFloat(await syringe.locator('rect.ink__solid').first().getAttribute('x'))).toBeCloseTo(272.4);
   await syringe.scrollIntoViewIfNeeded();
   await marcus.mark('liquid set');
   await marcus.tap(review, 'Review for tracking');

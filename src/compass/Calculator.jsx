@@ -4,6 +4,8 @@ import { FINAL_STEP_REVIEW, HORIZON_LABEL, MEASURABLE_FLOOR_REQUIRED, paceCautio
   startingPercentToMg, strategyFromCalculator } from './route.js';
 import { formulationIssue, FORMULATION_REVIEW, incrementMg, measureDose, tidy } from './measurement.js';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
+import { breakdownDose } from './pieces.js';
+import { MeasureNotes, PieceLines } from './MeasureGuide.jsx';
 import PlannerPreview, { DraftEndpoint, PaceSlider, SaveDraftButton } from './PlannerPreview.jsx';
 import ProjectionCalendar from './ProjectionCalendar.jsx';
 import { draftProjection, validDraftEndpoint } from './planner.js';
@@ -75,11 +77,12 @@ function NumberField({ id, label, value, onChange, unit, min = DOSE_STEP, max, s
   );
 }
 
-function Projection({ result, stale, headingRef }) {
+function Projection({ result, stale, headingRef, medication }) {
   const [showAll, setShowAll] = useState(false);
   const { steps, start, target, startDate, arrivalISO, horizonExceeded, limitedByPrecision, endpointPending, strategy } = result;
   const visibleSteps = (showAll ? steps : steps.slice(0, 5)).map((step, index) => ({
     ...step, measurement: measureDose(step.dose, steps[index - 1]?.dose ?? start, strategy, start),
+    breakdown: breakdownDose(step.dose, steps[index - 1]?.dose ?? start, strategy, start, medication?.label),
   }));
   const measurements = Boolean(strategy.formulation?.type || strategy.slots);
   return (
@@ -114,9 +117,9 @@ function Projection({ result, stale, headingRef }) {
                 <td>{formatDose(step.dose)}</td>
                 {measurements && <td>
                   {step.measurement.rounded != null && formatDose(step.measurement.rounded)}
-                  {step.measurement.tabletMg != null && ` · ${step.measurement.tabletMg} mg from tablet`}
-                  {step.measurement.ml != null && ` · ${step.measurement.ml} mL liquid`}
-                  {step.measurement.slots && <div>{Object.entries(step.measurement.slots).map(([name, dose]) => `${name} ${dose} mg`).join(' · ')}</div>}
+                  {step.breakdown && <PieceLines breakdown={step.breakdown} />}
+                  {step.breakdown && <MeasureNotes breakdown={step.breakdown} />}
+                  {!step.breakdown && step.measurement.slots && <div>{Object.entries(step.measurement.slots).map(([name, dose]) => `${name} ${dose} mg`).join(' · ')}</div>}
                   {step.measurement.review && <div className="review-flag">{FORMULATION_REVIEW}</div>}
                   {step.finalReview && <div className="review-flag">{FINAL_STEP_REVIEW}</div>}
                 </td>}
@@ -497,7 +500,7 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
             }} />
         </div>
       </div>}
-      {selectedClass && result && <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} key={result.id} />}
+      {selectedClass && result && <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} medication={medication} key={result.id} />}
       <div className="calculator-utilities" role="group" aria-label="Calculator resources">
         {selectedClass === 'benzodiazepine' && <button className="margin-link" type="button" onClick={onOpenEquivalents}>
           ASAM Dose-Equivalents Reference &amp; Explorer

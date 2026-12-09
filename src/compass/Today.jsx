@@ -348,7 +348,8 @@ export default function Today({ state, recordedState = state, actions, today = t
             {state.baselineRecorded !== false && (state.strategy.formulation?.type || state.strategy.slots) && <>
               <h2>{planned && !future.openEnded ? 'Tracked discussion draft' : 'Recorded dose measurement'}</h2>
               <DailyMeasurement strategy={state.strategy} dose={measurementDose} previousDose={future.plannedDose ?? measurementDose}
-                baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose} />
+                baseline={state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose}
+                medication={state.medication} onOpenGuide={actions.openMeasuring} />
             </>}
             {hasDailyDose && <DoseTimes state={state} today={iso} dose={measurementDose} useRouteSlots={useRouteSlots} actions={actions} />}
             <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso} />

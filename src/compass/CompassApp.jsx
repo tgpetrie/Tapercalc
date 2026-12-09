@@ -231,6 +231,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     openGroundingKit: () => setProfileView('grounding'),
     openHardDay: () => setHardDayOpen(true),
     openSupport: () => openLibrarySection('support'),
+    openMeasuring: () => openLibrarySection('measuring-doses'),
     openSymptomExercises: () => openLibrarySection('symptom-exercises'),
     addClinicNote: (source, content) => setState(s => ({ ...s, clinicNotes: [...(s.clinicNotes || []),
       { id: crypto.randomUUID(), source, content, createdAt: new Date().toISOString() }] })),

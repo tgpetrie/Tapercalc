@@ -16,6 +16,7 @@ import VideoCover from './VideoCover.jsx';
 import { SymptomExerciseCard, SymptomExerciseDialog } from './SymptomExercise.jsx';
 import { SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
 import LiquidReference from './LiquidReference.jsx';
+import MeasuringGuide, { MEASURING_ID, MEASURING_TITLE } from './MeasureGuide.jsx';
 import ClinicalGuide, { SourceAttribution } from './ClinicalGuide.jsx';
 import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID, NATIVE_RESOURCE_GUIDES } from './clinicalGuides.js';
 import MythBuster from './MythBuster.jsx';
@@ -129,7 +130,7 @@ const SEARCHABLE_GUIDES = [...LIBRARY_GUIDES.filter(guide => guide.category),
   ...CLINICAL_GUIDES.map(guide => ({ ...guide, category: 'Medication / Taper Education' }))];
 
 const RELATED_GUIDES = {
-  descent: [...CLINICAL_GUIDES.map(guide => guide.id), 'interactions', 'liquid-supplies', 'behavioral-tools', 'crossover-restoration', 'persistent-symptoms'],
+  descent: [...CLINICAL_GUIDES.map(guide => guide.id), 'interactions', 'liquid-supplies', MEASURING_ID, 'behavioral-tools', 'crossover-restoration', 'persistent-symptoms'],
   caregivers: ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
   'crossover-restoration': ['guide-asam-benzodiazepine', 'guide-nice-ng215', 'guide-ashton-manual'],
   interactions: ['guide-nice-ng215', MYTH_BUSTER_ID],
@@ -515,11 +516,13 @@ const GUIDE_ENTRIES = Object.entries(GUIDE_TOPICS).flatMap(([topic, ids]) => ids
 
 const toolEntry = (id, title, hint, icon = 'sheet') => ({ id, title, hint, icon, topic: 'tools', action: 'Open tool' });
 const LIQUID_ENTRY = toolEntry('liquid-supplies', 'Liquid & Micro-Tapering Formulations', 'Commercial liquids, compounding, and oral syringes');
+const MEASURING_ENTRY = { ...toolEntry(MEASURING_ID, MEASURING_TITLE, 'Oral syringes, dosing cups, mg/mL, and which tablets are safe to split'),
+  search: 'measure liquid medicine oral syringe dosing cup spoon mL mg/mL concentration small volume split tablet scored pill splitter extended-release capsule half tablet' };
 const MYTH_BUSTER_ENTRY = {
   id: MYTH_BUSTER_ID, title: MYTH_BUSTER_TITLE, hint: 'Fact-check common claims about tapering, vaccines, and interactions',
   search: MYTH_BUSTER_KEYWORDS, topic: 'meds', icon: 'book', direct: true, quick: true,
 };
-const RELATED_ENTRIES = [...GUIDE_ENTRIES, LIQUID_ENTRY, MYTH_BUSTER_ENTRY];
+const RELATED_ENTRIES = [...GUIDE_ENTRIES, LIQUID_ENTRY, MEASURING_ENTRY, MYTH_BUSTER_ENTRY];
 const SUPPORT_ENTRIES = [
   { id: 'videos', title: 'Video Library', hint: 'Clinical talks, skills demonstrations, and personal accounts', topic: 'support', icon: 'video', direct: true },
   { id: 'people', title: 'Find Care', hint: 'Tapering-literate clinician directories, CBT-I therapists, and peer support', topic: 'support', icon: 'account', action: 'Open directory' },
@@ -569,6 +572,7 @@ export default function Library({ state, actions, openSection, onOpenSection, on
     { ...toolEntry('printables', 'Print Studio', 'Doctor visit pocket card, 30-day journal, and prescriber worksheet'),
       search: 'questions to ask your prescriber or pharmacist wallet pocket card daily dose symptom journal sheet micro-taper syringe measurement log' },
     LIQUID_ENTRY,
+    MEASURING_ENTRY,
     toolEntry('all', 'All resources', 'Browse the reference library by category', 'book'),
     ...SUPPORT_ENTRIES,
     ...(state ? [
@@ -616,9 +620,11 @@ export default function Library({ state, actions, openSection, onOpenSection, on
       ) : openSection === 'videos' || openSection === 'liquid-videos' ? (
         <VideoLibrary key={openSection} initialTopic={openSection === 'liquid-videos' ? 'liquid' : 'all'}
           onBack={returnToLibrary} onOpen={onOpenSection} />
+      ) : openSection === MEASURING_ID ? (
+        <MeasuringGuide onBack={returnToLibrary} onLiquids={() => onOpenSection('liquid-supplies')} />
       ) : openSection === 'liquid-supplies' ? (
         <LiquidReference onBack={returnToLibrary} onLog={() => onOpenSection('print-micro')}
-          onVideos={() => onOpenSection('liquid-videos')} sources={sourceLinksFor(openSection)} />
+          onVideos={() => onOpenSection('liquid-videos')} onMeasuring={() => onOpenSection(MEASURING_ID)} sources={sourceLinksFor(openSection)} />
       ) : openSection === 'questions' ? (
         <PrescriberQuestions onBack={returnToLibrary} onAdd={actions?.addClinicQuestion}
           notes={state?.clinicNotes} onOpenNotes={() => setNotesOpen(true)} />

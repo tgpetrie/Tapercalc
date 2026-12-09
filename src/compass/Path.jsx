@@ -11,6 +11,8 @@ import {
   currentDose, weatherSentence, daysBetween,
 } from './model.js';
 import { symptomSeverityByDate, triggerLabels } from './dailyCheckIn.js';
+import { breakdownDose } from './pieces.js';
+import { MeasureNotes, PieceLines } from './MeasureGuide.jsx';
 import {
   W, TOP_PAD, PPD_PAST, PPD_FUTURE,
   buildGeometry, doseOnDay, inkPath, pencilPath, journalRuns,
@@ -116,12 +118,16 @@ function StepEditor({ step, holdDays, isLast, onSave, onCancel }) {
   </form>;
 }
 
-function UpcomingSteps({ steps, actions, today }) {
+function UpcomingSteps({ steps, actions, today, state }) {
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState('');
   const [showAll, setShowAll] = useState(false);
   if (!steps.length) return null;
   const visible = showAll ? steps : steps.slice(0, 8);
+  const strategy = state.strategy;
+  const measured = state.baselineRecorded !== false && Boolean(strategy?.formulation?.type);
+  const baseline = state.planAnchor?.dose ?? state.events[0]?.dose ?? 0;
+  const startDose = currentDose(state, today);
   return <section className="upcoming-steps" aria-labelledby="upcoming-steps-title">
     <h2 id="upcoming-steps-title" className="section-heading">Upcoming steps</h2>
     <p className="check-in-muted">Select a step to adjust its dose, how long it holds, or to add a Rest Point before it.</p>
@@ -130,6 +136,8 @@ function UpcomingSteps({ steps, actions, today }) {
         const next = steps[index + 1];
         const holdDays = next ? daysBetween(step.date, next.date) : null;
         const open = editing === step.routeIndex;
+        const breakdown = measured
+          ? breakdownDose(step.dose, index > 0 ? steps[index - 1].dose : startDose, strategy, baseline, state.medication) : null;
         return <li key={step.routeIndex ?? step.date} className={open ? 'upcoming-step is-editing' : 'upcoming-step'}>
           <div className="upcoming-step__row num">
             <span className="upcoming-step__index">Step {index + 1}</span>
@@ -145,6 +153,10 @@ function UpcomingSteps({ steps, actions, today }) {
               aria-label={`Undo edits to step ${index + 1}`}
               onClick={() => { actions.clearStepEdit(step.routeIndex); setNotice(`Step ${index + 1} is back to its planned values.`); }}>Undo</button>}
           </div>
+          {breakdown && <div className="upcoming-step__pieces">
+            <PieceLines breakdown={breakdown} />
+            <MeasureNotes breakdown={breakdown} onOpenGuide={actions.openMeasuring} />
+          </div>}
           {open && <StepEditor step={step} holdDays={holdDays} isLast={!next}
             onCancel={() => setEditing(null)}
             onSave={patch => {
@@ -363,7 +375,7 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
 
       </div>
 
-      {!openEnded && !g.future.paused && actions?.editStep && <UpcomingSteps steps={futureNodes} actions={actions} today={today} />}
+      {!openEnded && !g.future.paused && actions?.editStep && <UpcomingSteps steps={futureNodes} actions={actions} today={today} state={state} />}
 
       <div className="path__actions">
         <button className="door" onClick={onOpenSummary}>Clinician Printout</button>

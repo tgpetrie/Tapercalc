@@ -1931,28 +1931,11 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   50% { transform: scale(1.22); opacity: 0.68; }
 }
 
-.syringe { display: block; width: min(100%, 470px); height: auto; margin: 4px 0; }
 .tablet-portions__paper { fill: var(--paper-raised); }
-.measurement-paper { fill: var(--paper-raised); stroke: var(--ink); }
-.syringe__outline, .syringe__major, .syringe__minor { fill: none; stroke: var(--ink); }
-.syringe__major { opacity: 0.92; stroke-width: 1.25px; }
-.syringe__minor { opacity: 0.68; stroke-width: 0.75px; }
+.syringe__outline { fill: none; stroke: var(--ink); }
 .syringe__scale { margin: 0; color: var(--ink-soft); font-size: 0.8125rem; }
 .syringe__scale span { white-space: nowrap; }
-[data-theme='light'] :is(.syringe__minor, .syringe__major) { opacity: 1; }
-.syringe__gasket { fill: var(--ink); }
-.syringe__fluid, .tablet-portions__fill { fill: var(--measurement-fill); }
-.syringe__fluid {
-  transform-box: fill-box;
-  transform-origin: left center;
-  transform: scaleX(var(--fluid-scale));
-  transition: transform var(--dur-med) var(--ease-calm);
-}
-.syringe__plunger {
-  transform: translateX(var(--plunger-travel));
-  transition: transform var(--dur-med) var(--ease-calm);
-}
-.syringe__label { fill: var(--ink); font: 600 13px var(--font-mono); }
+.tablet-portions__fill { fill: var(--measurement-fill); }
 .slot-grid--liquid { grid-template-columns: minmax(0, 1fr); }
 .tablet-portions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .tablet-portions__icons { display: block; height: auto; max-width: 100%; stroke-width: 1.25px; }
@@ -2276,3 +2259,57 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   .variant-switcher, .appbar, .safety-footer { display: none !important; }
 }
 .settings-backup__trust { margin: 4px 0 10px; padding-left: 10px; border-left: 2px solid var(--accent-sage-ink); color: var(--text-primary); }
+
+/* ── Measurement: static ink schematics, piece lines, inline notes ──────────
+   Drawn like marginalia in a field notebook. Nothing here moves or transitions. */
+.ink { margin: 8px 0 4px; max-width: 470px; }
+.ink--cup { max-width: 270px; }
+.ink--tablet { max-width: 380px; }
+.ink__svg { display: block; width: 100%; height: auto; }
+.ink__paper { fill: var(--paper-raised); stroke: var(--ink); stroke-width: 1.25px; stroke-linejoin: round; }
+.ink__paper--open { fill: none; }
+.ink__fill { fill: var(--accent); fill-opacity: 0.26; stroke: none; }
+.ink__plain { fill: none; stroke: var(--ink); stroke-width: 1px; }
+.ink__soft { fill: none; stroke: var(--ink-soft); stroke-width: 1px; }
+.ink__pencil { fill: none; stroke: var(--pencil); stroke-width: 1.1px; }
+.ink__accent { fill: none; stroke: var(--accent); }
+.ink__solid { fill: var(--ink); stroke: none; }
+.ink__num { fill: var(--ink-soft); font: 500 10px var(--font-mono); }
+.ink__label { fill: var(--ink); font: 600 13px var(--font-mono); }
+.ink__caption { margin: 2px 0 0; color: var(--ink-soft); font-size: 0.8125rem; }
+.ink__caption span { white-space: nowrap; }
+
+.pieces { margin: 8px 0 0; }
+.pieces__line {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px;
+  margin: 0; padding: 6px 0; border-top: 1px solid var(--hairline);
+  font-size: 0.9375rem; color: var(--ink);
+}
+.pieces__line:first-child { border-top: 0; padding-top: 0; }
+.pieces__slot {
+  min-width: 5.5em; color: var(--ink-soft); font: 500 0.6875rem var(--font-mono);
+  letter-spacing: 0.14em; text-transform: uppercase;
+}
+.pieces__flag { color: var(--color-hold); font-size: 0.8125rem; }
+.slot-grid .pieces__line { border-top: 0; padding: 2px 0; }
+
+.measure-notes { margin-top: 2px; font-size: 0.875rem; }
+.measure-notes > summary {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer;
+  color: var(--ink-soft); list-style: none;
+}
+.measure-notes > summary::-webkit-details-marker { display: none; }
+.measure-notes > summary::before { content: '+'; width: 1em; text-align: center; color: var(--pencil); }
+.measure-notes[open] > summary::before { content: '–'; }
+.measure-notes > summary:hover { color: var(--ink); }
+.measure-notes__body { padding: 0 0 12px; border-bottom: 1px solid var(--hairline); }
+.measure-notes__body ul { margin: 8px 0; padding-left: 1.1rem; color: var(--ink-soft); line-height: 1.5; }
+.measure-notes__body li + li { margin-top: 4px; }
+.measure-notes .margin-link { transition: none; }
+.upcoming-step__pieces { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 2px; }
+.upcoming-step__pieces .pieces { margin: 0; }
+.upcoming-step__pieces .pieces__line { padding: 2px 0; border-top: 0; }
+.upcoming-step__pieces .measure-notes { margin: 0; }
+.upcoming-step__pieces .measure-notes[open] { flex-basis: 100%; }
+.calculator-table .measure-notes > summary { min-height: 44px; }
+.measuring-guide .ink { margin-block: 12px; }

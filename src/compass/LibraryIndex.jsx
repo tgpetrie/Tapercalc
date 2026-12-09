@@ -15,7 +15,7 @@ export function EvidenceBadge({ kind }) {
 
 const LIBRARY_SECTIONS = [
   { id: 'foundations', title: 'Tapering Foundations & Clinical Guidelines', lead: 'descent',
-    priority: ['equivalents', 'liquid-supplies', 'how-compass-calculates', 'crossover-restoration', 'dependence-and-addiction',
+    priority: ['equivalents', 'liquid-supplies', 'measuring-doses', 'how-compass-calculates', 'crossover-restoration', 'dependence-and-addiction',
       'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination', 'cbd-and-tapering', 'psychedelics-and-tapering', 'all'],
     subgroup: { title: 'Reference guides', ids: ['guide-nice-ng215', 'guide-asam-benzodiazepine', 'guide-maudsley-hyperbolic', 'guide-ashton-manual'] } },
   { id: 'body', title: 'Body, Symptoms & Nervous System', lead: 'nervous-system',
