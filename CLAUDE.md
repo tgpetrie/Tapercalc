@@ -23,7 +23,8 @@ doc disagree, it wins; `docs/04_DESIGN_SYSTEM.md` is historical.
 - One sage wash and at most one filled button per screen; everything else is
   a text link.
 - Motion is fades and colour only, using `--ease` and the `--dur-*` tokens,
-  and everything respects `prefers-reduced-motion`.
+  and everything respects `prefers-reduced-motion`. The one exception is the
+  one-time chart reveal in Library figures (contract §7).
 - Escalation uses the calm `--care` tokens: no red, no icons.
 
 ## Commands

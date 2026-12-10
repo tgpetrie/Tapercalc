@@ -143,6 +143,8 @@ Every scrolling screen with the dock reserves `padding-bottom: calc(96px + env(s
 
 Fades and colour only: `--dur-fast` 140ms hover, `--dur` 220ms state, `--dur-slow` 480ms theme change, `--ease` cubic-bezier(.2,0,0,1). The hold fill is linear 1200ms. Respect `prefers-reduced-motion`. Never bounce, spring, parallax, scale-on-press, or follow the cursor.
 
+One approved exception (G, 2026-12-10): Library charts may reveal their lines once, left to right (1600ms, `--ease`), the first time a figure scrolls into view, followed by a fade for labels. It never loops, can be replayed only by the reader ("Draw again"), and is fully drawn under `prefers-reduced-motion` and in print. See `src/compass/LibraryChart.jsx`.
+
 ## 8. Never do this
 
 No bento grids or dashboards · no drop-shadow cards (shadow is for the dock and route callout only) · no corner icon badges or icon-led rows · no ALL-CAPS tracked labels beyond the marker · no metallic or gradient fills in any theme · no bouncy or cursor-chasing animation · no red sirens, toasts, or confetti · no bold serif · no pure #000 / #FFF · no second accent colour · no more than one wash and one filled button per screen · no browser date pickers, boxed inputs or native select chevrons on Today, Path or Plan · no card around Today's dose · no dark filled buttons on Today.
