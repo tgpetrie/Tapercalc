@@ -146,3 +146,46 @@
   .taper-stepper, .taper-figure__replay { display: none; }
   .library .taper-numbers { display: block; }
 }
+
+/* Series used by the other Library figures. Solid ink is what was recorded,
+   dashed pencil is a projection, as on Path. */
+.taper-chart__series--short .taper-chart__line { stroke: var(--ink-3); stroke-width: 1.5; }
+.taper-chart__series--long .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--original .taper-chart__line { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.taper-chart__series--incoming .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--together .taper-chart__line { stroke: var(--pencil); stroke-width: 1; stroke-dasharray: 1 3; }
+.taper-chart__series--dose .taper-chart__line { stroke: var(--ink-2); stroke-width: 1.5; }
+.taper-chart__series--symptom .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--past .taper-chart__line { stroke: var(--ink); stroke-width: 1.75; }
+.taper-chart__series--future .taper-chart__line { stroke: var(--pencil); stroke-width: 1.75; stroke-dasharray: 5 4; }
+.taper-chart__rule line { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 3; }
+.taper-chart__rule text { font: var(--w-regular) var(--t-small) var(--sans); fill: var(--ink-2); }
+.taper-chart__plot:not(.is-pickable) { cursor: default; }
+.taper-chart__note {
+  font: var(--w-regular) var(--t-meta) var(--serif);
+  fill: var(--ink-2);
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  opacity: 0;
+}
+.taper-chart__plot.is-drawn .taper-chart__note { animation: taper-fade var(--dur-slow) var(--ease) 1300ms forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .taper-chart__note, .taper-chart__plot.is-drawn .taper-chart__note { animation: none; opacity: 1; }
+}
+@media print { .taper-chart__note { opacity: 1; animation: none; } }
+/* A figure that follows the page's opening paragraphs. */
+.library .reading > .taper-figure + .taper-figure { margin-block-start: var(--s-7); }
+.library .taper-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+  font: var(--w-regular) var(--t-meta)/1.4 var(--serif);
+  color: var(--ink);
+}
+.library .taper-legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.library .taper-legend svg { overflow: visible; }

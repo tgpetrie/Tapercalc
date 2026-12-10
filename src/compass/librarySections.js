@@ -65,6 +65,8 @@ export const LIBRARY_PAGES = [
   },
   {
     related: ['guide-asam-benzodiazepine', 'guide-nice-ng215', 'guide-ashton-manual'],
+    figures: ['crossover-levels', 'crossover-switch'],
+    measure: 'wide',
     id: 'crossover-restoration', title: 'Crossing Over, Stepping Back & Nonzero Targets', hint: 'options to review with a prescriber',
     intro: 'A prescriber may consider a longer-acting medication to smooth changes between doses. Longer-acting medicines can build up, and liver function, age, and interactions can affect whether a crossover is appropriate. When appropriate, the prescriber may transition gradually over 1–2 weeks.',
     paragraphs: [
@@ -97,6 +99,8 @@ export const LIBRARY_PAGES = [
       { row: [{ open: 'print-journal', label: 'Open Daily Dose & Symptom Log' }] },
     ],
     id: 'waves',
+    figures: ['waves'],
+    measure: 'wide',
     triage: true,
     title: 'Windows, Waves & Typical Symptoms',
     hint: 'delayed waves, steadier windows, and what is common',
@@ -140,6 +144,16 @@ export const LIBRARY_PAGES = [
       at it from the saved starting date and amount. A hold shifts upcoming steps.
       Use the dose log to record what you actually took. Review and track a new draft
       when you want to change the planned dates or amounts.`,
+    figures: ['projection'],
+    measure: 'wide',
+    related: ['descent', 'liquid-supplies', 'prescriber'],
+    topics: [
+      ['Three shapes of cut', 'Linear takes the same amount off each time. Percent of current dose takes the same share of the latest amount, so each cut is a little smaller than the one before. Gentle curve also uses a share of the latest amount, with a minimum cut until the final step. How Tapering Works shows these shapes side by side.'],
+      ['Amounts you can measure', 'Projected amounts are rounded to two decimal places. A percent route that heads to zero also needs a smallest measurable step, checked with a pharmacist, or a nonzero target. When the next cut would fall below that step, the last step to zero is marked for prescriber review rather than split into ever-smaller amounts.'],
+      ['Holds and rest points', 'A rest point is a planned hold, such as four weeks level after every four cuts. A hold you add along the way shifts every later step. Both are drawn as flat parts of the same line, because staying level is part of the route.'],
+      ['Today is where the pencil starts', 'Everything before today is your record and is never redrawn. The projection is worked out from your current amount each time you open Path, so a change only moves the steps ahead.'],
+      ['Drafts stay drafts', 'Trying a different pace in Plan makes a draft. Your tracked route changes only when you review the draft and choose to track it.'],
+    ],
     categories: [],
   },
 ];

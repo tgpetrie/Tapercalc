@@ -7,6 +7,7 @@ import { STARTER_RESOURCES, RESOURCE_CATEGORIES, SUPPORT_DIRECTORY,
   CURATED_VIDEOS, VIDEO_TOPICS, filterResources } from '../data/resources.js';
 import { BottomLine, DefinitionList, EscalationList, LinkList, ReferenceRows, RelatedReading, StepList } from './LibraryPrimitives.jsx';
 import TaperShapes from './TaperShapes.jsx';
+import { LibraryFigures } from './LibraryFigures.jsx';
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
@@ -220,6 +221,7 @@ function Section({ section, onBack, onOpenSection, onOpenExercise, onNavigate, h
       {section.boundary && <BottomLine title={section.boundary.title}>{section.boundary.text}</BottomLine>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       {section.feature === 'taper-shapes' && <TaperShapes onOpenSection={onOpenSection} />}
+      {section.figures && <LibraryFigures names={section.figures} />}
       {symptoms && <SymptomExercises key={section.id} symptoms={symptoms} onOpenExercise={onOpenExercise} />}
       {section.definitions && <DefinitionList items={section.definitions} />}
       {referenceRows ? <ReferenceRows rows={section.topics.map(([name, text, links]) =>

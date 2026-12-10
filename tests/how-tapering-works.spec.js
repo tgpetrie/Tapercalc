@@ -25,7 +25,7 @@ test('How Tapering Works compares linear, proportional and hyperbolic routes', a
 test('How Tapering Works charts are complete at once with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openHowTaperingWorks(page);
-  const label = page.getByRole('figure', { name: 'How much of the current dose each step takes' }).locator('.taper-chart__label').first();
+  const label = page.getByRole("figure", { name: "How much of the current dose each step takes" }).locator('.taper-chart__label').first();
   await expect(label).toHaveCSS('opacity', '1');
   await expect(page.getByRole('button', { name: 'Draw again' }).first()).toBeHidden();
 });
@@ -39,3 +39,22 @@ test('Related reading is grouped into published guidance and the Library', async
   await related.getByRole('button', { name: /The Maudsley Deprescribing Guidelines/ }).click();
   await expect(page.getByRole('heading', { level: 2 })).toContainText(/Maudsley|Smaller Steps/);
 });
+
+for (const [page_, figures] of [
+  [/Crossing Over, Stepping Back/, ['Why a longer-acting medicine can smooth the day', 'A gradual crossover, a quarter at a time']],
+  [/Windows, Waves & Typical/, ['One made-up stretch of waves and windows']],
+  [/How Compass calculates/, ['How a route is drawn']],
+]) {
+  test(`${page_.source.replace(/\\/g, '')} draws its figures with a table`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /guides →/ }).click();
+    await page.getByRole('button', { name: page_ }).first().click();
+    for (const name of figures) {
+      const figure = page.getByRole('figure', { name });
+      await figure.scrollIntoViewIfNeeded();
+      await expect(figure.locator('svg.is-drawn').first()).toBeVisible();
+      await figure.getByText('See the numbers').click();
+      await expect(figure.getByRole('table')).toBeVisible();
+    }
+  });
+}
