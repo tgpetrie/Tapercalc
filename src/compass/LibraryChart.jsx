@@ -155,11 +155,11 @@ export function ShapeChart({ title, describe, series, xMax, xStart = 'start', xE
   </div>;
 }
 
-export function StepButtons({ step, min = 0, max, onStep, label, describe }) {
+export function StepButtons({ step, min = 0, max, onStep, label, describe, unit = 'step' }) {
   return <div className="taper-stepper" role="group" aria-label={label}>
-    <button type="button" className="margin-link" onClick={() => onStep(Math.max(min, step - 1))} disabled={step === min}>← step</button>
+    <button type="button" className="margin-link" onClick={() => onStep(Math.max(min, step - 1))} disabled={step === min}>← {unit}</button>
     <span className="taper-stepper__now" aria-live="polite">{describe(step)}</span>
-    <button type="button" className="margin-link" onClick={() => onStep(Math.min(max, step + 1))} disabled={step === max}>step →</button>
+    <button type="button" className="margin-link" onClick={() => onStep(Math.min(max, step + 1))} disabled={step === max}>{unit} →</button>
   </div>;
 }
 

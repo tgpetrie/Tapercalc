@@ -77,3 +77,22 @@ test('step links announce the new values', async ({ page }) => {
   await page.getByRole('button', { name: /How Tapering Works/ }).first().click();
   await expect(page.locator('.taper-readout[aria-live="polite"]')).toHaveCount(2);
 });
+
+test('the caregivers page shows a wave from the outside and ways to help', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /guides →/ }).click();
+  await page.getByRole('button', { name: /For Families, Friends & Caregivers/ }).first().click();
+  await expect(page.getByRole('heading', { level: 2, name: 'For Families, Friends & Caregivers' })).toBeVisible();
+  const figure = page.getByRole('figure', { name: 'A wave, seen from the outside' });
+  await figure.scrollIntoViewIfNeeded();
+  await expect(figure.locator('svg.is-drawn')).toHaveCount(1);
+  await expect(figure.getByText('Week 9 of 16')).toBeVisible();
+  await expect(figure.locator('.taper-readout')).toContainText('A harder stretch');
+  await figure.getByRole('button', { name: 'week →' }).click();
+  await figure.getByRole('button', { name: 'week →' }).click();
+  await expect(figure.locator('.taper-readout')).toContainText('Settling after a wave');
+  for (const name of ['What you might notice', 'Ways to help', 'What can add pressure', 'Looking after yourself too'])
+    await expect(page.getByRole('heading', { level: 3, name })).toBeVisible();
+  await page.getByRole('button', { name: 'Find people who understand' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Find Care' })).toBeVisible();
+});

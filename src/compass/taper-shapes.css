@@ -156,6 +156,9 @@
 .taper-chart__series--together .taper-chart__line { stroke: var(--pencil); stroke-width: 1; stroke-dasharray: 1 3; }
 .taper-chart__series--dose .taper-chart__line { stroke: var(--ink-2); stroke-width: 1.5; }
 .taper-chart__series--symptom .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--symptom .taper-chart__marker { fill: var(--accent); }
+/* Where cuts are dotted rules, the week cursor is solid so the two never read alike. */
+.taper-figure[data-figure='support-wave'] .taper-chart__cursor { stroke: var(--ink-3); stroke-dasharray: none; }
 .taper-chart__series--past .taper-chart__line { stroke: var(--ink); stroke-width: 1.75; }
 .taper-chart__series--future .taper-chart__line { stroke: var(--pencil); stroke-width: 1.75; stroke-dasharray: 5 4; }
 .taper-chart__rule line { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 3; }
@@ -197,3 +200,13 @@
 .taper-spread__dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; }
 .taper-spread__rule { stroke: var(--line); stroke-width: 1; }
 .taper-spread__name { font: var(--w-regular) var(--t-meta) var(--serif); fill: var(--ink); }
+
+/* Caregivers page: quiet group labels between the rows of ways to help. */
+.library .caregiver-guide__group {
+  font-family: var(--sans);
+  font-size: var(--t-ui);
+  font-weight: var(--w-regular);
+  color: var(--ink-3);
+  margin: var(--s-6) 0 var(--s-2);
+}
+.library .caregiver-guide > section > p + .taper-practice { margin-top: var(--s-4); }

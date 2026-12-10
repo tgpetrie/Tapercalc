@@ -51,3 +51,17 @@ test('the two equivalence references differ by at most a factor of two', () => {
     assert.ok(row.low <= row.high, row.name);
   });
 });
+
+test('support weeks move between harder, settling and steadier stretches', async () => {
+  const { supportWeeks } = await import('./libraryFigures.js');
+  const weeks = supportWeeks();
+  assert.equal(weeks.length, 17);
+  const kinds = new Set(weeks.map(week => week.stretch));
+  assert.deepEqual([...kinds].sort(), ['harder', 'settling', 'steadier']);
+  // The hold at the end settles into a steadier window.
+  assert.equal(weeks.at(-1).stretch, 'steadier');
+  // A harder stretch is always followed by settling, never a sudden jump to steadier.
+  weeks.slice(1).forEach((week, i) => {
+    if (weeks[i].stretch === 'harder') assert.notEqual(week.stretch, 'steadier');
+  });
+});

@@ -135,3 +135,20 @@ export function equivalenceSpread(entries) {
     high: entry.ashtonMaxMg / entry.vaDodMg,
   }));
 }
+
+/**
+ * The waves illustration seen week by week from the outside, for the
+ * caregivers page. Each week is a harder stretch (the line is high), a
+ * settling one (coming down from a wave) or a steadier one.
+ */
+export const HARDER_FROM = 45;
+export const STEADIER_BELOW = 30;
+
+export function supportWeeks(weeks = 16) {
+  const { symptoms } = wavePattern(weeks * 7);
+  return Array.from({ length: weeks + 1 }, (_, week) => {
+    const level = symptoms[week * 7][1];
+    const stretch = level >= HARDER_FROM ? 'harder' : level < STEADIER_BELOW ? 'steadier' : 'settling';
+    return { week, day: week * 7, level, stretch };
+  });
+}

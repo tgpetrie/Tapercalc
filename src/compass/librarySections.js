@@ -50,18 +50,20 @@ export const TAPER_SUPPORT_STEPS = [
 export const LIBRARY_PAGES = [
   {
     escalation: 'full',
-    related: ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
+    related: ['guide-asam-benzodiazepine', 'guide-ashton-manual', 'waves', 'descent', 'behavioral-tools'],
     actions: [{ open: 'dependence-and-addiction', label: 'Read Addiction vs. Physical Dependence' }],
     id: 'caregivers', title: 'For Families, Friends & Caregivers', hint: 'recognize withdrawal and offer practical help',
-    intro: 'Physical dependence can develop even when benzodiazepines are taken as prescribed. It means the body has adapted to the medicine. Benzodiazepine use disorder involves difficulty controlling use and affects fewer than 2% of people taking these medicines, according to ASAM.',
+    feature: 'caregivers',
+    measure: 'wide',
+    tags: ['family', 'friends', 'partner', 'carer', 'caregiver', 'supporting someone', 'how to help', 'appointments'],
+    intro: 'Physical dependence can develop even when benzodiazepines are taken as prescribed. It means the body has adapted to the medicine. Benzodiazepine use disorder involves difficulty controlling use and affects fewer than 2% of people taking these medicines, according to ASAM. Someone tapering is usually doing something slow and careful, and the people around them can make it easier.',
     paragraphs: [
-      'Take symptoms seriously. Withdrawal can cause physical and emotional symptoms, including anxiety. Symptoms can improve and then flare again. Some people call these stretches waves and windows. A Rest Point can last several months while the person and their care team assess stability.',
-      'Ask what would help today. You can offer a ride, help write down symptoms, take notes during a visit with permission, or pick up a prescription. Let the person decide what support they want and what they share.',
+      'Take symptoms seriously, and let the person decide what support they want and what they share. This page shows what a taper can look like from the outside and some practical ways to help on harder and steadier days.',
     ],
-    topics: [
-      ['Offer help without pressure', 'Ask what would make the next step easier. Offer two choices, such as quiet company or bringing a washcloth. Give the person time to decide and honor a request to pause.'],
-    ],
-    links: [['ASAM patient guide', CLINICAL_RESOURCES.patient]], categories: [],
+    links: [['ASAM patient guide', CLINICAL_RESOURCES.patient],
+      ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations'],
+      ['NAMI Family Support Groups (U.S.)', 'https://www.nami.org/support-groups/nami-family-support-group/']],
+    categories: [],
   },
   {
     related: ['guide-asam-benzodiazepine', 'guide-nice-ng215', 'guide-ashton-manual'],
