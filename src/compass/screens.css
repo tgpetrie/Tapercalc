@@ -486,38 +486,62 @@
 .compass .measure-row > .measurement { margin: 0 0 12px; padding: 0; border: 0; background: none; box-shadow: none; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
 .compass .measure-row__note { margin: 12px 0 0; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
 
-/* Dose log: a notebook check-off row, entries as hairline rows, the earlier-day stepper on request. */
+/* Dose log: one clear ink-outline action that logs today's dose in a single tap; entries as hairline rows. */
 .compass .page .today-dose .dose-log { margin: 24px 0 0; padding: 0; border: 0; }
-.compass .page .today-dose .dose-log h2 { margin: 0 0 6px; font: 400 14px/1.45 var(--sans); color: var(--ink-faint); }
-.compass .check-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.compass .page .today-dose .dose-log h2 { margin: 0 0 10px; font: 400 14px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .took-dose {
+  display: block;
   width: 100%;
   min-height: 52px;
-  padding: 10px 3px;
-  border: 0;
-  border-block: 1px solid var(--hairline);
-  border-radius: 0;
-  background: none;
+  padding: 12px 20px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: transparent;
   color: var(--ink);
-  text-align: start;
+  font: 400 19px/1.3 var(--serif);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: center;
   cursor: pointer;
+  transition: background-color var(--dur-fast, 140ms) var(--ease, ease);
 }
-.compass .check-row:hover { background: var(--paper-2, var(--bg-surface)); }
-.compass .check-row__box {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--ink-2, var(--ink-soft));
-  border-radius: 4px;
-  font: 400 15px/1 var(--sans);
-  color: var(--ink);
+.compass .took-dose:hover { background: var(--paper-2, var(--bg-surface)); }
+.compass .took-dose:disabled { opacity: .6; cursor: default; }
+.compass .took-dose--quiet { border-color: var(--action-border); font-size: 17px; }
+.compass .took-dose--done {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-color: var(--sage, var(--ink));
+  background: var(--wash, var(--paper-2));
+  cursor: default;
 }
-.compass .check-row__text { font: 400 17px/1.35 var(--serif); }
-.compass .check-row__meta { margin-inline-start: auto; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); text-align: right; }
+.compass .took-dose--done > * { position: relative; }
+.compass .took-dose__check path { fill: none; stroke: var(--sage, var(--ink)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* Just tapped: wash sweeps across the button, then the check draws itself. */
+.compass .took-dose--fresh { background: transparent; }
+.compass .took-dose--fresh::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--wash, var(--paper-2));
+  transform-origin: left center;
+  animation: took-dose-fill 560ms var(--ease, ease) both;
+}
+.compass .took-dose--fresh .took-dose__check path { stroke-dasharray: 24; animation: took-dose-check 360ms 480ms var(--ease, ease) both; }
+.compass .took-dose--fresh > span { animation: took-dose-fade 260ms 420ms var(--ease, ease) both; }
+@keyframes took-dose-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes took-dose-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes took-dose-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .compass .took-dose--fresh { background: var(--wash, var(--paper-2)); }
+  .compass .took-dose--fresh::before, .compass .took-dose--fresh .took-dose__check path, .compass .took-dose--fresh > span { animation: none; }
+  .compass .took-dose--fresh::before { display: none; }
+}
+.compass .took-dose__note { margin: 8px 0 0; font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .page .dose-log .dose-log__entry-links { display: inline-flex; gap: 20px; }
 .compass .dose-log .notebook-actions .margin-link { min-height: 44px; font-size: 14px; }
 .compass .page .dose-log .dose-log__entries { margin: 0; padding: 0; list-style: none; }
 .compass .page .dose-log .dose-log__entry { padding: 10px 3px; border-bottom: 1px solid var(--hairline); background: none; border-radius: 0; }
@@ -580,7 +604,25 @@
 .compass .path__actions { margin-top: 24px; }
 .compass .path__actions .margin-link { min-height: 44px; font-size: 15px; }
 
-/* ── The dock never covers content: generous clearance under every scrolling screen. ── */
+/* ── The dock is a flush bar at the bottom edge, on paper with one hairline above it. It never floats
+   over the page as a pill; content scrolls behind a solid edge and always clears it at rest. ── */
+.compass .dock {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: none;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: none;
+}
+:root:has(.compass .dock) .variant-switcher { inset-block-end: calc(72px + env(safe-area-inset-bottom, 0px)); }
+
+/* ── Clearance under every scrolling screen so the last row sits above the bar. ── */
 .compass:has(.dock) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .compass:has(.dock) .page { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .compass:has(.dock) :is(.page, .today, .path, .calculator, .maptable, .library) > :last-child { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
@@ -669,3 +711,4 @@ html:has(.compass .dock) { scroll-padding-bottom: calc(96px + env(safe-area-inse
   color: var(--ink-2, var(--ink-soft));
 }
 .compass .page.calculator .clinical-fields > .welcome__field > :is(input, select) { width: min(100%, 11rem); }
+.compass .page .dose-log :is(.took-dose--done, .took-dose__note, .took-dose--quiet) + .dose-log__entries { margin-top: 10px; }

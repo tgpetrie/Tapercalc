@@ -50,7 +50,7 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(page.getByText('1.5 tablets')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Compass home' })).toHaveAccessibleDescription('Resting steadily');
 
-  await page.getByRole('button', { name: 'Log dose taken' }).click();
+  await page.getByRole('button', { name: /^(Different amount or time|Log a dose for today)$/ }).click();
   await page.getByRole('spinbutton', { name: 'Actual dose (mg)' }).fill('1.5');
   await page.getByRole('button', { name: 'Save dose entry' }).click();
   await expect(page.locator('.dose-log .ink-mark--new path')).toHaveCSS('animation-name', 'none');

@@ -116,13 +116,48 @@ function DoseLog({ state, recordedDoses, actions, today, suggestedDose }) {
     }
   }
 
+  async function takeNow() {
+    if (saving) return;
+    const dose = {
+      id: crypto.randomUUID(), date: today, medication: state.medication, time: localClockTime(),
+      actual: suggestedDose, planned: suggestedDose, recordedAt: new Date().toISOString(),
+    };
+    setSaving(true);
+    setError('');
+    try {
+      await actions.saveDoseEntry(dose);
+      setConfirmed(previous => ({ id: dose.id, revision: (previous?.revision || 0) + 1, undoable: true }));
+    } catch {
+      setError('The dose could not be saved. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const dayWord = date === today ? 'today' : longDate(date);
+  const oneTap = date === today && !taken && Number.isFinite(suggestedDose) && suggestedDose > 0;
+  const openForm = (extra = {}) => edit({
+    id: crypto.randomUUID(), medication: state.medication, time: localClockTime(), isNew: true,
+    ...(date === today && suggestedDose != null ? { actual: suggestedDose } : {}), ...extra,
+  });
   return <section className="day-section dose-log" aria-labelledby="dose-log-title">
     <h2 id="dose-log-title">Dose log</h2>
 
     {earlier && <DayStepper label="Logging for" value={date} max={today} today={today} disabled={saving}
       onChange={next => { setDate(next); edit(null); }} />}
 
+    {taken && date === today && <div className={`took-dose took-dose--done${confirmed?.undoable ? ' took-dose--fresh' : ''}`}
+        key={confirmed?.revision || 'done'} aria-hidden="true">
+        <svg className="took-dose__check" viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+        <span>Taken today{Number.isFinite(rows.find(entry => entry.actual != null)?.actual) ? ` · ${fmtDose(rows.find(entry => entry.actual != null).actual)}` : ''}</span>
+      </div>}
+      {!editing && (oneTap ? <>
+        <button type="button" className="took-dose" disabled={saving} onClick={takeNow}>
+          {saving ? 'Saving…' : `I took ${fmtDose(suggestedDose)}`}
+        </button>
+        <p className="took-dose__note">Saves today’s dose with the time now. Tap once; you can edit or undo it.</p>
+      </> : !taken || date !== today ? <button type="button" className="took-dose took-dose--quiet" disabled={saving}
+        onClick={() => openForm()}>{date <= today ? `Log a dose for ${dayWord}` : 'Add planned dose'}</button> : null)}
     {rows.length > 0 && <ul className="dose-log__entries">
       {rows.map(entry => {
         const time = formatClockTime(entry.time, state.timeFormat);
@@ -136,8 +171,12 @@ function DoseLog({ state, recordedDoses, actions, today, suggestedDose }) {
             {entry.actual != null && ` · Taken ${fmtDose(entry.actual)}`}
             {entry.planned != null && ` · Planned ${fmtDose(entry.planned)}`}
           </p>
-          <button className="margin-link" type="button" disabled={saving} onClick={() => edit(entry)}
-            aria-label={`Edit dose entry for ${entry.medication}${time ? ` at ${time}` : ''}`}>Edit</button>
+          <span className="dose-log__entry-links">
+            <button className="margin-link" type="button" disabled={saving} onClick={() => edit(entry)}
+              aria-label={`Edit dose entry for ${entry.medication}${time ? ` at ${time}` : ''}`}>Edit</button>
+            {saved && confirmed.undoable && <button className="margin-link" type="button" disabled={saving}
+              onClick={() => { actions.removeDoseEntry(entry.id); setConfirmed(null); }}>Undo</button>}
+          </span>
         </li>;
       })}
     </ul>}
@@ -170,15 +209,10 @@ function DoseLog({ state, recordedDoses, actions, today, suggestedDose }) {
         </div>
       </fieldset>
     </form> : <>
-      <button type="button" className="check-row" aria-pressed={taken} onClick={() => edit({
-        id: crypto.randomUUID(), medication: state.medication, time: localClockTime(), isNew: true,
-        ...(date === today && suggestedDose != null ? { actual: suggestedDose } : {}),
-      })}>
-        <span className="check-row__box" aria-hidden="true">{taken ? '✓' : ''}</span>
-        <span className="check-row__text">{date <= today ? 'Log dose taken' : 'Add planned dose'}</span>
-        <span className="check-row__meta num">{taken ? `logged ${dayWord}` : date === today && suggestedDose != null ? `${fmtDose(suggestedDose)} · not yet today` : `nothing logged ${dayWord}`}</span>
-      </button>
+      {error && <p className="caution" role="alert">{error}</p>}
       <p className="notebook-actions">
+        {oneTap && <button type="button" className="margin-link" onClick={() => openForm()}>Different amount or time</button>}
+        {taken && date === today && <button type="button" className="margin-link" onClick={() => openForm({ actual: undefined })}>Log another dose</button>}
         <button type="button" className="margin-link" aria-expanded={earlier} onClick={() => {
           if (earlier) setDate(today);
           setEarlier(!earlier);

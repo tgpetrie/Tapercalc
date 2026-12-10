@@ -17,7 +17,7 @@ test('saving a dose confirms the time, supports editing, and applies the clock s
   await page.setViewportSize({ width: 375, height: 812 });
   await startToday(page);
   const doseLog = page.getByRole('region', { name: 'Dose log' });
-  await doseLog.getByRole('button', { name: 'Log dose taken' }).click();
+  await doseLog.getByRole('button', { name: 'Different amount or time' }).click();
   const time = doseLog.getByLabel('Dose time');
   await expect(time).toHaveAttribute('type', 'time');
   await expect(time).toHaveValue('14:35');
@@ -79,4 +79,17 @@ test('feeling and note controls confirm saved changes and keep canceled edits ou
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
   await page.getByRole('main').getByRole('button', { name: 'Journal', exact: true }).click();
   await expect(page.getByText('A quieter afternoon.')).toBeVisible();
+});
+
+test('one tap logs today’s dose, shows it landed, and can be undone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await startToday(page);
+  const doseLog = page.getByRole('region', { name: 'Dose log' });
+  await doseLog.getByRole('button', { name: 'I took 4 mg' }).click();
+  await expect(doseLog.getByRole('status')).toHaveText('Dose logged at 2:35 PM');
+  await expect(doseLog.locator('.took-dose--done')).toContainText('Taken today · 4 mg');
+  await expect(doseLog.getByRole('button', { name: 'I took 4 mg' })).toHaveCount(0);
+  await doseLog.getByRole('button', { name: 'Undo' }).click();
+  await expect(doseLog.getByRole('button', { name: 'I took 4 mg' })).toBeVisible();
+  await expect(doseLog.locator('.took-dose--done')).toHaveCount(0);
 });
