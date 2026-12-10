@@ -81,7 +81,13 @@ export const LIBRARY_PAGES = [
     title: 'How Tapering Works',
     evidence: 'guideline',
     hint: 'published guidance and ways to describe a taper',
-    intro: 'A linear taper takes off the same amount each time. A proportional taper takes a share of the latest dose, which makes each reduction smaller as the dose falls. Read the guides below to see how these patterns relate to hyperbolic tapering and how to discuss them with a prescriber.',
+    feature: 'taper-shapes',
+    measure: 'wide',
+    intro: 'Every taper is a series of steps down. How large each step is, and how long you stay on it, shapes how the route feels. This page sets three common shapes side by side, linear, proportional and hyperbolic, so you can talk them through with your prescriber.',
+    links: [
+      ['Horowitz & Taylor (2019), Tapering of SSRI treatment, The Lancet Psychiatry', 'https://doi.org/10.1016/S2215-0366(19)30032-X'],
+      ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations'],
+    ],
     categories: ['Medication / Taper Education'],
   },
   {

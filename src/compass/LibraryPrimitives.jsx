@@ -93,3 +93,45 @@ export function LinkList({ title, items }) {
     </ul>
   </section>;
 }
+
+const RELATED_GROUP_ORDER = ['guidance', 'library', 'tools'];
+const RELATED_GROUP_LABELS = {
+  guidance: 'Published guidance',
+  library: 'More in the Library',
+  tools: 'Tools to use',
+};
+
+// Which shelf a related item sits on: clinical guides, other Library pages,
+// or a printable or tool. An item can also name its group.
+export function relatedGroup(item) {
+  if (item.group) return item.group;
+  if (String(item.id || '').startsWith('guide-')) return 'guidance';
+  if (String(item.id || '').startsWith('print-')) return 'tools';
+  return 'library';
+}
+
+// Related reading, in the same hairline rows as the Library index. The whole
+// row opens the page. When the items span more than one shelf, each shelf
+// gets a quiet label so a long list reads as two or three short ones.
+export function RelatedReading({ title = 'Related reading', items }) {
+  const id = useId();
+  if (!items.length) return null;
+  const groups = RELATED_GROUP_ORDER
+    .map(key => ({ key, items: items.filter(item => relatedGroup(item) === key) }))
+    .filter(group => group.items.length);
+  const labelled = groups.length > 1;
+  return <section className="library-related" aria-labelledby={id}>
+    <h3 id={id}>{title}</h3>
+    {groups.map(group => <div key={group.key} className="library-related__group">
+      {labelled && <p className="library-related__label" id={`${id}-${group.key}`}>{RELATED_GROUP_LABELS[group.key]}</p>}
+      <ul aria-labelledby={labelled ? `${id}-${group.key}` : id}>
+        {group.items.map(item => <li key={item.id || item.title}>
+          <button type="button" className="library-related__row" onClick={item.onOpen}>
+            <span className="library-related__title">{item.title}</span>
+            {item.hint && <span className="library-related__hint">{item.hint}</span>}
+          </button>
+        </li>)}
+      </ul>
+    </div>)}
+  </section>;
+}

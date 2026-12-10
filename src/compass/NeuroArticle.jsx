@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import NeuroPlate from './NeuroPlates.jsx';
 import { EvidenceBadge } from './LibraryIndex.jsx';
-import { LinkList } from './LibraryPrimitives.jsx';
+import { LinkList, RelatedReading } from './LibraryPrimitives.jsx';
 import { sourceLink, sourceMeta } from './neuroplasticityGuides.js';
 import './neuro-article.css';
 
@@ -81,7 +81,7 @@ export default function NeuroArticle({ guide, onBack, onOpenSection, relatedEntr
       {guide.actions.map(action => <button key={action.open} className="margin-link" type="button"
         onClick={() => onOpenSection(action.open)}>{action.label}</button>)}
     </div>}
-    <LinkList title="Related reading" items={related} />
+    <RelatedReading items={related} />
     <LinkList title="Sources and further reading" items={sources} />
   </article>;
 }

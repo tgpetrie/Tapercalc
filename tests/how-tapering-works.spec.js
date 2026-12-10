@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+
+async function openHowTaperingWorks(page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: /guides →/ }).click();
+  await page.getByRole('button', { name: /How Tapering Works/ }).first().click();
+  await expect(page.getByRole('heading', { level: 2, name: 'How Tapering Works' })).toBeVisible();
+}
+
+test('How Tapering Works compares linear, proportional and hyperbolic routes', async ({ page }) => {
+  await openHowTaperingWorks(page);
+  for (const name of ['Linear: the same amount each time', 'Proportional: a share of the latest dose', 'Hyperbolic: even changes in effect'])
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  const figure = page.getByRole('figure', { name: 'Two routes to zero, ten steps each' });
+  await figure.scrollIntoViewIfNeeded();
+  await expect(figure.locator('svg.is-drawn')).toHaveCount(2);
+  await expect(figure.getByText('Step 7 of 10')).toBeVisible();
+  await figure.getByRole('button', { name: 'step →' }).click();
+  await expect(figure.getByText('Step 8 of 10')).toBeVisible();
+  await expect(figure.getByText('20% of the starting dose · effect 44.4%')).toBeVisible();
+  await figure.getByText('See the numbers').click();
+  await expect(figure.getByRole('table')).toBeVisible();
+});
+
+test('How Tapering Works charts are complete at once with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openHowTaperingWorks(page);
+  const label = page.getByRole('figure', { name: 'How much of the current dose each step takes' }).locator('.taper-chart__label').first();
+  await expect(label).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('button', { name: 'Draw again' }).first()).toBeHidden();
+});
+
+test('Related reading is grouped into published guidance and the Library', async ({ page }) => {
+  await openHowTaperingWorks(page);
+  const related = page.getByRole('region', { name: 'Related reading' });
+  await expect(related.getByText('Published guidance')).toBeVisible();
+  await expect(related.getByText('More in the Library')).toBeVisible();
+  await expect(related.getByRole('list', { name: 'Published guidance' }).getByRole('listitem')).toHaveCount(4);
+  await related.getByRole('button', { name: /The Maudsley Deprescribing Guidelines/ }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(/Maudsley|Smaller Steps/);
+});

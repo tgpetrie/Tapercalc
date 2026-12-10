@@ -5,7 +5,8 @@ import Summary from './Summary.jsx';
 import EquivalenceReference, { ClinicNotes } from './EquivalenceReference.jsx';
 import { STARTER_RESOURCES, RESOURCE_CATEGORIES, SUPPORT_DIRECTORY,
   CURATED_VIDEOS, VIDEO_TOPICS, filterResources } from '../data/resources.js';
-import { BottomLine, DefinitionList, EscalationList, LinkList, ReferenceRows, StepList } from './LibraryPrimitives.jsx';
+import { BottomLine, DefinitionList, EscalationList, LinkList, ReferenceRows, RelatedReading, StepList } from './LibraryPrimitives.jsx';
+import TaperShapes from './TaperShapes.jsx';
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
@@ -211,13 +212,14 @@ function Section({ section, onBack, onOpenSection, onOpenExercise, onNavigate, h
   }, [section.focusHeading]);
 
   return (
-    <div className="reading">
+    <div className="reading" data-measure={section.measure || 'default'}>
       <button className="back-link" onClick={onBack}>← Back to Library</button>
       <h2 ref={headingRef} tabIndex={section.focusHeading ? -1 : undefined}>{section.title}</h2>
       {section.evidence && <EvidenceBadge kind={section.evidence} />}
       {section.intro && <p>{section.intro}</p>}
       {section.boundary && <BottomLine title={section.boundary.title}>{section.boundary.text}</BottomLine>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+      {section.feature === 'taper-shapes' && <TaperShapes onOpenSection={onOpenSection} />}
       {symptoms && <SymptomExercises key={section.id} symptoms={symptoms} onOpenExercise={onOpenExercise} />}
       {section.definitions && <DefinitionList items={section.definitions} />}
       {referenceRows ? <ReferenceRows rows={section.topics.map(([name, text, links]) =>
@@ -243,7 +245,7 @@ function Section({ section, onBack, onOpenSection, onOpenExercise, onNavigate, h
           {action.row.map(item => <LibraryAction key={item.open || item.tab} action={item} {...actionProps} />)}
         </div>
         : <LibraryAction key={action.open || action.tab} action={action} {...actionProps} />)}
-      <LinkList title="Related reading" items={related} />
+      <RelatedReading items={related} />
       <LinkList title="Sources and further reading" items={sources} />
     </div>
   );
