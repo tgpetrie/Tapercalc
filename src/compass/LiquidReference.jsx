@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BottomLine } from './LibraryPrimitives.jsx';
 import { SourceAttribution } from './ClinicalGuide.jsx';
+import { MeasuringStepsFigure } from './LibraryFigures.jsx';
 
 const products = [
   ['Antidepressants', 'Escitalopram', 'Oral solution', '5 mg / 5 mL', '1 mg/mL', '82d793ee-4039-45fc-ac83-4bd5235f00aa'],
@@ -18,7 +19,7 @@ export default function LiquidReference({ onBack, onLog, onVideos, sources = [] 
   const [query, setQuery] = useState('');
   const filtered = products.filter(([group, name]) =>
     (category === 'All' || group === category) && name.toLowerCase().includes(query.trim().toLowerCase()));
-  return <article className="reading">
+  return <article className="reading" data-measure="wide">
     <button className="back-link" type="button" onClick={onBack}>← Back to Library</button>
     <h2>Liquid &amp; Micro-Tapering Formulations</h2>
     <p>Start with your regular pharmacy. Ask whether it can order a manufactured oral liquid for your medicine and what it would cost with or without insurance. Availability and coverage vary by product and plan.</p>
@@ -40,6 +41,7 @@ export default function LiquidReference({ onBack, onLog, onVideos, sources = [] 
     <p>If a commercial product cannot meet your clinical needs, ask your prescriber and a licensed compounding pharmacy about a patient-specific prescription. Compounded drugs are not FDA-approved. Confirm concentration, beyond-use date, storage, refills, cost, and what the supplied syringe can measure reliably.</p>
     <h3>What microtapering means</h3>
     <p>Microtapering spreads reductions into very small steps. A 2026 evidence review found no controlled trials of benzodiazepine microtapering in the studies it examined. Ask your care team what they can monitor and what doses your pharmacist can supply and measure reliably.</p>
+    <MeasuringStepsFigure />
     <h3>Bring the bottle and syringe to the pharmacy</h3>
     <p>Ask the pharmacist to confirm the concentration in mg/mL, the prescribed dose in mg, and where it lands in mL on the supplied oral syringe. Have them show you the correct plunger edge and demonstrate it back. Confirm whether to shake or dilute your product. Recheck the markings if the concentration or device changes.</p>
     <BottomLine label="Use your pharmacist’s instructions">Use the label and pharmacist’s instructions for your bottle. Ask before crushing tablets, opening capsules, or mixing medication into liquid at home.</BottomLine>

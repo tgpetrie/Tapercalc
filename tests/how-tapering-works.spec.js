@@ -58,3 +58,22 @@ for (const [page_, figures] of [
     }
   });
 }
+
+test('Liquid and Equivalents pages draw their figures', async ({ page }) => {
+  for (const [name, figure] of [[/Liquid & Micro-Tapering/, 'Why small steps can need a liquid'],
+    [/ASAM Dose-Equivalents Explorer/, 'How far apart the two references are']]) {
+    await page.goto('/');
+    await page.getByRole('button', { name: /guides →/ }).click();
+    await page.getByRole('button', { name }).first().click();
+    const el = page.getByRole('figure', { name: figure });
+    await el.scrollIntoViewIfNeeded();
+    await expect(el.locator('svg.is-drawn')).toBeVisible();
+  }
+});
+
+test('step links announce the new values', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /guides →/ }).click();
+  await page.getByRole('button', { name: /How Tapering Works/ }).first().click();
+  await expect(page.locator('.taper-readout[aria-live="polite"]')).toHaveCount(2);
+});

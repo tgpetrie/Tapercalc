@@ -107,3 +107,31 @@ export function compassProjection({ weeks = 40, everyWeeks = 2, share = 10, rest
   }
   return { points, walked, ahead, rests, todayWeek };
 }
+
+/**
+ * The end of a 10% proportional route, from half the starting dose, when each
+ * amount has to be made from tablet pieces (an eighth of the starting dose
+ * here) or can be measured from a liquid (to 1% of the starting dose).
+ * Points are [step, percent].
+ */
+export function measuringSteps({ from = 50, share = 10, steps = 20, piece = 12.5, liquid = 1 } = {}) {
+  const exact = Array.from({ length: steps + 1 }, (_, i) => from * (1 - share / 100) ** i);
+  const roundTo = unit => value => Math.round(value / unit) * unit;
+  return {
+    exact,
+    tablet: exact.map(roundTo(piece)),
+    liquid: exact.map(roundTo(liquid)),
+    piece,
+    liquidUnit: liquid,
+  };
+}
+
+/** Ashton's estimate as a multiple of the VA/DoD one, for each medicine. */
+export function equivalenceSpread(entries) {
+  return entries.map(entry => ({
+    id: entry.id,
+    name: entry.name,
+    low: entry.ashtonMinMg / entry.vaDodMg,
+    high: entry.ashtonMaxMg / entry.vaDodMg,
+  }));
+}

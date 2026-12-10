@@ -34,3 +34,20 @@ test('the projection splits at today and includes rest points', () => {
   assert.deepEqual(rests[0], [8, 14]);
   for (let i = 1; i < ahead.length; i += 1) assert.ok(ahead[i][1] <= ahead[i - 1][1]);
 });
+
+import { measuringSteps, equivalenceSpread } from './libraryFigures.js';
+import { ASAM_EQUIVALENTS } from './equivalents.js';
+
+test('tablet pieces move in whole pieces while liquid follows the plan', () => {
+  const { exact, tablet, liquid, piece } = measuringSteps();
+  tablet.forEach(value => assert.equal(value % piece, 0));
+  liquid.forEach((value, i) => assert.ok(Math.abs(value - exact[i]) <= 0.5));
+  assert.equal(tablet.at(-1), 0);
+});
+
+test('the two equivalence references differ by at most a factor of two', () => {
+  equivalenceSpread(ASAM_EQUIVALENTS).forEach(row => {
+    assert.ok(row.low >= 0.5 && row.high <= 2, row.name);
+    assert.ok(row.low <= row.high, row.name);
+  });
+});

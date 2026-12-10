@@ -141,10 +141,10 @@
 }
 
 @media print {
-  .taper-chart__reveal { animation: none; transform: none; }
-  .taper-chart__plot :is(.taper-chart__label, .taper-chart__marker) { opacity: 1; animation: none; }
-  .taper-stepper, .taper-figure__replay { display: none; }
-  .library .taper-numbers { display: block; }
+  .taper-chart__reveal, .taper-chart__plot.is-drawn .taper-chart__reveal { animation: none; transform: none; }
+  .taper-chart__plot :is(.taper-chart__label, .taper-chart__marker, .taper-chart__note),
+  .taper-chart__plot.is-drawn :is(.taper-chart__label, .taper-chart__marker, .taper-chart__note) { opacity: 1; animation: none; }
+  .library .taper-stepper, .library .taper-figure__replay, .library .taper-numbers summary { display: none; }
 }
 
 /* Series used by the other Library figures. Solid ink is what was recorded,
@@ -174,7 +174,6 @@
 @media (prefers-reduced-motion: reduce) {
   .taper-chart__note, .taper-chart__plot.is-drawn .taper-chart__note { animation: none; opacity: 1; }
 }
-@media print { .taper-chart__note { opacity: 1; animation: none; } }
 /* A figure that follows the page's opening paragraphs. */
 .library .reading > .taper-figure + .taper-figure { margin-block-start: var(--s-7); }
 .library .taper-legend {
@@ -189,3 +188,12 @@
 }
 .library .taper-legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
 .library .taper-legend svg { overflow: visible; }
+
+/* Liquid figure and the equivalents spread. */
+.taper-chart__series--exact .taper-chart__line { stroke: var(--pencil); stroke-width: 1.5; stroke-dasharray: 1 3; }
+.taper-chart__series--tablet .taper-chart__line { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.taper-chart__series--liquid .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--spread .taper-chart__line { stroke: var(--accent); stroke-width: 2; }
+.taper-spread__dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; }
+.taper-spread__rule { stroke: var(--line); stroke-width: 1; }
+.taper-spread__name { font: var(--w-regular) var(--t-meta) var(--serif); fill: var(--ink); }

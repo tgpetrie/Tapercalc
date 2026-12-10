@@ -11,7 +11,7 @@ import './taper-shapes.css';
 
 export const pct = value => `${Math.round(value * 10) / 10}%`;
 
-function useWidth(fallback = 560) {
+export function useWidth(fallback = 560) {
   const ref = useRef(null);
   const [width, setWidth] = useState(fallback);
   useLayoutEffect(() => {
@@ -39,7 +39,7 @@ export function useDrawOnView() {
     if (typeof IntersectionObserver === 'undefined') { setDrawn(true); return undefined; }
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) { setDrawn(true); observer.disconnect(); }
-    }, { threshold: 0.35 });
+    }, { threshold: 0.1 });
     observer.observe(node);
     return () => observer.disconnect();
   }, [drawn]);
@@ -163,14 +163,25 @@ export function StepButtons({ step, min = 0, max, onStep, label, describe }) {
   </div>;
 }
 
-export function Readout({ rows }) {
-  return <dl className="taper-readout">
+// Live when it follows step links, so the new values are read out.
+export function Readout({ rows, live = false }) {
+  return <dl className="taper-readout" aria-live={live ? 'polite' : undefined} aria-atomic={live ? 'true' : undefined}>
     {rows.map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}
   </dl>;
 }
 
 export function NumbersTable({ caption, head, rows }) {
-  return <details className="taper-numbers">
+  // Printed pages show every table, even the ones folded away on screen.
+  const ref = useRef(null);
+  useEffect(() => {
+    let wasOpen = false;
+    const before = () => { wasOpen = ref.current?.open; if (ref.current) ref.current.open = true; };
+    const after = () => { if (ref.current) ref.current.open = wasOpen; };
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+  }, []);
+  return <details className="taper-numbers" ref={ref}>
     <summary>See the numbers</summary>
     <table>
       <caption>{caption}</caption>

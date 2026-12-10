@@ -45,7 +45,7 @@ export function TwoRoutesFigure() {
           describe="Seen as effect, the picture flips. The linear route barely changes the effect at first, then drops steeply in its last steps. The hyperbolic route lowers the effect by the same amount at every step." />
         <StepButtons step={step} max={steps} onStep={setStep} label="Move through the steps"
           describe={value => (value === 0 ? 'Starting dose' : `Step ${value} of ${steps}`)} />
-        <Readout rows={[
+        <Readout live rows={[
           ['Linear', `${pct(LINEAR[step])} of the starting dose · effect ${pct(LINEAR_EFFECT[step])}`],
           ['Hyperbolic', `${pct(HYPERBOLIC[step])} of the starting dose · effect ${pct(HYPERBOLIC_EFFECT[step])}`],
         ]} />
@@ -76,7 +76,7 @@ export function ShareRemovedFigure() {
         describe="A linear route of twenty equal steps takes 5% of the dose at first, then a larger and larger share, ending with the whole remaining dose. A 10% proportional route takes the same share every time." />
       <StepButtons step={step} min={1} max={steps} onStep={pickStep} label="Move through the steps"
         describe={value => `Step ${value} of ${steps}`} />
-      <Readout rows={[
+      <Readout live rows={[
         ['Linear', `step ${step} takes ${pct(LINEAR_SHARE[step - 1])} of what was left (${pct(FINE_LINEAR[step - 1])} → ${pct(FINE_LINEAR[step])})`],
         ['Proportional', `step ${step} takes ${pct(PROPORTIONAL_SHARE[step - 1])} of what was left (${pct(PROPORTIONAL[step - 1])} → ${pct(PROPORTIONAL[step])})`],
       ]} />
@@ -123,9 +123,9 @@ export default function TaperShapes({ onOpenSection }) {
     <section aria-labelledby="last-steps-title">
       <h3 id="last-steps-title">Why the last steps can feel the largest</h3>
       <p>
-        On a linear route, going from a tenth of the starting dose to zero is the same number of milligrams
-        as going from the full dose to nine tenths. In the illustration above the first of those changes moves
-        the effect by about 2 points. The last one moves it by about 29. That difference is one reason people
+        On a linear route, going from the full dose to nine tenths is the same number of milligrams as
+        going from a tenth of the starting dose to zero. In the illustration above the first of those changes
+        moves the effect by about 2 points. The last one moves it by about 29. That difference is one reason people
         often describe the end of a taper as the hardest part, and why guidelines suggest smaller steps as
         the dose falls.
       </p>

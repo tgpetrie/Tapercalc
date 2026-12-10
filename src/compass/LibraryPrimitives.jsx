@@ -104,7 +104,7 @@ const RELATED_GROUP_LABELS = {
 // Which shelf a related item sits on: clinical guides, other Library pages,
 // or a printable or tool. An item can also name its group.
 export function relatedGroup(item) {
-  if (item.group) return item.group;
+  if (RELATED_GROUP_ORDER.includes(item.group)) return item.group;
   if (String(item.id || '').startsWith('guide-')) return 'guidance';
   if (String(item.id || '').startsWith('print-')) return 'tools';
   return 'library';
