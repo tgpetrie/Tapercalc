@@ -12,8 +12,8 @@ const fullDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeri
 const when = iso => monthYear.format(new Date(iso));
 const range = (fromISO, toISO) => fromISO === toISO ? fullDate.format(new Date(toISO))
   : fromISO.slice(0, 4) === toISO.slice(0, 4)
-    ? `${shortDate.format(new Date(fromISO))} – ${fullDate.format(new Date(toISO))}`
-    : `${fullDate.format(new Date(fromISO))} – ${fullDate.format(new Date(toISO))}`;
+    ? `${shortDate.format(new Date(fromISO))} to ${fullDate.format(new Date(toISO))}`
+    : `${fullDate.format(new Date(fromISO))} to ${fullDate.format(new Date(toISO))}`;
 const VISIBLE_ROWS = 4;
 
 /**
@@ -124,6 +124,14 @@ export function rhythmValues(strategy, start) {
   };
 }
 
+/** Why a projection stopped before its goal, in words. */
+function unfinishedReason(plan) {
+  if (plan.endpointPending) return 'the last step to 0 mg needs the smallest dose change you can measure.';
+  if (plan.limitedByPrecision) return 'the next cut is too small to show at 0.001 mg.';
+  if (plan.horizonExceeded) return 'the goal falls past the end of this view.';
+  return 'the projection stops here.';
+}
+
 /**
  * Try other numbers against a route that is already being tracked. Every
  * change stays on this screen: nothing is saved and the route is untouched.
@@ -140,15 +148,17 @@ export function WhatIf({ start, startISO, strategy: saved, firstCutISO, route, o
   const changed = Object.keys(changes).length > 0;
   const line = plan => !plan || plan.issue || !plan.cuts ? 'These numbers do not draw a route.'
     : plan.arrivalISO ? `About ${spanWords(startISO, plan.arrivalISO)}, reaching ${mg(plan.target)} around ${when(plan.arrivalISO)}.`
-    : `About ${mg(plan.endDose)} by ${when(plan.endISO)}.`;
+    : `About ${mg(plan.endDose)} by ${when(plan.endISO)}, not yet at ${mg(plan.target)}: ${unfinishedReason(plan)}`;
   const difference = base.arrivalISO && next?.arrivalISO ? compareWords(base.arrivalISO, next.arrivalISO) : '';
   return <details className="what-if">
     <summary aria-describedby={`${title}-note`}>Try other numbers</summary>
     <p className="what-if__note" id={`${title}-note`}>
       Move these to see how the timing would change. Nothing is saved, and your route stays as it is.
     </p>
-    <RhythmSliders values={rhythmValues(tried, start)} showCut={strategy.shape === 'percent'}
+    <RhythmSliders values={rhythmValues(tried, start)} showCut={strategy.shape !== 'gentle'}
+      cutUnit={strategy.shape === 'linear' ? 'of today’s dose, each time' : 'of current dose'}
       onChange={patch => setChanges(previous => ({ ...previous, ...patch }))} />
+    {strategy.shape === 'gentle' && <p className="what-if__note">This route follows a gentle curve, so its cut size stays as it is here.</p>}
     <dl className="what-if__compare num" aria-live="polite">
       <div><dt>Your route from today</dt><dd>{line(base)}</dd></div>
       <div><dt>With these numbers</dt><dd>{changed ? <>{line(next)}{difference && ` That is ${difference}.`}</> : 'Move a slider to compare.'}</dd></div>

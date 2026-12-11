@@ -23,7 +23,7 @@ test('the calculator plans cycles of cuts and holds toward a low goal', async ({
   const first = plan.getByRole('listitem').first();
   await expect(first).toContainText('Cycle 1');
   await expect(first).toContainText('10 mg → 9.412 mg');
-  await expect(first).toContainText('3 cuts, Jan 11 – Jan 25, 2027 · then hold until Feb 22, 2027');
+  await expect(first).toContainText('3 cuts, Jan 11 to Jan 25, 2027 · then hold until Feb 22, 2027');
   await expect(plan.getByRole('listitem')).toHaveCount(4);
 
   // Mock edits: no saved draft yet, so nothing to compare against.

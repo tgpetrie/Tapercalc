@@ -400,7 +400,8 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
       {!openEnded && !g.future.paused && futureNodes.length > 0 && routeDose > 0 &&
         <WhatIf start={routeDose} startISO={today} strategy={state.strategy} firstCutISO={futureNodes[0].date}
           route={{ cuts: futureNodes.length, target: state.strategy.targetDose || 0, arrivalISO: g.future.arrivalISO,
-            endISO: futureNodes[futureNodes.length - 1].date, endDose: futureNodes[futureNodes.length - 1].dose }} />}
+            endISO: futureNodes[futureNodes.length - 1].date, endDose: futureNodes[futureNodes.length - 1].dose,
+            horizonExceeded: g.future.horizonExceeded, limitedByPrecision: g.future.limitedByPrecision }} />}
 
       <div className="path__actions">
         <button className="margin-link margin-link--ink" type="button" onClick={onOpenPlanning}>Adjust the route on the map table →</button>
