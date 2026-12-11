@@ -1,4 +1,4 @@
-const CACHE = 'compass-shell-v1';
+const CACHE = 'compass-shell-v2';
 const ROOT = new URL('./', self.location.href);
 const staticFiles = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const assetsPath = new URL('assets/', ROOT).pathname;

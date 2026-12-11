@@ -26,9 +26,9 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(header.getByText(/urgent warning signs/i)).toHaveCount(0);
   await fit(safetyLink);
   await expect(safetyLink).toHaveCSS('color', 'rgb(90, 83, 73)');
-  // The pages live in a floating pill dock at the bottom; the header carries only the wordmark and text links.
+  // The pages live in a floating pill dock at the bottom; the header carries only the mark, wordmark and text links.
   await expect(header.getByRole('button', { name: 'Compass home' })).toHaveText('Compass');
-  await expect(header.locator('svg')).toHaveCount(0);
+  await expect(header.locator('svg')).toHaveCount(1);
   const navBox = await nav.boundingBox();
   expect(navBox.y + navBox.height).toBeLessThanOrEqual(812);
   expect(navBox.y).toBeGreaterThan(700);

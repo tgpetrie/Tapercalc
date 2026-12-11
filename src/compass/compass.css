@@ -1334,10 +1334,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .welcome__brand .welcome__mark { margin: 0; }
 
 .logo { display: block; flex: none; fill: none; }
-.logo__ring { stroke: var(--ink); stroke-width: 2.6; }
-.logo__ink { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
-.logo__pencil { stroke: var(--pencil); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 5.5; }
-.logo__seam { fill: var(--accent); }
 
 .welcome__how { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.5rem;
   font-size: 0.92rem; line-height: 1.5; color: var(--ink-soft); max-width: 30rem; }
@@ -1376,8 +1372,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 @keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .logo--draw .logo__ring { --len: 140; stroke-dasharray: 140; animation: draw var(--dur-slow) var(--ease-calm) both; }
-  .logo--draw .logo__ink { --len: 20; stroke-dasharray: 20; animation: draw var(--dur-slow) var(--ease-calm) both; }
 }
 
 .settings__row { flex-wrap: wrap; }
@@ -1439,12 +1433,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   cursor: pointer;
 }
 .appbar__home:hover { color: var(--ink-soft); }
-.compass-mark { flex: none; }
-.compass-mark__needle {
-  transform-origin: 12px 12px;
-  transform: rotate(var(--needle-angle));
-  transition: transform var(--dur-slow) var(--ease-calm);
-}
+/* The mark: see Logo.jsx. Line weights are in its own 120 units. */
+.compass-mark { flex: none; stroke-linejoin: round; stroke-linecap: round; }
+.compass-mark__tablet { fill: var(--wash); stroke: var(--ink); stroke-width: 3; }
+.compass-mark__north { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.compass-mark__tick { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+.compass-mark__route { fill: none; stroke: var(--ink); stroke-width: 1.75; }
+.compass-mark__future { fill: none; stroke: var(--pencil); stroke-width: 1.5; stroke-dasharray: 2.5 3.5; }
+.compass-mark__step { fill: var(--wash); stroke: var(--ink-2); stroke-width: 1.25; }
+.compass-mark__ring { fill: none; stroke: var(--sage-ring); stroke-width: 1.5; }
+.compass-mark__here { fill: var(--sage); }
 .compass-footer {
   width: 100%;
   max-width: var(--workspace-max);
@@ -1483,7 +1481,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .compass:has(.appbar--with-pages) { --appbar-height: 108px; }
   .appbar { gap: 4px; }
   .appbar__home { font-size: 1rem; gap: 4px; }
-  .compass-mark { width: 20px; height: 20px; }
+  .compass-mark { width: 24px; height: 24px; }
   .tabbar { gap: 1px; }
   .tabbar button { width: 33px; padding: 0; }
   .tabbar button svg { display: block; }
@@ -2088,7 +2086,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.compass-mark__pin { fill: var(--color-hold); stroke: none; transition: opacity var(--dur-fast) var(--ease-calm); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -2194,9 +2191,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 
 .compass .tabbar button:is([aria-current='page'], .appbar__theme):hover,
 .compass .tabbar button[aria-current='page'],
-.compass-mark__needle {
-  color: var(--accent-brass-ink);
-}
 .tabbar button[aria-current='page'] { background: var(--accent-brass-wash); }
 .tabbar .appbar__theme svg { display: block; }
 

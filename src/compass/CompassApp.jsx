@@ -65,7 +65,7 @@ function ShellHeader({ tab, resting, theme, onTheme, onHome, onNavigate, onSignI
   return <>
     <header className={inApp ? 'appbar appbar--in-app' : 'appbar'}>
       <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home"
-        aria-description={resting ? 'Resting steadily' : undefined}>Compass</button>
+        aria-description={resting ? 'Resting steadily' : undefined}><CompassMark />Compass</button>
       <div className="appbar__links">
         {publicLinks.length > 0 && <nav className={links ? "appbar__pages appbar__pages--welcome" : "appbar__pages"} aria-label={links ? "Explore" : "Compass"}>
           {publicLinks.map(([id, label]) => <button key={id} type="button" className="appbar__link"

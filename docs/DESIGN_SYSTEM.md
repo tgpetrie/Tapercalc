@@ -2,7 +2,7 @@
 
 A taper planner that reads like a calm notebook. One column of serif text on warm paper, hairline rules, one sage wash per screen, and a floating pill dock. Everything else is a deviation.
 
-Sources: four screenshots (Today, Path, Plan / "Map table", Library). No logo was provided; the wordmark is "Compass" set in the serif at 18–19px. Do not draw a mark.
+Sources: four screenshots (Today, Path, Plan / "Map table", Library). The mark (added 2026-12-10) is the scored tablet with the route across it, from "Compass Logo" B1·S3 in Claude Design, set before the "Compass" serif wordmark at 18–19px. Use `src/compass/Logo.jsx` (themed) or `public/logo.svg`. It does not animate in the app, and no other mark is drawn.
 
 Files (in `design-system/`): `tokens.css` (all tokens, 3 themes) · `styles.css` (imports tokens) · `Compass Specimen.dc.html` (live specimen) · `Compass Home.dc.html` (public home, desktop + mobile). The app maps these tokens in `src/compass/compass.css`.
 

@@ -1,40 +1,20 @@
 import React from 'react';
 
 /**
- * The Compass mark: a ring, and inside it the Line — ink above, pencil
- * below — with you at the seam. Draws itself in once when `animate` is on.
+ * The Compass mark (B1·S3 in Claude Design, "Compass Logo"): a scored tablet
+ * with the route across it. Ink behind you, a sage node where you are, pencil
+ * ahead. Colours come from the theme tokens; it never moves.
+ * public/logo.svg and the app icons are the light version of the same drawing.
  */
-export default function Logo({ size = 56, animate = false, className = '' }) {
-  return (
-    <svg
-      className={`logo ${animate ? 'logo--draw' : ''} ${className}`}
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      role="img"
-      aria-label="Compass"
-    >
-      <circle className="logo__ring" cx="32" cy="32" r="22" />
-      <line className="logo__ink" x1="32" y1="12" x2="32" y2="32" />
-      <line className="logo__pencil" x1="32" y1="32" x2="32" y2="52" />
-      <circle className="logo__seam" cx="32" cy="32" r="4.4" />
-    </svg>
-  );
-}
-
-const NEEDLE_ANGLES = { home: 0, today: 0, path: 24, plan: -24, library: 42 };
-const NEEDLE_LABELS = { home: 'Home', today: 'Today', path: 'Path', plan: 'Calculator', library: 'Library' };
-
-export function CompassMark({ direction, resting = false }) {
-  const label = `Compass — ${resting ? 'Resting steadily' : NEEDLE_LABELS[direction]}`;
-  return <svg className="compass-mark" width="22" height="22" viewBox="0 0 24 24"
-    fill="none" stroke="currentColor" strokeWidth="1.25" role="img" aria-label={label}>
-    <title>{label}</title>
-    <circle cx="12" cy="12" r="9.5" />
-    <g className="compass-mark__needle" style={{ '--needle-angle': `${resting ? 90 : NEEDLE_ANGLES[direction]}deg` }}>
-      <path d="m12 5.5 2.6 6.5-2.6 6.5-2.6-6.5Z" strokeLinejoin="round" />
-      <path d="M9.4 12h5.2" />
-    </g>
-    <circle className="compass-mark__pin" cx="12" cy="12" r="1.5" opacity={resting ? 1 : 0} />
+export function CompassMark({ size = 28 }) {
+  return <svg className="compass-mark" width={size} height={size} viewBox="7 7 106 106" aria-hidden="true" focusable="false">
+    <circle className="compass-mark__tablet" cx="60" cy="60" r="50" />
+    <path className="compass-mark__north" d="M60 10v9" />
+    <path className="compass-mark__tick" d="M110 60h-7M60 110v-7M10 60h7" />
+    <path className="compass-mark__route" d="M17.4 34H42V52H50" />
+    <path className="compass-mark__future" d="M66 66C72 80 81 90 94 96" />
+    <path className="compass-mark__step" d="M42 30.7 45.3 34 42 37.3 38.7 34ZM78 80.7 81.3 84 78 87.3 74.7 84Z" />
+    <circle className="compass-mark__ring" cx="60" cy="60" r="10" />
+    <circle className="compass-mark__here" cx="60" cy="60" r="5.5" />
   </svg>;
 }
