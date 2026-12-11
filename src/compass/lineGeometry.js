@@ -24,16 +24,18 @@ export function buildGeometry(state, today = todayISO()) {
     || (future.steps.length ? future.steps[future.steps.length - 1].date : addDays(today, 120));
   const futureDays = Math.max(60, daysBetween(today, lastFutureISO));
 
+  // A long road ahead is a sketch: keep the pencil to about 360px so it never opens a tall gap under Today.
+  const ppdFuture = Math.min(PPD_FUTURE, 360 / futureDays);
   const doseToX = (dose) => X_ZERO + (dose / startDose) * (X_MAX - X_ZERO);
   const dayToY = (day) =>
     day <= todayDay
       ? TOP_PAD + (day - 1) * PPD_PAST
-      : TOP_PAD + (todayDay - 1) * PPD_PAST + (day - todayDay) * PPD_FUTURE;
+      : TOP_PAD + (todayDay - 1) * PPD_PAST + (day - todayDay) * ppdFuture;
   const isoToDay = (iso) => daysBetween(state.startDate, iso) + 1;
-  const height = dayToY(todayDay + futureDays) + 120;
+  const height = dayToY(todayDay + futureDays) + 28; // just room for the last label; no empty run under the pencil
   const pastHeight = dayToY(todayDay) + 40;
 
-  return { today, todayDay, future, doseToX, dayToY, isoToDay, height, pastHeight, startDose };
+  return { today, todayDay, future, doseToX, dayToY, isoToDay, height, pastHeight, startDose, ppdFuture };
 }
 
 /** Dose on a given day, from the event record. */

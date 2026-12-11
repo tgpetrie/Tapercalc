@@ -17,6 +17,9 @@ doc disagree, it wins; `docs/04_DESIGN_SYSTEM.md` is historical.
 - Titles are the serif (Palatino stack) at weight 400. No bold serif, no
   italics for emphasis, no ALL-CAPS labels beyond the one place-in-time
   marker per view.
+- Inputs are notebook fields (bottom hairline on paper, DayStepper for dates,
+  never a browser date picker); Today's dose sits on the paper with no card.
+  See §10 of the contract.
 - One sage wash and at most one filled button per screen; everything else is
   a text link.
 - Motion is fades and colour only, using `--ease` and the `--dur-*` tokens,

@@ -130,7 +130,8 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   await elena.mark('rough and poor sleep logged');
 
   const restSection = page.getByRole('region', { name: 'Rest Point' });
-  const openForm = restSection.getByRole('button', { name: /Rest Point/i }).first();
+  // Today offers the Rest Point as a quiet action right under the dose.
+  const openForm = page.getByRole('button', { name: 'Hold this dose longer', exact: true });
   await elena.tap(openForm, 'Open the Rest Point form');
   await mobileTargets(page);
   await elena.tap(page.getByRole('button', { name: 'Log Rest Point' }), 'Log Rest Point (14-day default)');

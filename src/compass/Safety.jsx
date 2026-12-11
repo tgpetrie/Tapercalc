@@ -87,8 +87,11 @@ export function RestPointForm({ onSave, onCancel, openAllowed = true, compact = 
   </form>;
 }
 
-export function RestPointEntry({ state, onSave, compact }) {
-  const [formOpen, setFormOpen] = useState(false);
+export function RestPointEntry({ state, onSave, compact, open, onOpenChange }) {
+  const [localOpen, setLocalOpen] = useState(false);
+  const controlled = open !== undefined;
+  const formOpen = controlled ? open : localOpen;
+  const setFormOpen = controlled ? onOpenChange : setLocalOpen;
   const [saveCount, setSaveCount] = useState(0);
   const confirmation = useRef(null);
   const rest = delayedWaveRestPoint(state);
@@ -107,7 +110,7 @@ export function RestPointEntry({ state, onSave, compact }) {
     </div>}
     {formOpen ? <RestPointForm compact={compact} openAllowed={!openRestPoint(state)} onCancel={() => setFormOpen(false)}
       onSave={values => { onSave(values); setFormOpen(false); setSaveCount(count => count + 1); }} />
-      : <button className="door" type="button" onClick={() => setFormOpen(true)}>Log a Rest Point</button>}
+      : !controlled && <button className="door" type="button" onClick={() => setFormOpen(true)}>Log a Rest Point</button>}
     {saveCount > 0 && !rest && <p ref={confirmation} tabIndex={-1} role="status">Rest Point logged.</p>}
   </section>;
 }

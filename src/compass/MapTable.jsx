@@ -5,6 +5,7 @@ import {
 } from './model.js';
 import { FINAL_STEP_REVIEW, HORIZON_LABEL, normalizeStrategy, GENTLE_PACES, restSentence, ROUTE_SHAPES,
   shapeSentence, startingPercentToMg, paceCaution, routeIssue } from './route.js';
+import { DayStepper } from './NotebookFields.jsx';
 import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measurement.js';
 import { validDraftEndpoint } from './planner.js';
 import PlannerPreview, { DraftEndpoint, PaceSlider } from './PlannerPreview.jsx';
@@ -396,13 +397,10 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
                   if (v >= 0 && (v !== origin?.dose || state.baselineRecorded === false)) actions.editOrigin({ dose: v });
                 }}
               />
-              <span className="fact__unit">mg on</span>
-              <input
-                type="date"
-                value={state.startDate}
+              <span className="fact__unit">mg</span>
+              <DayStepper label="Set out on" value={state.startDate} weeks
                 max={state.events[1]?.date ?? todayISO()}
-                onChange={(e) => e.target.value && actions.editOrigin({ date: e.target.value })}
-              />
+                onChange={value => actions.editOrigin({ date: value })} />
             </span>
           </Fact>
           <Fact label="Where you are today">

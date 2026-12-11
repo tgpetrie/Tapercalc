@@ -127,7 +127,7 @@ test('Today and Hard Day show the delayed-wave note under the logged Rest Point 
     localStorage.setItem('compass.guest.v2', JSON.stringify(state));
   }, record);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Log a Rest Point', exact: true }).click();
+  await page.getByRole('button', { name: 'Hold this dose longer', exact: true }).click();
   await page.getByRole('button', { name: 'Log Rest Point', exact: true }).click();
   const reassurance = page.getByRole('status').filter({ hasText: 'Symptoms can take up to a week' });
   await expect(reassurance.locator('time')).toHaveAttribute('datetime', today);

@@ -7,13 +7,15 @@ import { WindowGlyph } from './JournalMarks.jsx';
 import { settledRestDays } from './elevationGeometry.js';
 import { WINDOW_LABEL } from './dailyCheckIn.js';
 import { HORIZON_LABEL } from './route.js';
+import { FORMULATION_REVIEW } from './measurement.js';
+import { capitalize, doseLabel, formulationSummary, measureInWords, routePosition } from './doseContext.js';
 import {
   activeHold, addDays, prettyDate, fmtDose, recordedReductionDates,
   currentDose, weatherSentence, daysBetween,
 } from './model.js';
 import { symptomSeverityByDate, triggerLabels } from './dailyCheckIn.js';
 import {
-  W, TOP_PAD, PPD_PAST, PPD_FUTURE,
+  W, TOP_PAD, PPD_PAST,
   buildGeometry, doseOnDay, inkPath, pencilPath, journalRuns,
 } from './lineGeometry.js';
 
@@ -117,7 +119,8 @@ function StepEditor({ step, holdDays, isLast, onSave, onCancel }) {
   </form>;
 }
 
-function UpcomingSteps({ steps, actions, today }) {
+function UpcomingSteps({ steps, actions, today, strategy, baseline, previousDose }) {
+  const measured = (dose, previous = dose) => measureInWords(dose, strategy, baseline, previous);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -125,7 +128,7 @@ function UpcomingSteps({ steps, actions, today }) {
   const visible = showAll ? steps : steps.slice(0, 8);
   return <section className="upcoming-steps" aria-labelledby="upcoming-steps-title">
     <h2 id="upcoming-steps-title" className="section-heading">Upcoming steps</h2>
-    <p className="check-in-muted">Select a step to adjust its dose, how long it holds, or to add a Rest Point before it.</p>
+    <p className="check-in-muted">Pencil, not ink. Edit a step to change its dose, how long it holds, or to rest before it.</p>
     <ol className="upcoming-steps__list">
       {visible.map((step, index) => {
         const next = steps[index + 1];
@@ -133,18 +136,25 @@ function UpcomingSteps({ steps, actions, today }) {
         const open = editing === step.routeIndex;
         return <li key={step.routeIndex ?? step.date} className={open ? 'upcoming-step is-editing' : 'upcoming-step'}>
           <div className="upcoming-step__row num">
-            <span className="upcoming-step__index">Step {index + 1}</span>
-            <span>{prettyDate(step.date)}</span>
-            <strong>{fmtDose(step.dose)}</strong>
-            <span className="upcoming-step__hold">{holdDays ? `holds ${holdDays} days` : 'endpoint'}</span>
-            {step.restBefore > 0 && <span className="upcoming-step__tag">Rest Point {step.restBefore} d before</span>}
-            {step.edited && <span className="upcoming-step__tag">Edited</span>}
+            <span className="upcoming-step__main">
+              <span className="upcoming-step__title"><strong>{doseLabel(measured(step.dose)?.mg ?? step.dose)}</strong> · {prettyDate(step.date)}</span>
+              <span className="upcoming-step__sub">
+                <span className="upcoming-step__index">Step {index + 1}</span>
+                {measured(step.dose, steps[index - 1]?.dose ?? previousDose)?.text && <> · <span className="upcoming-step__measure">{measured(step.dose, steps[index - 1]?.dose ?? previousDose).text}</span></>}
+                {measured(step.dose, steps[index - 1]?.dose ?? previousDose)?.review && <> · <span className="upcoming-step__review">{FORMULATION_REVIEW}</span></>}
+                {' · '}<span className="upcoming-step__hold">{holdDays ? `holds ${holdDays} days` : 'endpoint'}</span>
+                {step.restBefore > 0 && <> · <span className="upcoming-step__tag">Rest Point {step.restBefore} d before</span></>}
+                {step.edited && <> · <span className="upcoming-step__tag">Edited</span></>}
+              </span>
+            </span>
+            <span className="upcoming-step__links">
             {step.date > today && !open && <button type="button" className="margin-link"
               aria-label={`Edit step ${index + 1} on ${prettyDate(step.date)}`}
               onClick={() => { setNotice(''); setEditing(step.routeIndex); }}>Edit step</button>}
             {step.edited && !open && <button type="button" className="margin-link"
               aria-label={`Undo edits to step ${index + 1}`}
               onClick={() => { actions.clearStepEdit(step.routeIndex); setNotice(`Step ${index + 1} is back to its planned values.`); }}>Undo</button>}
+            </span>
           </div>
           {open && <StepEditor step={step} holdDays={holdDays} isLast={!next}
             onCancel={() => setEditing(null)}
@@ -176,7 +186,13 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
   const nowX = g.doseToX(currentDose(state, today));
   const nowY = g.dayToY(g.todayDay);
   const showBaseline = state.baselineRecorded !== false;
-  const baselineLabel = showBaseline ? `${fmtDose(currentDose(state, today))} recorded baseline` : 'as-needed record';
+  const position = showBaseline ? routePosition(state, today) : null;
+  // Same dose selection as Today: a hold's dose, else a step dated today, else the planned dose.
+  const routeDose = hold?.dose ?? g.future.steps.find(step => step.date === today)?.dose ?? g.future.plannedDose ?? currentDose(state, today);
+  const shownDose = showBaseline && position ? (measureInWords(routeDose, state.strategy)?.mg ?? routeDose) : currentDose(state, today);
+  const baselineLabel = !showBaseline ? 'as-needed record'
+    : position ? `${doseLabel(shownDose)} today` : `${fmtDose(shownDose)} recorded baseline`;
+  const formulation = formulationSummary(state.strategy.formulation);
   const todayHasRecord = state.journal[today]?.weather || state.journal[today]?.note || state.dailyLogs?.[today] ||
     state.doseLog?.some(entry => entry.date === today);
   const maxPick = Math.max(1, g.todayDay + (openEnded ? 0 : 120));
@@ -238,7 +254,7 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
     const y = ((event.clientY - rect.top) / rect.height) * g.height;
     const day = y <= nowY
       ? Math.round((y - TOP_PAD) / PPD_PAST) + 1
-      : g.todayDay + Math.round((y - nowY) / PPD_FUTURE);
+      : g.todayDay + Math.round((y - nowY) / g.ppdFuture);
     if (day >= 1) setCaptionDay(Math.min(day, maxPick));
   };
 
@@ -254,11 +270,14 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
         <button className="chip" type="button" aria-pressed={view === 'calendar'} onClick={() => onView('calendar')}>Calendar</button>
       </div>
       {view === 'calendar' ? <SymptomCalendar state={state} today={today} actions={actions} onJump={jumpToDay} /> : <>
-      <p className="path__header num">
-        Day {g.todayDay} · {baselineLabel}.{' '}
-        {openEnded ? 'Open-Ended Rest Point.' : g.future.paused
-          ? 'Paused — the road ahead waits.' : arrival && `${HORIZON_LABEL} · ${arrival}.`}
-      </p>
+      <div className="path__header num">
+        <p className="path__where">{state.medication}{formulation && ` · ${formulation}`}</p>
+        <p className="path__now">Day {g.todayDay} · {baselineLabel}
+          {position?.start > shownDose && ` · down from ${doseLabel(position.start)}`}
+          {position?.total > 0 && (position.step > 0 ? ` · step ${position.step} of ${position.total}` : ` · ${position.total} steps planned`)}.</p>
+        <p className="path__ahead">{openEnded ? 'Open-Ended Rest Point.' : g.future.paused
+          ? 'Paused — the road ahead waits.' : arrival && <>{HORIZON_LABEL} · {arrival}.</>}</p>
+      </div>
       <label className="path__pick">
         <span>Look at a day</span>
         <input type="range" min="1" max={maxPick} value={selectedDay}
@@ -333,8 +352,8 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
               <circle className="path__future-node" cx={x} cy={y} r="3" />
               <CutMark x={x} y={y} future />
               {index === 0 && (Math.abs(y - nowY) < 18
-                ? <text x={x - 12} y={y + 12} textAnchor="end">{fmtDose(step.dose)}</text>
-                : <text x={x + 14} y={y + 4}>{fmtDose(step.dose)}</text>)}
+                ? <text x={x - 12} y={y + 12} textAnchor="end">{doseLabel(step.dose)}</text>
+                : <text x={x + 14} y={y + 4}>{doseLabel(step.dose)}</text>)}
             </g>;
           })}
 
@@ -367,10 +386,11 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
 
       </div>
 
-      {!openEnded && !g.future.paused && actions?.editStep && <UpcomingSteps steps={futureNodes} actions={actions} today={today} />}
+      {!openEnded && !g.future.paused && actions?.editStep && <UpcomingSteps steps={futureNodes} actions={actions} today={today}
+        strategy={state.strategy} baseline={state.planAnchor?.dose ?? state.events[0]?.dose} previousDose={routeDose} />}
 
       <div className="path__actions">
-        <button className="door door--primary" onClick={onOpenPlanning}>Open the map table</button>
+        <button className="margin-link margin-link--ink" type="button" onClick={onOpenPlanning}>Adjust the route on the map table →</button>
       </div>
       <nav className="path__record" aria-label="Your record">
         {onOpenJournal && <button className="margin-link" type="button" onClick={onOpenJournal}>Journal</button>}

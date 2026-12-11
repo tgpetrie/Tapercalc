@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('the calculator starts at zero and updates the dose, syringe, and curve while exploring', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00'));
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#calculator');
@@ -12,7 +13,7 @@ test('the calculator starts at zero and updates the dose, syringe, and curve whi
   await expect(page.getByRole('group', { name: 'What-if examples' })).toHaveCount(0);
   await page.getByRole('spinbutton', { name: 'Starting daily dose' }).fill('4');
   await page.getByText('Draft options', { exact: true }).click();
-  await page.getByLabel('Start date', { exact: true }).fill('2026-12-03');
+  await expect(page.getByRole('group', { name: 'Start date' })).toContainText('Today, December 3');
   const sandbox = page.getByRole('region', { name: 'Live sandbox' });
   await expect(sandbox).toContainText('4.00 mg → 3.80 mg (−0.20 mg)');
   await expect(sandbox).toContainText('Dec 31, 2026');

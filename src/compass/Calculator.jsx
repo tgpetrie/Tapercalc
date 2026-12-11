@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { fmtDose, todayISO } from './model.js';
 import { FINAL_STEP_REVIEW, HORIZON_LABEL, MEASURABLE_FLOOR_REQUIRED, paceCaution, projectRoute, routeIssue, ROUTE_SHAPES,
   startingPercentToMg, strategyFromCalculator } from './route.js';
+import { DayStepper } from './NotebookFields.jsx';
 import { formulationIssue, FORMULATION_REVIEW, incrementMg, measureDose, tidy } from './measurement.js';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
 import PlannerPreview, { DraftEndpoint, PaceSlider, SaveDraftButton } from './PlannerPreview.jsx';
@@ -438,11 +439,8 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
 
             <fieldset>
               <legend>Dates and holds</legend>
-              <div className="calculator-field">
-                <label htmlFor="projection-date">Start date</label>
-                <input className="calculator-date" id="projection-date" type="date" required
-                  min="1900-01-01" max="9995-12-31"
-                  value={inputs.startDate} onChange={event => update('startDate', event.target.value)} />
+              <div className="calculator-field calculator-field--date">
+                <DayStepper label="Start date" value={inputs.startDate} weeks onChange={value => update('startDate', value)} />
                 <p className="calculator-hint">The first reduction follows the interval you enter.</p>
               </div>
               <details className="calculator-options">
