@@ -50,21 +50,25 @@ export const TAPER_SUPPORT_STEPS = [
 export const LIBRARY_PAGES = [
   {
     escalation: 'full',
-    related: ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
+    related: ['guide-asam-benzodiazepine', 'guide-ashton-manual', 'waves', 'descent', 'behavioral-tools'],
     actions: [{ open: 'dependence-and-addiction', label: 'Read Addiction vs. Physical Dependence' }],
     id: 'caregivers', title: 'For Families, Friends & Caregivers', hint: 'recognize withdrawal and offer practical help',
-    intro: 'Physical dependence can develop even when benzodiazepines are taken as prescribed. It means the body has adapted to the medicine. Benzodiazepine use disorder involves difficulty controlling use and affects fewer than 2% of people taking these medicines, according to ASAM.',
+    feature: 'caregivers',
+    measure: 'wide',
+    tags: ['family', 'friends', 'partner', 'carer', 'caregiver', 'supporting someone', 'how to help', 'appointments'],
+    intro: 'Physical dependence can develop even when benzodiazepines are taken as prescribed. It means the body has adapted to the medicine. Benzodiazepine use disorder involves difficulty controlling use and affects fewer than 2% of people taking these medicines, according to ASAM. Someone tapering is usually doing something slow and careful, and the people around them can make it easier.',
     paragraphs: [
-      'Take symptoms seriously. Withdrawal can cause physical and emotional symptoms, including anxiety. Symptoms can improve and then flare again. Some people call these stretches waves and windows. A Rest Point can last several months while the person and their care team assess stability.',
-      'Ask what would help today. You can offer a ride, help write down symptoms, take notes during a visit with permission, or pick up a prescription. Let the person decide what support they want and what they share.',
+      'Take symptoms seriously, and let the person decide what support they want and what they share. This page shows what a taper can look like from the outside and some practical ways to help on harder and steadier days.',
     ],
-    topics: [
-      ['Offer help without pressure', 'Ask what would make the next step easier. Offer two choices, such as quiet company or bringing a washcloth. Give the person time to decide and honor a request to pause.'],
-    ],
-    links: [['ASAM patient guide', CLINICAL_RESOURCES.patient]], categories: [],
+    links: [['ASAM patient guide', CLINICAL_RESOURCES.patient],
+      ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations'],
+      ['NAMI Family Support Groups (U.S.)', 'https://www.nami.org/support-groups/nami-family-support-group/']],
+    categories: [],
   },
   {
     related: ['guide-asam-benzodiazepine', 'guide-nice-ng215', 'guide-ashton-manual'],
+    figures: ['crossover-levels', 'crossover-switch'],
+    measure: 'wide',
     id: 'crossover-restoration', title: 'Crossing Over, Stepping Back & Nonzero Targets', hint: 'options to review with a prescriber',
     intro: 'A prescriber may consider a longer-acting medication to smooth changes between doses. Longer-acting medicines can build up, and liver function, age, and interactions can affect whether a crossover is appropriate. When appropriate, the prescriber may transition gradually over 1–2 weeks.',
     paragraphs: [
@@ -81,7 +85,13 @@ export const LIBRARY_PAGES = [
     title: 'How Tapering Works',
     evidence: 'guideline',
     hint: 'published guidance and ways to describe a taper',
-    intro: 'A linear taper takes off the same amount each time. A proportional taper takes a share of the latest dose, which makes each reduction smaller as the dose falls. Read the guides below to see how these patterns relate to hyperbolic tapering and how to discuss them with a prescriber.',
+    feature: 'taper-shapes',
+    measure: 'wide',
+    intro: 'Every taper is a series of steps down. How large each step is, and how long you stay on it, shapes how the route feels. This page sets three common shapes side by side, linear, proportional and hyperbolic, so you can talk them through with your prescriber.',
+    links: [
+      ['Horowitz & Taylor (2019), Tapering of SSRI treatment, The Lancet Psychiatry', 'https://doi.org/10.1016/S2215-0366(19)30032-X'],
+      ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations'],
+    ],
     categories: ['Medication / Taper Education'],
   },
   {
@@ -91,6 +101,8 @@ export const LIBRARY_PAGES = [
       { row: [{ open: 'print-journal', label: 'Open Daily Dose & Symptom Log' }] },
     ],
     id: 'waves',
+    figures: ['waves'],
+    measure: 'wide',
     triage: true,
     title: 'Windows, Waves & Typical Symptoms',
     hint: 'delayed waves, steadier windows, and what is common',
@@ -134,6 +146,16 @@ export const LIBRARY_PAGES = [
       at it from the saved starting date and amount. A hold shifts upcoming steps.
       Use the dose log to record what you actually took. Review and track a new draft
       when you want to change the planned dates or amounts.`,
+    figures: ['projection'],
+    measure: 'wide',
+    related: ['descent', 'liquid-supplies', 'prescriber'],
+    topics: [
+      ['Three shapes of cut', 'Linear takes the same amount off each time. Percent of current dose takes the same share of the latest amount, so each cut is a little smaller than the one before. Gentle curve also uses a share of the latest amount, with a minimum cut until the final step. How Tapering Works shows these shapes side by side.'],
+      ['Amounts you can measure', 'Projected amounts are rounded to two decimal places. A percent route that heads to zero also needs a smallest measurable step, checked with a pharmacist, or a nonzero target. When the next cut would fall below that step, the last step to zero is marked for prescriber review rather than split into ever-smaller amounts.'],
+      ['Holds and rest points', 'A rest point is a planned hold, such as four weeks level after every four cuts. A hold you add along the way shifts every later step. Both are drawn as flat parts of the same line, because staying level is part of the route.'],
+      ['Today is where the pencil starts', 'Everything before today is your record and is never redrawn. The projection is worked out from your current amount each time you open Path, so a change only moves the steps ahead.'],
+      ['Drafts stay drafts', 'Trying a different pace in Plan makes a draft. Your tracked route changes only when you review the draft and choose to track it.'],
+    ],
     categories: [],
   },
 ];

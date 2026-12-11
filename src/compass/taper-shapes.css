@@ -1,0 +1,212 @@
+/* How Tapering Works: the three shapes and their charts. Hairlines, text inks
+   and two series inks; the only motion is each line drawing in once. */
+
+.library .taper-shapes { margin-block: var(--s-7) 0; }
+.library .taper-shapes > section { margin-block: var(--s-8) 0; }
+.library .taper-shape-rows > section {
+  padding-block: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+.library .taper-shape-rows h3 { margin: 0 0 var(--s-2); }
+.library .taper-shape-rows p { margin: 0 0 var(--s-2); }
+
+/* Figures sit on the paper between hairlines. */
+.library .taper-figure {
+  margin: var(--s-8) 0 0;
+  padding-block: var(--s-5) var(--s-4);
+  border-block: 1px solid var(--line);
+}
+.library .taper-figure > h3 { margin: 0 0 var(--s-4); }
+.taper-chart { width: 100%; margin-block-end: var(--s-5); }
+.taper-chart__title {
+  margin: 0 0 var(--s-1);
+  font: var(--w-regular) var(--t-meta)/1.4 var(--sans);
+  color: var(--ink-3);
+}
+.taper-chart__plot { display: block; overflow: visible; cursor: pointer; }
+.taper-chart__grid line { stroke: var(--line); stroke-width: 1; }
+.taper-chart__grid text, .taper-chart__axis {
+  font: var(--w-regular) var(--t-small) var(--sans);
+  fill: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.taper-chart__cursor { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 3; }
+.taper-chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.taper-chart__series--linear .taper-chart__line { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.taper-chart__series--hyperbolic .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--proportional .taper-chart__line { stroke: var(--sage); }
+.taper-chart__marker { stroke: var(--paper); stroke-width: 2; }
+.taper-chart__series--linear .taper-chart__marker { fill: var(--ink-3); }
+.taper-chart__series--hyperbolic .taper-chart__marker { fill: var(--accent); }
+.taper-chart__series--proportional .taper-chart__marker { fill: var(--sage); }
+.taper-chart__label {
+  font: var(--w-regular) var(--t-meta) var(--serif);
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* The draw-in: each chart reveals its lines left to right once, the first
+   time it reaches the screen. Labels and markers fade in after. */
+.taper-chart__reveal { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); }
+.taper-chart__plot :is(.taper-chart__label, .taper-chart__marker) { opacity: 0; }
+.taper-chart__plot.is-drawn .taper-chart__reveal { animation: taper-draw 1600ms var(--ease) forwards; }
+.taper-chart__plot.is-drawn :is(.taper-chart__label, .taper-chart__marker) {
+  animation: taper-fade var(--dur-slow) var(--ease) 1300ms forwards;
+}
+@keyframes taper-draw { to { transform: scaleX(1); } }
+@keyframes taper-fade { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .taper-chart__reveal, .taper-chart__plot.is-drawn .taper-chart__reveal { animation: none; transform: none; }
+  .taper-chart__plot :is(.taper-chart__label, .taper-chart__marker),
+  .taper-chart__plot.is-drawn :is(.taper-chart__label, .taper-chart__marker) { animation: none; opacity: 1; }
+  .taper-figure__replay { display: none; }
+}
+
+/* Step links and the readout under them. */
+.library .taper-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-block: var(--s-2);
+  border-top: 1px solid var(--line);
+  font: var(--w-regular) var(--t-ui)/1.4 var(--sans);
+}
+.library .taper-stepper .margin-link { min-height: 44px; padding-inline: var(--s-1); }
+.library .taper-stepper .margin-link:disabled { color: var(--pencil); cursor: default; }
+.taper-stepper__now { color: var(--ink); font-variant-numeric: tabular-nums; }
+.library .taper-readout { margin: 0 0 var(--s-4); }
+.library .taper-readout > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--s-3);
+  padding-block: var(--s-2);
+  border-top: 1px solid var(--line);
+  font: var(--w-regular) var(--t-ui)/1.45 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.library .taper-readout dt { color: var(--ink); font-family: var(--serif); font-size: var(--t-body); }
+.library .taper-readout dd { margin: 0; color: var(--ink-2); }
+.library .taper-figure figcaption {
+  font: var(--w-regular) var(--t-ui)/1.55 var(--sans);
+  color: var(--ink-3);
+}
+.library .taper-figure__replay { margin-inline-start: var(--s-2); }
+
+/* The numbers behind each figure, folded away. */
+.library .taper-numbers { margin-block-start: var(--s-3); font: var(--w-regular) var(--t-ui)/1.4 var(--sans); }
+.library .taper-numbers summary { min-height: 44px; display: flex; align-items: center; color: var(--ink-2); cursor: pointer; }
+.library .taper-numbers table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.library .taper-numbers caption { text-align: left; color: var(--ink-3); padding-block-end: var(--s-2); }
+.library .taper-numbers :is(th, td) { padding: 6px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 400; }
+.library .taper-numbers :is(thead th, tbody th) { text-align: right; color: var(--ink-3); }
+.library .taper-numbers :is(thead th:first-child, tbody th) { text-align: left; }
+
+/* What this means: hairline rows with a serif title and sans subline. */
+.library .taper-practice { list-style: none; margin: 0; padding: 0; }
+.library .taper-practice li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.library .taper-practice li:last-child { border-bottom: 1px solid var(--line); }
+.library .taper-practice__title { font: var(--w-regular) var(--t-row)/1.35 var(--serif); color: var(--ink); }
+.library .taper-practice__hint { font: var(--w-regular) var(--t-ui)/1.45 var(--sans); color: var(--ink-3); }
+.library .taper-practice__open {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.library .taper-practice__open:hover { color: var(--accent); }
+.library .taper-shapes__note {
+  margin-block: var(--s-7) 0;
+  font: var(--w-regular) var(--t-ui)/1.55 var(--sans);
+  color: var(--ink-3);
+}
+
+@media (max-width: 480px) {
+  .library .taper-readout > div { grid-template-columns: 1fr; gap: 2px; }
+}
+
+@media print {
+  .taper-chart__reveal, .taper-chart__plot.is-drawn .taper-chart__reveal { animation: none; transform: none; }
+  .taper-chart__plot :is(.taper-chart__label, .taper-chart__marker, .taper-chart__note),
+  .taper-chart__plot.is-drawn :is(.taper-chart__label, .taper-chart__marker, .taper-chart__note) { opacity: 1; animation: none; }
+  .library .taper-stepper, .library .taper-figure__replay, .library .taper-numbers summary { display: none; }
+}
+
+/* Series used by the other Library figures. Solid ink is what was recorded,
+   dashed pencil is a projection, as on Path. */
+.taper-chart__series--short .taper-chart__line { stroke: var(--ink-3); stroke-width: 1.5; }
+.taper-chart__series--long .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--original .taper-chart__line { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.taper-chart__series--incoming .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--together .taper-chart__line { stroke: var(--pencil); stroke-width: 1; stroke-dasharray: 1 3; }
+.taper-chart__series--dose .taper-chart__line { stroke: var(--ink-2); stroke-width: 1.5; }
+.taper-chart__series--symptom .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--symptom .taper-chart__marker { fill: var(--accent); }
+/* Where cuts are dotted rules, the week cursor is solid so the two never read alike. */
+.taper-figure[data-figure='support-wave'] .taper-chart__cursor { stroke: var(--ink-3); stroke-dasharray: none; }
+.taper-chart__series--past .taper-chart__line { stroke: var(--ink); stroke-width: 1.75; }
+.taper-chart__series--future .taper-chart__line { stroke: var(--pencil); stroke-width: 1.75; stroke-dasharray: 5 4; }
+.taper-chart__rule line { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 3; }
+.taper-chart__rule text { font: var(--w-regular) var(--t-small) var(--sans); fill: var(--ink-2); }
+.taper-chart__plot:not(.is-pickable) { cursor: default; }
+.taper-chart__note {
+  font: var(--w-regular) var(--t-meta) var(--serif);
+  fill: var(--ink-2);
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  opacity: 0;
+}
+.taper-chart__plot.is-drawn .taper-chart__note { animation: taper-fade var(--dur-slow) var(--ease) 1300ms forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .taper-chart__note, .taper-chart__plot.is-drawn .taper-chart__note { animation: none; opacity: 1; }
+}
+/* A figure that follows the page's opening paragraphs. */
+.library .reading > .taper-figure + .taper-figure { margin-block-start: var(--s-7); }
+.library .taper-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+  font: var(--w-regular) var(--t-meta)/1.4 var(--serif);
+  color: var(--ink);
+}
+.library .taper-legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.library .taper-legend svg { overflow: visible; }
+
+/* Liquid figure and the equivalents spread. */
+.taper-chart__series--exact .taper-chart__line { stroke: var(--pencil); stroke-width: 1.5; stroke-dasharray: 1 3; }
+.taper-chart__series--tablet .taper-chart__line { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.taper-chart__series--liquid .taper-chart__line { stroke: var(--accent); }
+.taper-chart__series--spread .taper-chart__line { stroke: var(--accent); stroke-width: 2; }
+.taper-spread__dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; }
+.taper-spread__rule { stroke: var(--line); stroke-width: 1; }
+.taper-spread__name { font: var(--w-regular) var(--t-meta) var(--serif); fill: var(--ink); }
+
+/* Caregivers page: quiet group labels between the rows of ways to help. */
+.library .caregiver-guide__group {
+  font-family: var(--sans);
+  font-size: var(--t-ui);
+  font-weight: var(--w-regular);
+  color: var(--ink-3);
+  margin: var(--s-6) 0 var(--s-2);
+}
+.library .caregiver-guide > section > p + .taper-practice { margin-top: var(--s-4); }

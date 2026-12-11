@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ASAM_EQUIVALENTS, ASAM_EQUIVALENTS_URL, convertEquivalent, dailyTier } from './equivalents.js';
 import { SourceAttribution } from './ClinicalGuide.jsx';
+import { EquivalenceSpreadFigure } from './LibraryFigures.jsx';
 
 const format = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 5 });
 const range = (min, max) => min === max ? format.format(min) : `${format.format(min)}–${format.format(max)}`;
@@ -88,6 +89,7 @@ export default function EquivalenceReference({ onBack, onAdd, onOpenNotes }) {
           `Discuss the approximate equivalence for ${dose} mg/day of ${source.name}. For ${target.name}, VA/DoD estimates ${format.format(converted.va)} mg and Ashton estimates ${range(converted.ashtonMin, converted.ashtonMax)} mg. Is any crossover appropriate?`)}>+ Add to Clinic Notes</button>}
       </div>}
     </section>
+    <EquivalenceSpreadFigure />
     <h3>Approximate mg equivalents to 10 mg oral diazepam</h3>
     <div className="table-scroll"><table className="summary__table num">
       <thead><tr><th scope="col">Medication</th><th scope="col">VA/DoD 2021</th><th scope="col">Ashton 2002</th><th scope="col">Actions</th></tr></thead>
