@@ -26,18 +26,22 @@ const restDaysOf = strategy => {
  * Group the projected cuts into cycles (when holds are planned) or yearly
  * milestones (when they are not). Returns null until there is enough to draw.
  */
-export function cyclePlan(start, strategy, startISO, { horizonDays } = {}) {
+export function cyclePlan(start, strategy, startISO, { horizonDays, firstCutISO } = {}) {
   if (!(start > 0) || !startISO || !Number.isFinite(Date.parse(startISO)) || !strategy) return null;
   const target = Math.max(Number(strategy.targetDose) || 0, 0);
   if (!(start > target)) return null;
   // A draft to 0 mg without a measurable step cannot be finished, so it keeps the usual four-year window.
   const pendingZero = strategy.shape === 'percent' && target === 0 && !(strategy.minStepFloor > 0);
-  const run = projectRoute(start, { ...strategy, distribution: 'step' }, startISO, null, {
-    decimals: 3, allowUnresolvedEndpoint: true, horizonDays: horizonDays ?? (pendingZero ? HORIZON_DAYS : LONG_VIEW_DAYS),
+  // A tracked route keeps its next cut date: the projection is anchored so the first cut lands there.
+  const interval = Number(strategy.intervalDays);
+  const anchorISO = firstCutISO && Number.isInteger(interval) && interval > 0 ? addDays(firstCutISO, -interval) : startISO;
+  const run = projectRoute(start, { ...strategy, distribution: 'step' }, anchorISO, null, {
+    decimals: 3, allowUnresolvedEndpoint: true, logCuts: true,
+    horizonDays: horizonDays ?? (pendingZero ? HORIZON_DAYS : LONG_VIEW_DAYS),
   });
   if (run.issue) return { issue: run.issue };
-  // With every cut landing at once, each projected step is exactly one cut.
-  const cuts = run.steps;
+  // Every nominal cut, including ones too small to show at 0.001 mg, so cycles and holds match the engine.
+  const cuts = run.cutLog ?? [];
   const every = restEveryOf(strategy);
   const holdDays = restDaysOf(strategy);
   const cycles = [];
@@ -71,7 +75,7 @@ export function cyclePlan(start, strategy, startISO, { horizonDays } = {}) {
     start,
     target,
     startISO,
-    cuts: cuts.length,
+    cuts: run.reductions,
     every,
     holdDays,
     cycles,

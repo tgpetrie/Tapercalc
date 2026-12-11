@@ -52,3 +52,20 @@ test('time and rhythm read as plain words', () => {
   assert.equal(rhythmSentence(cycles), 'Take 2% of the current dose off every week. After 3 cuts, hold for 4 weeks, then start the next cycle.');
   assert.equal(rhythmSentence({ ...cycles, restEvery: 0, intervalDays: 28 }), 'Take 2% of the current dose off every 4 weeks, with no planned holds.');
 });
+
+test('cuts too small to show at 0.001 mg still count toward cycles and holds', () => {
+  const tiny = { shape: 'percent', percent: 2, intervalDays: 7, restEvery: 3, restLengthDays: 28, targetDose: 0.005 };
+  const plan = cyclePlan(0.02, tiny, startISO);
+  const engine = projectRoute(0.02, tiny, startISO, null, { decimals: 3, horizonDays: 365 * 25 });
+  assert.equal(plan.cuts, engine.reductions);
+  assert.equal(plan.cycles.length, Math.ceil(engine.reductions / 3));
+  assert.ok(plan.cycles.slice(0, -1).every(cycle => cycle.cuts === 3));
+});
+
+test('a tracked route keeps its next cut date in the what-if', () => {
+  const linear = { shape: 'linear', amount: 0.5, intervalDays: 14, targetDose: 8 };
+  // Opened on January 11, a week into a two-week interval: the next cut is still January 18.
+  const plan = cyclePlan(10, linear, '2027-01-11', { firstCutISO: '2027-01-18' });
+  assert.equal(plan.arrivalISO, '2027-03-01');
+  assert.equal(cyclePlan(10, linear, '2027-01-11').arrivalISO, '2027-03-08');
+});

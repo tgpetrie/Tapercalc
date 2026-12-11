@@ -193,7 +193,7 @@ function nextCut(dose, strat, floor) {
  * Returns { steps: [{date, dose}], arrivalISO, reductions, horizonExceeded }
  * where `reductions` counts cuts (a micro-sliced cut is still one cut).
  */
-export function projectRoute(fromDose, strategy, startISO, floorOverride = null, { decimals = 2, allowUnresolvedEndpoint = false, horizonDays = HORIZON_DAYS } = {}) {
+export function projectRoute(fromDose, strategy, startISO, floorOverride = null, { decimals = 2, allowUnresolvedEndpoint = false, horizonDays = HORIZON_DAYS, logCuts = false } = {}) {
   const strat = normalizeStrategy(strategy);
   const floor = floorOverride ?? Math.max(strat.targetDose || 0, 0);
   const intervalDays = strat.intervalDays;
@@ -212,6 +212,8 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
     limitedByPrecision: false, issue };
 
   const steps = [];
+  // Every nominal cut, even one too small to change the rounded dose, so callers can count cuts and holds exactly.
+  const cutLog = [];
   let dose = fromDose;
   let nominalDose = fromDose;
   let day = Number.isInteger(strat.initialHoldDays) ? Math.max(0, strat.initialHoldDays) : 0;
@@ -261,6 +263,7 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
     if (horizonExceeded) break;
     day += intervalDays;
     cuts += 1;
+    if (logCuts) cutLog.push({ cut: cuts, date: shiftISO(startISO, day), dose, ...(finalReview ? { finalReview: true } : {}) });
     if (dose === floor) {
       arrivalISO = steps[steps.length - 1].date;
       break;
@@ -275,6 +278,7 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
     steps,
     arrivalISO,
     reductions: cuts,
+    ...(logCuts ? { cutLog } : {}),
     ...(endpointPending ? { endpointPending } : {}),
     horizonExceeded,
     limitedByPrecision,

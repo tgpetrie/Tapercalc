@@ -128,13 +128,14 @@ export function rhythmValues(strategy, start) {
  * Try other numbers against a route that is already being tracked. Every
  * change stays on this screen: nothing is saved and the route is untouched.
  */
-export function WhatIf({ start, startISO, strategy: saved, onAdjust }) {
+export function WhatIf({ start, startISO, strategy: saved, firstCutISO, route, onAdjust }) {
   const [changes, setChanges] = useState({});
   const strategy = useMemo(() => normalizeStrategy(saved), [saved]);
   const title = useId();
   const tried = useMemo(() => applyRhythm(strategy, changes, start), [strategy, changes, start]);
-  const base = useMemo(() => cyclePlan(start, strategy, startISO), [start, strategy, startISO]);
-  const next = useMemo(() => cyclePlan(start, tried, startISO), [start, tried, startISO]);
+  // The baseline is the tracked route itself (its holds and step edits included) when Path passes it in.
+  const base = useMemo(() => route ?? cyclePlan(start, strategy, startISO, { firstCutISO }), [route, start, strategy, startISO, firstCutISO]);
+  const next = useMemo(() => cyclePlan(start, tried, startISO, { firstCutISO }), [start, tried, startISO, firstCutISO]);
   if (!base || base.issue || !base.cuts) return null;
   const changed = Object.keys(changes).length > 0;
   const line = plan => !plan || plan.issue || !plan.cuts ? 'These numbers do not draw a route.'
