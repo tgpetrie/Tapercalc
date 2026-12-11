@@ -8,6 +8,7 @@ import { LOCAL_OWNER } from '../db/repository.js';
 import { ConcurrentMedicationFields } from './ConcurrentMedications.jsx';
 import { CompassIcon } from './CompassIcons.jsx';
 import { THEMES } from './appearance.js';
+import ReaderContext from './ReaderContext.jsx';
 
 const DOSE_SPLITS = [[1, ['morning']], [2, ['morning', 'evening']], [3, ['morning', 'midday', 'evening']],
   [4, ['morning', 'midday', 'evening', 'bedtime']]];
@@ -266,6 +267,11 @@ export default function Settings({ state, actions, identity, profileId, profiles
           <option value="large">large</option>
           <option value="larger">largest</option>
         </select>
+      </div>
+
+      <div className="settings__row settings__row--reader">
+        <span className="settings__label">Library</span>
+        <ReaderContext state={state} />
       </div>
 
       <div className="settings__row">

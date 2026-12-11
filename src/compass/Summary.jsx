@@ -58,7 +58,7 @@ function formula(strategy) {
   return `Subtract ${cut} every ${strategy.intervalDays} days${micro}. Target ${target}.`;
 }
 
-export default function Summary({ state, onBack, readOnly = false, sharedNotes = null }) {
+export default function Summary({ state, onBack, backLabel = '← Back to Library', readOnly = false, sharedNotes = null }) {
   // Owner chooses whether notes are included; a shared view is told by the sender.
   const [withNotes, setWithNotes] = useState(false);
   const [withSchedule, setWithSchedule] = useState(false);
@@ -94,7 +94,7 @@ export default function Summary({ state, onBack, readOnly = false, sharedNotes =
   return (
     <div className="reading summary">
       <div className="summary__controls">
-        {onBack && <button className="back-link" onClick={onBack}>← Back to Library</button>}
+        {onBack && <button className="back-link" onClick={onBack}>{backLabel}</button>}
         {!readOnly && (
           <>
             <label className="summary__check">

@@ -1,7 +1,7 @@
-import { DoorGrid } from './CompassIcons.jsx';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { cloudAvailable, signUp, signIn, sendReset, setNewPassword, friendly } from './auth.js';
 import { HOME_READING } from './Library.jsx';
+import { LIBRARY_GUIDE_COUNT } from './LibraryIndex.jsx';
 
 /**
  * Welcome — the front door. No route is shown here; nothing about anyone's
@@ -15,77 +15,24 @@ const COPY = {
   reset: { title: 'Choose a new password', cta: 'Save password' },
 };
 
-function CompassDial() {
-  const sheen = useId();
-  const bearing = useRef(0);
-
-  function move(event) {
-    if (event.pointerType === 'touch') return;
-    const face = event.currentTarget;
-    const bounds = face.getBoundingClientRect();
-    const x = event.clientX - (bounds.left + bounds.width / 2);
-    const y = event.clientY - (bounds.top + bounds.height / 2);
-    // Keep the bearing continuous when the pointer passes south.
-    if (Math.hypot(x, y) > 8) {
-      const next = Math.atan2(x, -y) * 180 / Math.PI;
-      bearing.current = next + 360 * Math.round((bearing.current - next) / 360);
-    }
-    face.style.setProperty('--dial-bearing', `${bearing.current}deg`);
-    face.style.setProperty('--dial-tilt-x', `${y / bounds.height * 24}deg`);
-    face.style.setProperty('--dial-tilt-y', `${-x / bounds.width * 36}deg`);
-    face.dataset.tracking = 'true';
-  }
-
-  function center(event) {
-    const face = event.currentTarget;
-    bearing.current = Math.round(bearing.current / 360) * 360;
-    face.style.setProperty('--dial-bearing', `${bearing.current}deg`);
-    face.style.removeProperty('--dial-tilt-x');
-    face.style.removeProperty('--dial-tilt-y');
-    delete face.dataset.tracking;
-  }
-
-  return <div className="landing__hero-art" aria-hidden="true"
-    onPointerMove={move} onPointerLeave={center} onPointerCancel={center}>
-    <svg className="landing__dial" viewBox="0 0 320 260" fill="none">
-      <defs>
-        <linearGradient id={sheen} x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="35%" stopColor="currentColor" stopOpacity="0" />
-          <stop offset="58%" stopColor="currentColor" />
-          <stop offset="76%" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <g className="landing__dial-guides" strokeWidth="1">
-        <path d="M24 130h272M160 16v228M67 37l186 186M67 223 253 37" />
-        <circle cx="160" cy="130" r="112" />
-        <circle cx="160" cy="130" r="80" />
-        <circle cx="160" cy="130" r="47" />
-      </g>
-      <g className="landing__dial-ink" strokeWidth="1.25">
-        <circle cx="160" cy="130" r="97" />
-        <path d="M160 31v12m0 174v12M61 130h12m174 0h12" />
-        <circle cx="160" cy="130" r="10" />
-      </g>
-      <circle className="landing__dial-sheen" cx="160" cy="130" r="97" stroke={`url(#${sheen})`} strokeWidth="1.75" />
-      <g className="landing__dial-bearing">
-        <g className="landing__dial-needle" strokeWidth="1.5" strokeLinejoin="round">
-          <path className="landing__dial-needle-face" d="M160 53l16 77h-16z" />
-          <path d="m160 53 16 77-16 77-16-77z" />
-          <path d="M144 130h32m-16-77v154" />
-          <circle cx="160" cy="130" r="3" />
-        </g>
-      </g>
+// The route, drawn as Path draws it: an inked stepped past, today as a sage
+// dot in its ring, and the road ahead in pencil. Desktop only; phones go
+// straight from the hero to the library rows.
+function RouteMark() {
+  return <div className="landing__hero-art" aria-hidden="true">
+    <svg className="landing__route" viewBox="0 0 340 300">
+      <path className="landing__route-past" d="M70 20 V58 H104 V96 H136 V150 H166 V184" />
+      <path className="landing__route-ahead" d="M172 196 C196 226 236 254 300 276" />
+      <circle className="landing__route-ring" cx="166" cy="188" r="11" />
+      <circle className="landing__route-here" cx="166" cy="188" r="6" />
+      <text x="80" y="16">where you set out</text>
+      <text x="186" y="192">today</text>
+      <text x="236" y="296">in pencil</text>
     </svg>
   </div>;
 }
 
-export default function Welcome({ resume, onResume, onStart, onSample, onExplore, onCreateAccount, onSignOut, notice }) {
-  const [reading] = useState(() => {
-    const date = new Date();
-    const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
-    const start = day % HOME_READING.length;
-    return [...HOME_READING.slice(start), ...HOME_READING.slice(0, start)];
-  });
+export default function Welcome({ reading = HOME_READING, resume, onResume, onStart, onSample, onExplore, onCreateAccount, onSignOut, notice }) {
   return (
     <main className="page welcome landing">
       <section className="landing__hero">
@@ -93,39 +40,37 @@ export default function Welcome({ resume, onResume, onStart, onSample, onExplore
           <div className="welcome__intro">
             <h1 className="welcome__title editorial-display">Plan and track your taper.</h1>
             <p className="welcome__lede">
-              Draft a taper to discuss with your prescriber, then log the doses you take and how you feel.
+              Compass draws a slow route down from the dose you take today. You set the pace, every day you take is kept,
+              and nothing changes until you say so.
             </p>
           </div>
           <div className="welcome__actions">
             <button className="door door--primary" type="button" onClick={resume ? onResume : onStart}>
               {resume ? 'Continue your taper' : 'Start a taper'}
             </button>
-            {onCreateAccount && <button className="door" type="button" onClick={onCreateAccount}>Create account</button>}
+            {onCreateAccount && <button className="margin-link" type="button" onClick={onCreateAccount}>Create account</button>}
+            {onSample && !resume && <button className="margin-link welcome__sample" type="button" onClick={onSample}>Look around with a sample route</button>}
           </div>
+          <p className="welcome__fine landing__fine">A route draft, not medical advice. Review changes with your prescriber or care team.</p>
         </div>
-        <CompassDial />
+        <RouteMark />
       </section>
 
-      <section aria-labelledby="explore-home">
-        <div className="landing__resources-heading">
-          <h2 id="explore-home" className="section-heading">Resources for your taper</h2>
-          <button className="door" type="button" onClick={() => onExplore('library')}>Browse Field Guide &amp; Library</button>
-        </div>
-        <DoorGrid items={reading} onOpen={onExplore} label="resources" wrap />
+      <section className="landing__reading" aria-labelledby="explore-home">
+        <h2 id="explore-home" className="landing__reading-heading">From the library</h2>
+        <ul className="landing__reading-rows">
+          {reading.map(({ id, title, description }) => <li key={id}>
+            <button className="landing__reading-row" type="button" onClick={() => onExplore(id)}>
+              <span className="landing__reading-title">{title}</span>
+              {description && <span className="landing__reading-description">{description}</span>}
+            </button>
+          </li>)}
+        </ul>
+        <button className="margin-link landing__reading-more" type="button" onClick={() => onExplore('library')}>All {LIBRARY_GUIDE_COUNT} guides →</button>
       </section>
 
       {onSignOut && <button className="margin-link" type="button" onClick={onSignOut}>Sign out</button>}
       {notice && <p className="welcome__error" role="alert">{notice}</p>}
-
-      <footer className="welcome__fine">
-        <p>
-          Compass is a record and a planning aid, not medical advice. Decide changes to a
-          taper with your prescriber or care team.
-        </p>
-        {onSample && !resume && (
-          <button className="welcome__sample" onClick={onSample}>Look around with a sample route</button>
-        )}
-      </footer>
     </main>
   );
 }

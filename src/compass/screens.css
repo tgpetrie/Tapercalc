@@ -1,0 +1,356 @@
+/* ── Today, Path and Plan in the Quiet Field Notebook ─────────────────────────
+   design-system/DESIGN_SYSTEM.md: one centered column (560 Today/Path, 640 Plan),
+   hairline sections, one sage wash and one filled button per screen, text links
+   for every other action, no boxed panels, icons or tracked capitals.
+   Loaded after compass.css, instrument.css, calculator.css and editorial-shell.css. */
+
+.compass .page.today-page,
+.compass .page.path { max-width: calc(560px + 2 * var(--workspace-gutter)); }
+.compass .page.calculator:not(.library) { max-width: calc(640px + 2 * var(--workspace-gutter)); }
+@media (min-width: 768px) {
+  /* Plan may split into two measures with a hairline between (DESIGN_SYSTEM.md §3). */
+  .compass .page.calculator:not(.library):has(.calculator-live) { max-width: var(--workspace-max); }
+}
+
+/* Secondary actions read as text links; the filled button stays the one grounded action. */
+.compass .page:is(.today-page, .path, .calculator) .door:not(.door--primary) {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-2, var(--ink-soft));
+  font: 400 14px/1.45 var(--sans);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 5px;
+}
+.compass .page:is(.today-page, .path, .calculator) .door:not(.door--primary):hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink-faint);
+}
+.compass .page:is(.today-page, .path, .calculator) .door:not(.door--primary):disabled {
+  opacity: 1;
+  color: var(--ink-faint);
+  text-decoration-style: dotted;
+}
+.compass .page:is(.today-page, .path, .calculator) .door--primary {
+  min-height: 0;
+  padding: 11px 22px;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.compass .page:is(.today-page, .path, .calculator) .door--primary:hover { opacity: .88; }
+
+/* Disclosures: a hairline row, serif title, a quiet + / − at the right. */
+.compass .page:is(.today-page, .path, .calculator) details > summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.compass .page:is(.today-page, .path, .calculator) details > summary::-webkit-details-marker { display: none; }
+.compass .page:is(.today-page, .path, .calculator) details > summary::after {
+  content: '+';
+  flex: none;
+  color: var(--ink-faint);
+  font: 400 16px/1 var(--sans);
+}
+.compass .page:is(.today-page, .path, .calculator) details[open] > summary::after { content: '−'; }
+
+/* ── Today ─────────────────────────────────────────────────────────────── */
+.compass .today { display: flex; flex-direction: column; }
+.compass .today-workspace { display: contents; }
+.compass .today-masthead { order: 0; margin: 0 0 24px; align-items: baseline; }
+.compass .today-masthead h1 { margin: 0; }
+.compass .today > .welcome-back { order: 1; }
+.compass .today-instrument { order: 2; }
+.compass .today-quick-check-in { order: 3; display: block; margin: 0; }
+.compass .today-journal { order: 4; padding: 0; border: 0; }
+.compass .today-instrument:not(:has(form)) { position: static; }
+.compass .page .today-coordinate {
+  font-size: 13px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.compass .page .today-coordinate span + span::before { content: '·' / ''; }
+
+/* The sage summary wash: dose, quiet meta, a sentence or two, nothing boxed inside. */
+.compass .today-instrument { display: grid; gap: 12px; margin: 0 0 40px; }
+.compass .today-instrument .today__sentence p { margin: 0; font: 400 16px/1.6 var(--serif); color: var(--ink); }
+.compass .today-instrument .today__sentence .today-dose-dial { margin: 0 0 4px; }
+.compass .today-instrument .dose-log { margin: 8px 0 0; padding-top: 16px; border-top: 1px solid var(--wash-line); }
+.compass .today-instrument .dose-log h2 { font-size: 16px; margin: 0 0 8px; }
+.compass .today-instrument .today__sentence { margin: 0; }
+.compass .page .today-instrument .dose-log .welcome__field {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  margin: 0 0 12px; font: 400 14px/1.45 var(--sans); color: var(--ink-2, var(--ink-soft));
+}
+.compass .page .today-instrument .dose-log .welcome__field input { width: auto; max-width: 11rem; height: 34px; min-height: 34px; border-radius: 6px; }
+
+/* Feeling: four words, no pictures; the chosen one takes the ink border. */
+.compass .feeling-check-in .weather-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.compass .feeling-check-in .weather-word {
+  width: auto;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid var(--action-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2, var(--ink-soft));
+  font: 400 14px/1.35 var(--sans);
+  flex-direction: row;
+  gap: 0;
+}
+.compass .feeling-check-in .weather-word svg { display: none; }
+.compass .feeling-check-in .weather-word.is-chosen,
+.compass .feeling-check-in .weather-word[aria-pressed='true'] {
+  background: var(--bg-surface);
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 400;
+}
+.compass .today-section-hint { margin: 0 0 12px; font: 400 14px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .today-quick-check-in > * + * { margin-top: 24px; }
+.compass .today-quick-check-in .check-in-section { padding: 0; border: 0; }
+.compass .today-quick-check-in .check-in-section h3 { margin: 0 0 8px; font: 400 14px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .today-quick-check-in .day-section:has(> .door:only-child) { margin-top: 12px; }
+
+/* Journal half: hairline disclosure and quiet sections underneath. */
+.compass .today .daily-check-in {
+  margin: 40px 0 0;
+  border-block: 1px solid var(--hairline);
+}
+.compass .today .daily-check-in > summary {
+  min-height: 44px;
+  padding: 12px 3px;
+  font: 400 17px/1.35 var(--serif);
+  color: var(--ink);
+}
+.compass .today-journal > .day-section { margin-top: 32px; padding: 0; border: 0; }
+.compass .today-journal .support-line { justify-content: flex-start; margin-top: 32px; }
+.compass .today-calendar { margin-top: 4px; }
+
+/* ── Path ──────────────────────────────────────────────────────────────── */
+.compass .path-horizon { background: transparent; }
+.compass .path-horizon .elevation::before,
+.compass .draft-curve__plot::before,
+.compass .measurement::before { content: none; }
+.compass :is(.draft-curve__plot, .path-view-choice) { background-color: transparent; box-shadow: none; }
+.compass :is(.today-instrument, .calculator-live) { box-shadow: none; }
+.compass .path-horizon .elevation__readout,
+.compass .path-horizon .elevation figcaption { max-width: calc(560px + 2 * var(--workspace-gutter)); }
+.compass .path-horizon .elevation figcaption { font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .elevation__readout strong { font-family: var(--serif); font-weight: 400; font-size: 20px; }
+.compass .path-view-choice { display: flex; gap: 8px; padding: 0; border: 0; background: none; margin: 8px 0 16px; }
+.compass .path-view-choice .chip { border-color: var(--action-border); }
+.compass .path-view-choice .chip[aria-pressed='true'] { border-color: var(--ink); background: var(--bg-surface); }
+.compass .path__header { margin: 0 0 16px; font: 400 15px/1.55 var(--sans); color: var(--ink-2, var(--ink-soft)); }
+.compass .path__pick { font: 400 14px/1.45 var(--sans); color: var(--ink-2, var(--ink-soft)); }
+.compass .path__pick small { font-size: 13px; color: var(--ink-faint); }
+
+/* Route line: ink past, sage "here", pencil ahead; no per-day dots. */
+.compass .path__svg .path__ink,
+.compass .path__svg .path__cut { stroke-width: 2.5px; }
+.compass .path__svg .path__future,
+.compass .path__svg .path__cut--future { stroke: var(--pencil); stroke-width: 2px; stroke-dasharray: 3 4; }
+.compass .path__svg .path__node:not(.path__node--here) { display: none; }
+.compass .path__svg .path__node--here { fill: var(--accent-sage); }
+.compass .path__svg .path__today-ring { stroke: var(--accent-sage); stroke-width: 1px; opacity: .55; animation: none; }
+.compass .path__svg .path__future-node { fill: var(--paper); stroke: var(--ink-faint); }
+.compass .path__svg text { font-family: var(--sans); font-size: 13px; fill: var(--ink-faint); }
+.compass .path__svg .path__now-label {
+  fill: var(--ink-2, var(--ink-soft));
+  font-weight: 400;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.compass .upcoming-steps .check-in-muted { font: 400 14px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .upcoming-step { padding: 12px 3px; }
+.compass .path__actions { justify-content: flex-start; }
+.compass .path__record { justify-content: flex-start; }
+
+/* ── Plan (calculator) ─────────────────────────────────────────────────── */
+.compass .calculator-header p { font: 400 16px/1.6 var(--serif); color: var(--ink-2, var(--ink-soft)); }
+.compass .calculator-form { border-top: 1px solid var(--hairline); padding-top: 4px; }
+
+/* Inline form rows: label left, recessed input right, a hairline below. */
+.compass .calculator-form .calculator-field-grid { display: block; }
+.compass .calculator-form .calculator-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.compass .calculator-form .calculator-field :is(label, .calculator-field__label) {
+  margin: 0;
+  font: 400 14px/1.45 var(--sans);
+  color: var(--ink-2, var(--ink-soft));
+}
+.compass .calculator-form .calculator-medication { min-height: 34px; margin: 0; padding: 0; border: 0; border-radius: 0; font: 400 15px/1.45 var(--serif); color: var(--ink); }
+.compass .calculator-form .calculator-input { width: min(100%, 11rem); }
+.compass .calculator-form .calculator-input input,
+.compass .calculator-form input.calculator-date {
+  height: 34px;
+  min-height: 34px;
+  border-radius: 6px;
+  text-align: right;
+  font: 400 14px/1 var(--sans);
+}
+.compass .calculator-form .calculator-input input { padding-right: 3.4rem; }
+.compass .calculator-form .calculator-input span { right: 0.7rem; }
+.compass .calculator-form .calculator-input span { font: 400 13px/1 var(--sans); color: var(--ink-faint); }
+.compass .calculator-form .calculator-hint { flex-basis: 100%; margin: 0; }
+.compass .calculator-floor .calculator-field { width: auto; }
+.compass .calculator-form .calculator-floor { margin: 0; }
+.compass .calculator-form .calculator-start > .welcome__field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+  font: 400 14px/1.45 var(--sans);
+  color: var(--ink-2, var(--ink-soft));
+}
+.compass .calculator-form .calculator-start > .welcome__field select { width: min(100%, 15rem); min-height: 34px; height: 34px; border-radius: 6px; }
+
+/* The equivalence note is a level-one note: text between hairlines, no tinted box. */
+.compass .calculator-med-strip {
+  margin: 0;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  font: 400 14px/1.55 var(--sans);
+  color: var(--ink-2, var(--ink-soft));
+}
+.compass .calculator-med-strip__kicker {
+  font: 400 13px/1.45 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-faint);
+}
+.compass .calculator-med-strip strong { font-family: var(--serif); font-weight: 400; font-size: 16px; color: var(--ink); }
+
+.compass .draft-sliders { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--hairline); gap: 16px 32px; }
+.compass .draft-slider { margin: 0; font: 400 14px/1.45 var(--sans); color: var(--ink-2, var(--ink-soft)); }
+.compass .draft-slider .num { font-weight: 400; color: var(--ink); }
+.compass .draft-endpoint { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.compass .draft-field-label { font: 400 14px/1.45 var(--sans); color: var(--ink-2, var(--ink-soft)); }
+.compass .calculator-review { margin-block: 4px 12px; padding: 0; }
+.compass .calculator-review ul { margin: 6px 0; padding-inline-start: 1.1em; font: 400 14px/1.5 var(--sans); color: var(--ink-faint); }
+
+/* Draft options and the other disclosures: hairline rows, not tinted boxes. */
+.compass .calculator-form details.calculator-options,
+.compass .calculator-form .calculator-pace-details > details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.compass .calculator-form details > summary {
+  width: auto;
+  min-height: 44px;
+  padding: 12px 3px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 400 17px/1.35 var(--serif);
+  color: var(--ink);
+}
+.compass .calculator-form details > summary strong { font-weight: 400; }
+.compass .calculator-form details.calculator-advanced > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+.compass .calculator-form details.calculator-advanced > summary > strong { grid-column: 1; grid-row: 1; }
+.compass .calculator-form details.calculator-advanced > summary > span {
+  grid-column: 1; grid-row: 2;
+  padding: 0;
+  font: 400 13.5px/1.45 var(--sans);
+  color: var(--ink-faint);
+}
+.compass .calculator-form details.calculator-advanced > summary::after { grid-column: 2; grid-row: 1; }
+.compass .calculator-form details[open] > :not(summary) { margin-inline-start: 16px; }
+.compass .calculator-form fieldset { border: 0; padding: 0; margin: 12px 0 0; }
+.compass .calculator-form legend { font: 400 14px/1.45 var(--sans); color: var(--ink-faint); padding: 0; }
+
+/* Method options: hairline boxes that take the wash and an accent edge when chosen. */
+.compass .calculator-methods button {
+  border: 1px solid var(--action-border);
+  border-radius: 8px;
+  padding: 14px 18px;
+  background: none;
+  text-align: start;
+}
+.compass .calculator-methods button[aria-pressed='true'] {
+  background: var(--wash);
+  border: 1.5px solid var(--accent);
+}
+.compass .calculator-methods__term { font: 400 17px/1.35 var(--serif); color: var(--ink); }
+
+.compass .calculator-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-top: 20px; }
+
+/* The live draft sits beside the form as a second measure with a hairline between. */
+.compass .calculator-live {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+@media (min-width: 768px) {
+  .compass .calculator-grid:has(.calculator-live) { column-gap: 48px; }
+  .compass .calculator-live { padding-inline-start: 40px; border-inline-start: 1px solid var(--hairline); }
+}
+.compass .page .calculator-live .draft-preview > h2 {
+  margin: 0 0 12px;
+  font: 400 13px/1.45 var(--sans);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+}
+.compass .calculator-live .draft-first-step h3 { margin: 0 0 6px; font: 400 17px/1.35 var(--serif); color: var(--ink); }
+.compass .calculator-live .draft-first-step__dose { font: 400 15px/1.4 var(--sans); color: var(--ink-2, var(--ink-soft)); }
+.compass .calculator-live .draft-first-step__dose strong {
+  margin: 0 4px;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.compass .draft-preview__note { font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .draft-curve figcaption,
+.compass .draft-curve__axis { font: 400 13px/1.45 var(--sans); color: var(--ink-faint); }
+.compass .draft-curve__plot { background: none; border: 0; border-block: 1px solid var(--hairline); }
+.compass .draft-first-step__dose.num,
+.compass .draft-first-step__dose { font-variant-numeric: tabular-nums; }
+.compass .calculator-utilities { border-top: 1px solid var(--hairline); }
+
+/* Very narrow phones: the label sits over a full-width control so nothing is squeezed. */
+@media (max-width: 360px) {
+  .compass .calculator-form :is(.calculator-field, .calculator-start > .welcome__field) { flex-direction: column; align-items: stretch; }
+  .compass .calculator-form .calculator-field :is(.calculator-input, select, input.calculator-date) { width: 100%; }
+  .compass .calculator-form .calculator-start > .welcome__field select { width: 100%; }
+}

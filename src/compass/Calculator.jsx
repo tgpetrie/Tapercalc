@@ -502,7 +502,7 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
         {selectedClass === 'benzodiazepine' && <button className="margin-link" type="button" onClick={onOpenEquivalents}>
           ASAM Dose-Equivalents Reference &amp; Explorer
         </button>}
-        <button className="margin-link" type="button" onClick={onOpenSupport}>Taper support</button>
+        <button className="margin-link" type="button" onClick={onOpenSupport}>Find care</button>
         <button className="margin-link" type="button" onClick={onOpenLiquids}>Liquid formulations &amp; oral syringes</button>
       </div>
       <p className="calculator-hint">{selectedClass ? TAPER_SCOPE : SCOPE_RECORD_ONLY}</p>

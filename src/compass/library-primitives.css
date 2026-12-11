@@ -1,0 +1,143 @@
+/* Shared Library layouts. Everything is scoped to .library so the rest of
+   Compass (Today, Plan, Setup) keeps its own callout styles. Hierarchy comes
+   from type, spacing and hairlines; nothing here uses a coloured left border
+   or a tinted panel. */
+
+/* Bottom line: the page's framing statement. */
+.library .library-bottom-line {
+  margin: 1.4rem 0 1.8rem;
+  padding: 0 0 1.2rem;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+.library .library-bottom-line h3 {
+  margin: 0 0 0.4rem;
+  font: var(--w-regular) var(--t-small)/18px var(--sans);
+  color: var(--ink-3);
+}
+.library .library-bottom-line p {
+  margin: 0;
+  font: var(--w-regular) var(--t-lede)/1.4 var(--serif);
+  color: var(--ink);
+}
+
+/* Escalation list: labelled tiers, most urgent first. */
+.library .library-escalation { margin: 2rem 0; }
+.library .library-escalation > h3 { margin: 0 0 0.6rem; }
+.library .library-escalation__tiers { list-style: none; margin: 0; padding: 0; }
+.library .library-escalation__tiers > li {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--hairline);
+}
+.library .library-escalation__tiers > li:last-child { border-bottom: 1px solid var(--hairline); }
+.library .library-escalation__tiers p { margin: 0.3rem 0 0; color: var(--ink); }
+.library .library-escalation__tier {
+  margin: 0;
+  font: var(--w-regular) var(--t-small)/18px var(--sans);
+  color: var(--ink-3);
+}
+.library .library-escalation__tiers > li[data-level='emergency'] .library-escalation__tier { color: var(--care); }
+.library .library-escalation .crisis-support {
+  margin: 0.9rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+
+/* Definition list: term left, definition right; stacked on phones. */
+.library .library-definitions { margin: 1.4rem 0; }
+.library .library-definitions > div {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--hairline);
+}
+.library .library-definitions > div:last-child { border-bottom: 1px solid var(--hairline); }
+.library .library-definitions dt { font-family: var(--sans); font-weight: 600; color: var(--ink); }
+.library .library-definitions dd { margin: 0; color: var(--ink); }
+@media (min-width: 640px) {
+  .library .library-definitions > div { grid-template-columns: minmax(9rem, 1fr) 3fr; }
+}
+
+/* Step list: large numbered lines, one action each. */
+.library .library-steps { counter-reset: library-step; list-style: none; margin: 1.4rem 0; padding: 0; }
+.library .library-steps > li {
+  counter-increment: library-step;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--hairline);
+}
+.library .library-steps > li::before {
+  content: counter(library-step);
+  grid-row: span 3;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  line-height: 1.1;
+  color: var(--accent-brass-ink);
+}
+.library .library-steps > li > * { grid-column: 2; }
+.library .library-steps :is(h3, h4) { margin: 0 0 0.25rem; }
+.library .library-steps p { margin: 0 0 0.6rem; }
+
+/* Reference rows: one item each, with its evidence in words. */
+.library .library-reference { margin: 1.4rem 0; }
+.library .library-reference > section { padding: 1rem 0; border-top: 1px solid var(--hairline); }
+.library .library-reference > section:last-child { border-bottom: 1px solid var(--hairline); }
+.library .library-reference h3 { margin: 0; }
+.library .library-reference__evidence {
+  margin: 0.2rem 0 0.4rem;
+  font: var(--w-regular) var(--t-small)/18px var(--sans);
+  color: var(--ink-3);
+}
+.library .library-reference p { margin: 0.3rem 0; }
+.library .library-reference__sources { margin: 0.4rem 0 0; padding-inline-start: 1.1rem; font-size: 0.9rem; }
+.library .library-reference__sources li + li { margin-top: 0.2rem; }
+
+/* Link lists: related reading, then sources and further reading. */
+.library .library-links { margin: 2rem 0 0; }
+.library .library-links h3 { margin: 0 0 0.4rem; }
+.library .library-links ul { list-style: none; margin: 0; padding: 0; }
+.library .library-links li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 44px;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--hairline);
+}
+.library .library-links li:last-child { border-bottom: 1px solid var(--hairline); }
+.library .library-links a, .library .library-links__open {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.library .library-links a:hover, .library .library-links__open:hover { color: var(--accent); }
+.library .library-links__hint, .library .library-links__meta { font-family: var(--sans); font-size: 0.85rem; color: var(--ink-soft); }
+
+/* Directory listings (Find Care, All resources): hairlines between entries. */
+.library .reading .resource {
+  margin: 0;
+  padding: 0.9rem 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+@media print {
+  .library :is(.library-bottom-line, .library-escalation, .library-reference, .library-links) { color: #000; }
+}

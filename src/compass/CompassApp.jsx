@@ -16,7 +16,7 @@ import { addInterdoseSpike, changeCheckInTag, removeInterdoseSpike, saveCheckInT
 import Path from './Path.jsx';
 import MapTable from './MapTable.jsx';
 import Calculator from './Calculator.jsx';
-import Library from './Library.jsx';
+import Library, { LIBRARY_POINTER_IDS, libraryPointer } from './Library.jsx';
 import Settings from './Settings.jsx';
 import HardDay from './HardDay.jsx';
 import { CompassIcon } from './CompassIcons.jsx';
@@ -27,6 +27,7 @@ import Welcome, { AccountForm, SignInDialog } from './Welcome.jsx';
 import Setup from './Setup.jsx';
 import { THEMES, VARIANTS, applyAppearance, designReviewEnabled, preferredTheme, preferredVariant, savePreference } from './appearance.js';
 import { SafetyAccess } from './Safety.jsx';
+import { readerChosen, readerPicks, useReader } from './readerContext.js';
 import { BackupImport } from './BackupControls.jsx';
 import {
   cloudAvailable, getSession, onAuthChange, signOut, deleteCloudState,
@@ -35,6 +36,7 @@ import { downloadProfiles, uploadProfiles, withCloudWorkspace } from './cloudSyn
 import { repository, LOCAL_OWNER } from '../db/repository.js';
 import './compass.css';
 import './editorial-shell.css';
+import './screens.css';
 
 /**
  * Compass — one object, four altitudes.
@@ -42,7 +44,9 @@ import './editorial-shell.css';
  * Library (the pack) · Settings (a door).
  */
 
-const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Calculator'], ['library', 'Library']];
+const MAIN_TABS = [['today', 'Today'], ['path', 'Path'], ['plan', 'Plan'], ['library', 'Library']];
+const PUBLIC_TABS = [['plan', 'Calculator'], ['library', 'Library']];
+const WELCOME_LINKS = [['library', 'Library'], ['how-compass-calculates', 'How it calculates']];
 
 function CopyrightNotice() {
   return <p className="copyright-notice">
@@ -50,35 +54,36 @@ function CopyrightNotice() {
   </p>;
 }
 
-function ShellHeader({ tab, resting, theme, onTheme, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, onProfile, profileOpen, publicTools }) {
+function ShellHeader({ tab, resting, theme, onTheme, onHome, onNavigate, onSignIn, signInLabel = 'Sign in', onSettings, settingsOpen, onProfile, profileOpen, publicTools, links }) {
   const selected = tab === 'calendar' ? 'path' : tab;
-  const tabs = onNavigate ? (publicTools ? MAIN_TABS.slice(2) : MAIN_TABS) : [];
   const nextTheme = THEMES[(THEMES.findIndex(option => option.id === theme) + 1) % THEMES.length];
   const themeLabel = `Switch to ${nextTheme.title.toLowerCase()} mode`;
-  return <header className={tabs.length > 2 ? 'appbar appbar--with-pages' : 'appbar'}>
-    <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home"
-      aria-description={resting ? 'Resting steadily' : undefined}>
-      <CompassMark direction={selected || 'home'} resting={resting} />
-      <span>Compass</span>
-    </button>
-    <nav className="tabbar" aria-label="Compass">
-      {tabs.length > 0 && <div className="tabbar__pages">{tabs.map(([id, label]) => <button key={id} type="button" title={label} aria-label={label}
-        aria-current={!settingsOpen && !profileOpen && selected === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
-        <CompassIcon name={id === 'library' ? 'book' : id} /><span>{label}</span>
-      </button>)}</div>}
-      <div className="tabbar__tools">
-      {onSignIn && <button className="appbar__sign-in" type="button" aria-label={signInLabel} title={signInLabel} onClick={onSignIn}>
-        <CompassIcon name="sign-in" /><span>{signInLabel}</span>
-      </button>}
-      {onProfile && <button className="appbar__profile" type="button" aria-label="Profile" title="Profile"
-        aria-current={profileOpen ? 'page' : undefined} onClick={onProfile}><CompassIcon name="account" /></button>}
-      <button className="appbar__theme" type="button" aria-label={themeLabel} title={themeLabel}
-        onClick={() => onTheme(nextTheme.id)}><CompassIcon name={nextTheme.icon} /></button>
-      {onSettings && <button className="appbar__settings" type="button" aria-label="Settings" title="Settings"
-        aria-current={settingsOpen && !profileOpen ? 'page' : undefined} onClick={onSettings}><CompassIcon name="settings" /></button>}
+  const inApp = Boolean(onNavigate) && !publicTools && !links;
+  const publicLinks = onNavigate && (links || (publicTools ? PUBLIC_TABS : [])) || [];
+  const current = id => !settingsOpen && !profileOpen && selected === id ? 'page' : undefined;
+  return <>
+    <header className={inApp ? 'appbar appbar--in-app' : 'appbar'}>
+      <button className="appbar__home" type="button" onClick={onHome} aria-label="Compass home"
+        aria-description={resting ? 'Resting steadily' : undefined}>Compass</button>
+      <div className="appbar__links">
+        {publicLinks.length > 0 && <nav className={links ? "appbar__pages appbar__pages--welcome" : "appbar__pages"} aria-label={links ? "Explore" : "Compass"}>
+          {publicLinks.map(([id, label]) => <button key={id} type="button" className="appbar__link"
+            aria-current={current(id)} onClick={() => onNavigate(id)}>{label}</button>)}
+        </nav>}
+        {onProfile && <button className="appbar__link appbar__profile" type="button"
+          aria-current={profileOpen ? 'page' : undefined} onClick={onProfile}>Profile</button>}
+        {onSignIn && <button className="appbar__link appbar__sign-in" type="button" onClick={onSignIn}>{signInLabel}</button>}
+        <button className="appbar__link appbar__theme" type="button" aria-label={themeLabel} title={themeLabel}
+          onClick={() => onTheme(nextTheme.id)}>{nextTheme.title.toLowerCase()}</button>
       </div>
-    </nav>
-  </header>;
+    </header>
+    {inApp && <nav className="dock" aria-label="Compass">
+      {MAIN_TABS.map(([id, label]) => <button key={id} type="button" className="dock__item"
+        aria-current={current(id)} onClick={() => onNavigate(id)}>{label}</button>)}
+      {onSettings && <button className="dock__item dock__settings" type="button" aria-label="Settings" title="Settings"
+        aria-current={settingsOpen && !profileOpen ? 'page' : undefined} onClick={onSettings}><span aria-hidden="true">◦</span></button>}
+    </nav>}
+  </>;
 }
 
 
@@ -109,6 +114,8 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   const [focusConcurrent, setFocusConcurrent] = useState(false);
   const [profileView, setProfileView] = useState(null);
   const [librarySection, setLibrarySection] = useState(null);
+  // Back from a Library page returns to the screen it was opened from.
+  const [sectionOrigin, setSectionOrigin] = useState('library');
   const resting = tab === 'today' && !settingsOpen && !profileView && !hardDayOpen && Boolean(activeHold(state, today));
   const showCalculator = tab === 'plan' && planView === 'calculator' && !settingsOpen && !profileView && !hardDayOpen;
 
@@ -131,6 +138,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
 
   function openLibrarySection(section) {
     setSettingsOpen(false);
+    setSectionOrigin(tab === 'library' ? 'library' : tab);
     setLibrarySection(section);
     setTab('library');
   }
@@ -232,6 +240,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
     openHardDay: () => setHardDayOpen(true),
     openSupport: () => openLibrarySection('support'),
     openSymptomExercises: () => openLibrarySection('symptom-exercises'),
+    openLibraryPage: id => openLibrarySection(id),
     addClinicNote: (source, content) => setState(s => ({ ...s, clinicNotes: [...(s.clinicNotes || []),
       { id: crypto.randomUUID(), source, content, createdAt: new Date().toISOString() }] })),
     addClinicQuestion: questionId => {
@@ -270,7 +279,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
   } else if (tab === 'path' || tab === 'calendar') {
     surface = <Path state={state} today={today} actions={actions}
       view={tab === 'calendar' ? 'calendar' : 'timeline'} onView={view => navigate(view === 'calendar' ? 'calendar' : 'path')}
-      onOpenSummary={() => openLibrarySection('summary')}
+      onOpenSummary={() => openLibrarySection('summary')} onOpenJournal={() => openLibrarySection('journal')}
       onOpenPlanning={() => { setReviewDraft(null); setPlanView('route'); setTab('plan'); }} />;
   } else if (tab === 'plan') {
     surface = !showCalculator
@@ -278,7 +287,8 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
           onOpenCalculator={() => setPlanView('calculator')} />
       : null;
   } else {
-    surface = <Library state={state} actions={actions} openSection={librarySection} onOpenSection={setLibrarySection} onNavigate={navigate}
+    surface = <Library state={state} actions={actions} openSection={librarySection} sectionOrigin={sectionOrigin}
+      onOpenSection={section => { setSectionOrigin('library'); setLibrarySection(section); }} onNavigate={navigate}
       showEquivalents={taperClassFor(state.medication, state.drugClass) === 'benzodiazepine'} />;
   }
 
@@ -302,7 +312,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
           onOpenRoute={() => { setReviewDraft(null); setPlanView('route'); }}
           onOpenEquivalents={() => openLibrarySection('equivalents')}
           onOpenLiquids={() => openLibrarySection('liquid-supplies')}
-          onOpenSupport={() => openLibrarySection('taper-support')} />
+          onOpenSupport={() => openLibrarySection('people')} />
       </div>
       {children}
     </>
@@ -328,7 +338,7 @@ function PublicTools({ initialView, onClose, onSignIn, theme, onTheme, children 
         theme={theme} onTheme={onTheme} onNavigate={id => id === 'library' ? openLibrary(null) : setShowLibrary(false)} />
       <div hidden={showLibrary}>
         <Calculator publicClass={publicClass} onPublicClassChange={setPublicClass}
-          onOpenSupport={() => openLibrary('taper-support')}
+          onOpenSupport={() => openLibrary('people')}
           onOpenLiquids={() => openLibrary('liquid-supplies')}
           onOpenEquivalents={() => openLibrary('equivalents')} onDraftChange={setCalculatorDraft} />
       </div>
@@ -350,6 +360,7 @@ function CompassGate({ theme, onTheme }) {
   // phase: loading | welcome | recovery | setup | app
   const [phase, setPhase] = useState('loading');
   const [identity, setIdentity] = useState(null);
+  const [reader] = useReader();
   const [{ state, receipt }, setRecord] = useState({ state: null, receipt: 0 });
   const [savedRecord, setSavedRecord] = useState(null);
   const nextReceipt = useRef(0);
@@ -687,8 +698,12 @@ function CompassGate({ theme, onTheme }) {
   if (phase === 'welcome') {
     return (
       <>
-        {publicHeader}
+        <ShellHeader theme={theme} onTheme={onTheme} onHome={goHome} onSignIn={openSignIn}
+          links={WELCOME_LINKS} onNavigate={setPublicView} />
         <Welcome
+          reading={resumeKind || readerChosen(reader)
+            ? readerPicks(reader, resumeKind ? state : null, todayISO(), LIBRARY_POINTER_IDS, 4).map(libraryPointer)
+            : undefined}
           resume={resumeKind}
           onResume={() => setPhase('app')}
           notice={notice}

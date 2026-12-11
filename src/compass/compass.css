@@ -15,26 +15,34 @@
   --radius-xs: 2px;
   --radius-surface: var(--radius-sm);
   --radius-action: var(--radius-sm);
-  --bg-canvas: #111315;
-  --bg-surface: #181B1F;
-  --border-hairline: #282D35;
-  --text-primary: #EDEBE6;
-  --text-secondary: #A7AEB9;
-  --text-muted: var(--text-secondary);
-  --accent-brass: #C9A25B;
+  /* Colours come from the Quiet Field Notebook design system
+     (design-system/tokens.css). Dark is warm stone, not black: no gold,
+     brass or glow. The app's older token names map onto it here. */
+  --bg-canvas: #262622;
+  --bg-surface: #2E2E29;
+  --border-hairline: #3A3933;
+  --text-primary: #E6E0D3;
+  --text-secondary: #C1B9AA;
+  --text-muted: #A69E8F;
+  --accent-brass: #94B2AE;
   --accent-brass-ink: var(--accent-brass);
-  --accent-sage: #6E8F76;
-  --accent-sage-ink: #A5BAA7;
-  --callout-text: #E6D5B8;
-  --danger-text: #F0B9AD;
+  --accent-sage: #91AF98;
+  --accent-sage-ink: #94B2AE;
+  --callout-text: var(--text-primary);
+  --danger-text: #DBAA8D;
   --readout-texture: repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 16px),
     repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 16px);
-  --bg-surface-hover: color-mix(in srgb, var(--bg-surface), var(--text-primary) 6%);
-  --bg-recessed: color-mix(in srgb, var(--bg-canvas), black 16%);
-  --recessed-depth: inset 0 1px 0 rgb(0 0 0 / 25%);
-  --raised-depth: inset 0 1px 0 rgb(255 255 255 / 6%), 0 8px 24px -12px rgb(0 0 0 / 45%);
-  --accent-brass-wash: color-mix(in srgb, var(--accent-brass) 10%, transparent);
-  --accent-sage-wash: color-mix(in srgb, var(--accent-sage) 15%, transparent);
+  --bg-surface-hover: var(--bg-surface);
+  --bg-recessed: #22221E;
+  --recessed-depth: none;
+  --raised-depth: none;
+  --shadow-float: 0 6px 20px rgba(0, 0, 0, 0.22);
+  --accent-brass-wash: #2E3734;
+  --accent-sage-wash: #2C322D;
+  --wash: var(--accent-sage-wash);
+  --wash-line: #3E4840;
+  --care-wash: #352B25;
+  --care-line: #5A4335;
   --callout-bg: var(--accent-brass-wash);
   --color-paper: var(--bg-surface);
   --color-vellum: var(--bg-surface-hover);
@@ -46,37 +54,102 @@
   --color-espresso: var(--accent-brass-ink);
   --color-espresso-hover: color-mix(in srgb, var(--ink) 35%, var(--color-espresso));
   --on-primary: var(--bg-canvas);
-  --primary-fill: var(--color-espresso);
-  --primary-hover: var(--color-espresso-hover);
+  --primary-fill: var(--text-primary);
+  --primary-hover: color-mix(in srgb, var(--text-primary) 88%, var(--bg-canvas));
   --color-hold: var(--accent-brass-ink);
   --color-hold-bg: var(--accent-brass-wash);
   --color-urgent: var(--danger-text);
-  --color-urgent-bg: color-mix(in srgb, var(--danger-text) 9%, var(--bg-surface));
-  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 180ms;
-  --dur-med: 320ms;
+  --color-urgent-bg: var(--care-wash);
+  --ease-calm: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 140ms;
+  --dur-med: 220ms;
   --dur-slow: 480ms;
-  --action-border: color-mix(in srgb, var(--bg-surface), var(--text-secondary) 57%);
-  --control-focus: var(--accent-sage-ink);
-  --measurement-fill: color-mix(in srgb, var(--accent-brass) 24%, var(--bg-surface));
-  --timeline-sand: var(--action-border);
+  --action-border: #857E70; /* controls keep a 3:1 edge */
+  --line-strong: #4A4840;
+  --control-focus: var(--text-primary);
+  --measurement-fill: var(--accent-brass-wash);
+  --pencil-line: #857E70;
+  --timeline-sand: var(--pencil-line);
   --timeline-ring: color-mix(in srgb, var(--accent-brass-ink) 40%, transparent);
-  --font-sans: "Red Hat Display", system-ui, sans-serif;
-  --font-serif: var(--font-sans);
-  --font-heading: Raleway, var(--font-sans);
+  --font-sans: "Segoe UI", "Source Sans 3", "Gill Sans", Seravek, system-ui, sans-serif;
+  /* The literary serif from the original prototype: Palatino where the
+     system has it (Windows, macOS, iOS), a close Palladio cut on Linux,
+     Georgia elsewhere. Titles and row titles use it at normal weight. */
+  --font-serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, serif;
+  --font-heading: var(--font-serif);
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --paper: var(--bg-canvas);
   --paper-raised: var(--bg-surface);
   --ink: var(--text-primary);
   --ink-soft: var(--text-secondary);
   --ink-faint: var(--text-muted);
-  --pencil: var(--action-border);
+  --pencil: var(--pencil-line);
   --hairline: var(--border-hairline);
   --accent: var(--accent-sage-ink);
   --accent-soft: var(--accent-sage-wash);
   --storm-wash: var(--bg-surface-hover);
   --serif: var(--font-serif);
   --sans: var(--font-sans);
+
+  /* Quiet Field Notebook names (design-system/tokens.css), mapped onto the
+     values above so new UI can use the contract's names directly. The
+     strict contract is docs/DESIGN_SYSTEM.md. */
+  --paper-2: var(--bg-surface);
+  --paper-recess: var(--bg-recessed);
+  --ink-2: var(--text-secondary);
+  --ink-3: var(--text-muted);
+  --line: var(--border-hairline);
+  --sage: var(--accent-sage);
+  --sage-ring: #55685A;
+  --accent-wash: var(--accent-brass-wash);
+  --care: var(--danger-text);
+  --focus: var(--control-focus);
+
+  --t-display: 40px;
+  --t-dose: 26px;
+  --t-lede: 22px;
+  --t-title: 22px;
+  --t-section: 18px;
+  --t-row: 17px;
+  --t-body: 16px;
+  --t-ui: 14px;
+  --t-meta: 13px;
+  --t-small: 12px;
+  --lh-read: 1.6;
+  --lh-title: 1.3;
+  --lh-sans: 1.45;
+  --w-regular: 400;
+  --track-marker: 0.12em;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 56px;
+  --s-10: 80px;
+  --row-pad-y: 14px;
+  --measure: 560px;
+  --measure-wide: 640px;
+  --gutter: 24px;
+  --gutter-desktop: 48px;
+  --page-top: 40px;
+  --dock-h: 52px;
+  --dock-clearance: calc(var(--dock-h) + 40px + env(safe-area-inset-bottom, 0px));
+  --r-tag: 4px;
+  --r-input: 6px;
+  --r-option: 8px;
+  --r-callout: 8px;
+  --r-wash: 10px;
+  --r-pill: 999px;
+  --hair: 1px;
+  --border-selected: 1.5px;
+  --route-stroke: 2.5px;
+  --ease: var(--ease-calm);
+  --dur: var(--dur-med);
+  --dur-hold: 1200ms;
 }
 
 [data-variant='b'] {
@@ -101,49 +174,76 @@
   --border-hairline: #303D34;
   --text-secondary: #A3B4A9;
   --accent-brass: #C87D55;
+  --accent-brass-wash: #1C2620;
   --accent-sage: #7EA388;
 }
 [data-theme='light'] {
   color-scheme: light;
-  --bg-canvas: #E6E0D4;
-  --bg-surface: #F5F2EB;
-  --bg-recessed: #ECE7DC;
-  --bg-surface-hover: #EDE8DE;
-  --recessed-depth: inset 0 1px 2px rgb(20 33 43 / 8%);
-  --raised-depth: 0 1px 2px rgb(20 33 43 / 6%), 0 10px 24px rgb(20 33 43 / 6%);
-  --border-hairline: #C9BFB0;
-  --text-primary: #14212B;
-  --text-secondary: #43505C;
-  --text-muted: #59636C;
-  --accent-brass: #8A5E17;
-  /* Use deeper brass for small text on the archival canvas. */
-  --accent-brass-ink: #764D10;
-  --accent-sage: #3E5C46;
-  --accent-sage-ink: var(--accent-sage);
-  --callout-text: #654A1D;
-  --danger-text: #853C32;
-  --on-primary: var(--bg-surface);
-  --primary-fill: #14212B;
-  --primary-hover: #1E3140;
-  --action-border: #7B7263;
-  --control-focus: var(--accent-brass);
+  --bg-canvas: #F4EFE4;
+  --bg-surface: #EFE9DB;
+  --bg-recessed: #EBE5D6;
+  --bg-surface-hover: #EFE9DB;
+  --recessed-depth: none;
+  --raised-depth: none;
+  --shadow-float: 0 6px 20px rgba(70, 56, 34, 0.08);
+  --border-hairline: #D9D0BD;
+  --text-primary: #2E2A24;
+  --text-secondary: #5A5349;
+  --text-muted: #6B6357;
+  --accent-brass: #3E5E66;
+  --accent-brass-ink: #3E5E66;
+  --accent-brass-wash: #DCE2D7;
+  --accent-sage: #4B6656;
+  --accent-sage-ink: #3E5E66;
+  --accent-sage-wash: #E3E6D6;
+  --wash-line: #CBD2BC;
+  --care-wash: #F0E3D6;
+  --care-line: #DCC0A8;
+  --callout-text: var(--text-primary);
+  --danger-text: #8A4A30;
+  --on-primary: var(--bg-canvas);
+  --primary-fill: var(--text-primary);
+  --primary-hover: color-mix(in srgb, var(--text-primary) 88%, var(--bg-canvas));
+  --action-border: #857B6A; /* controls keep a 3:1 edge */
+  --line-strong: #C6BBA4;
+  --pencil-line: #8F8574;
+  --control-focus: var(--text-primary);
+  --sage-ring: #A7B6A4;
 }
 [data-theme='light'][data-variant='b'] {
   --accent-sage: var(--text-secondary);
   --accent-sage-ink: var(--text-secondary);
 }
 [data-theme='nightstand'] {
-  --bg-canvas: #0C121D;
-  --bg-surface: #151E2D;
-  --bg-recessed: #080D16;
-  --border-hairline: #2E3C52;
-  --text-primary: #DBE1EE;
-  --text-secondary: #A6B2C8;
-  --accent-brass: #B5A9DE;
-  --accent-sage: #85AAAB;
-  --accent-sage-ink: #A5C1C0;
-  --callout-text: #CDC1EB;
-  --danger-text: #F1B5BC;
+  /* 3 AM: stays below about 8:1 on purpose. No bright borders, no shadows. */
+  --bg-canvas: #15120E;
+  --bg-surface: #1A1611;
+  --bg-recessed: #120F0C;
+  --bg-surface-hover: #1A1611;
+  --border-hairline: #262019;
+  --text-primary: #BBA785;
+  --text-secondary: #A08D6D;
+  --text-muted: #917F63;
+  --accent-brass: #A39A78;
+  --accent-brass-ink: #A39A78;
+  --accent-brass-wash: #1F1C15;
+  --accent-sage: #938F6C;
+  --accent-sage-ink: #A39A78;
+  --accent-sage-wash: #1C1913;
+  --wash-line: #29241C;
+  --care-wash: #211810;
+  --care-line: #3A2A1D;
+  --callout-text: var(--text-primary);
+  --danger-text: #C8956E;
+  --on-primary: var(--bg-canvas);
+  --primary-fill: var(--text-primary);
+  --primary-hover: var(--text-secondary);
+  --action-border: #75674F; /* controls keep a 3:1 edge */
+  --line-strong: #2F281F;
+  --pencil-line: #6B5E4A;
+  --control-focus: var(--text-primary);
+  --shadow-float: none;
+  --sage-ring: #3E3B2D;
 }
 
 .num, .figure, .summary__table td, .calculator-table td, input[type='number'], input[type='date'] {
@@ -228,18 +328,18 @@ body {
 }
 
 .margin-link {
+  /* The default action: a quiet text link with a hairline under it. */
   background: none;
   border: none;
-  padding: 0.3rem 0.2rem;
-  font: inherit;
-  font-size: 0.875rem;
+  padding: 0 2px 4px;
+  font: 400 0.875rem/1.45 var(--sans);
   color: var(--ink-soft);
   cursor: pointer;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--line-strong);
   transition: color 0.25s ease, border-color 0.25s ease;
 }
 
-.margin-link:hover { color: var(--ink); border-bottom-color: var(--pencil); }
+.margin-link:hover { color: var(--ink); border-bottom-color: var(--ink-faint); }
 
 .support-line {
   text-align: center;
@@ -394,6 +494,14 @@ body {
   flex-wrap: wrap;
   margin-top: 32px;
 }
+/* Journal, the printout and clinic notes sit with the record, as quiet links. */
+.path__record {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 20px;
+}
 
 /* labels drawn inside the svg — paper halo so they never fight the line */
 .path text {
@@ -424,19 +532,16 @@ body {
 .door:disabled { opacity: 0.55; cursor: default; }
 
 .door--primary {
-  padding: 9px 18px;
+  /* The one grounded button per screen: serif 17, ink on paper, radius 8. */
+  padding: 11px 22px;
   background: var(--primary-fill);
   color: var(--on-primary);
   border-color: var(--primary-fill);
+  border-radius: 8px;
+  font: 400 1.0625rem/1.35 var(--serif);
 }
 
-.door--primary:hover { color: var(--on-primary); background: var(--primary-hover); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .door--primary:hover:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(-1px);
-    box-shadow: var(--raised-depth);
-  }
-}
+.door--primary:hover { color: var(--on-primary); background: var(--primary-fill); opacity: 0.88; }
 
 /* ── The Map Table (Planning Mode) ──────────────────────────────────────── */
 
@@ -1102,7 +1207,7 @@ body {
 }
 
 @media print {
-  .tabbar, .path__actions, .path-day-record { display: none !important; }
+  .tabbar, .path__actions, .path__record, .path-day-record { display: none !important; }
   body { background: white; color: black; }
 }
 
@@ -1329,7 +1434,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border: 0;
   padding: 0;
   border-radius: var(--radius-surface);
-  font: 500 1.125rem/1 var(--serif);
+  font: 400 19px/1 var(--serif);
   color: var(--ink);
   cursor: pointer;
 }
@@ -1741,17 +1846,18 @@ fieldset.clinical-fields, .rest-point-form fieldset {
 /* Shared editorial layout and controls */
 .compass :is(h1, h2, h3, h4, .explore-door__title, .library-entry__title) {
   font-family: var(--font-heading);
-  line-height: 1.18;
-  letter-spacing: -0.01em;
+  line-height: 1.25;
+  letter-spacing: 0;
   font-kerning: normal;
   font-variant-numeric: lining-nums;
   font-feature-settings: "lnum" 1;
 }
-.compass :where(h1, h2, h3, h4) { font-weight: 600; }
+.compass :where(h1, h2, h3, h4) { font-weight: 400; }
 
 @media screen {
   .compass :is(.page, .clinical-dialog) h1 {
-    font-size: clamp(34px, 5vw, 52px);
+    font-size: 22px;
+    line-height: 1.3;
     color: var(--ink);
     margin: 0 0 8px;
   }

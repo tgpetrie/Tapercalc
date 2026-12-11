@@ -1,174 +1,107 @@
-import React, { useId, useState } from 'react';
-import { CompassIcon } from './CompassIcons.jsx';
+import React from 'react';
+import { MYTH_BUSTER_ID } from './mythBuster.js';
+import { NEURO_GROUP_IDS, NEURO_GROUP_TITLE } from './neuroplasticityGuides.js';
+import ReaderContext from './ReaderContext.jsx';
+import { readerPicks, useReader } from './readerContext.js';
 import './library-index.css';
 
-export const LIBRARY_TOPICS = {
-  all: 'All', foundations: 'Foundations', body: 'Body & Symptoms', support: 'Support & Tools', videos: 'Videos',
+// Evidence tags: lowercase sans, one per entry, per the design system.
+export const EVIDENCE_LABELS = {
+  guideline: 'clinical guidance',
+  research: 'research summary',
+  experience: 'lived experience',
 };
-
-export const EVIDENCE_LABELS = { guideline: 'CLINICAL GUIDELINE', experience: 'PATIENT EXPERIENCE' };
 
 export function EvidenceBadge({ kind }) {
   if (!EVIDENCE_LABELS[kind]) return null;
   return <span className="evidence-badge" data-kind={kind}>{EVIDENCE_LABELS[kind]}</span>;
 }
 
-const LIBRARY_SECTIONS = [
-  { id: 'foundations', title: 'Tapering Foundations & Clinical Guidelines', lead: 'descent',
-    priority: ['equivalents', 'liquid-supplies', 'how-compass-calculates', 'crossover-restoration', 'dependence-and-addiction',
-      'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination', 'cbd-and-tapering', 'psychedelics-and-tapering', 'all'],
-    subgroup: { title: 'Reference guides', ids: ['guide-nice-ng215', 'guide-asam-benzodiazepine', 'guide-maudsley-hyperbolic', 'guide-ashton-manual'] } },
-  { id: 'body', title: 'Body, Symptoms & Nervous System', lead: 'nervous-system',
-    priority: ['waves', 'persistent-symptoms', 'vision-and-sensory-symptoms'] },
-  { id: 'support', title: 'Support, Therapies & Prescriber Tools', lead: 'behavioral-tools',
-    priority: ['prescriber', 'people', 'support', 'taper-support', 'caregivers', 'summary', 'notes', 'journal', 'printables'] },
+// The index is sorted by the question a person arrives with. Each group
+// lists its rows in reading order; an entry belongs to exactly one group.
+export const LIBRARY_GROUPS = [
+  { id: 'right-now', title: 'Right now', ids: ['support', 'behavioral-tools', 'symptom-exercises'] },
+  { id: 'understand', title: 'Understand what’s happening',
+    ids: ['nervous-system', 'waves', 'vision-and-sensory-symptoms', 'persistent-symptoms', 'dependence-and-addiction'] },
+  { id: 'pace', title: 'Pace it with your prescriber',
+    ids: ['descent', 'guide-nice-ng215', 'guide-asam-benzodiazepine', 'guide-maudsley-hyperbolic', 'guide-ashton-manual',
+      'crossover-restoration', 'prescriber', 'printables', 'equivalents', 'liquid-supplies', 'how-compass-calculates', 'all'] },
+  { id: 'combine', title: 'Check before you combine',
+    ids: ['interactions', 'benzodiazepine-supplements', 'cbd-and-tapering',
+      'benzodiazepine-vaccination', MYTH_BUSTER_ID] },
+  { id: 'neuroplasticity', title: NEURO_GROUP_TITLE, ids: NEURO_GROUP_IDS },
+  { id: 'people', title: 'People who can help', ids: ['people', 'caregivers', 'videos'] },
 ];
-const SECTION_IDS = Object.fromEntries(LIBRARY_SECTIONS.flatMap(section => [section.lead, ...section.priority,
-  ...(section.subgroup?.ids || [])].map(id => [id, section.id])));
+// Every row is a guide except the A–Z list of all resources.
+export const LIBRARY_GUIDE_COUNT = LIBRARY_GROUPS.flatMap(group => group.ids).filter(id => id !== 'all').length;
+const GROUP_OF = Object.fromEntries(LIBRARY_GROUPS.flatMap(group => group.ids.map(id => [id, group.id])));
 
-export function sectionFor(entry) {
-  if (entry.topic === 'support' && entry.url) return 'videos';
-  return SECTION_IDS[entry.id] || (entry.topic === 'meds' ? 'foundations' : entry.topic === 'body' ? 'body' : 'support');
+export function groupFor(entry) {
+  if (entry.url) return 'people';
+  return GROUP_OF[entry.id] || 'understand';
 }
 
-const WAVE_TABS = [
-  { title: 'Delayed Wave (Days 3–10)', id: 'waves', button: 'Read about waves and windows', points: [
-    'A flare can start several days after a reduction. Timing varies by medicine and by person.',
-    'Note when symptoms started and share new or worsening symptoms with your prescriber.',
-  ] },
-  { title: 'Nervous System Overload', id: 'nervous-system', button: 'Open the nervous system guide', points: [
-    'Light, sound, and busy places can feel more intense during withdrawal.',
-    'If a quieter space helps, note that in your check-in and bring persistent changes to your care team.',
-  ] },
-  { title: 'When to Call a Doctor', id: 'support', button: 'Open urgent warning signs and support', points: [
-    'Call your clinician for new, worsening, or unfamiliar symptoms.',
-    'A seizure or trouble breathing needs emergency care right away.',
-  ] },
-];
-
-function WaveCard({ onOpen }) {
-  const [selected, setSelected] = useState(0);
-  const id = useId();
-  return <section className="field-wave" aria-labelledby={`${id}-heading`}>
-    <h3 id={`${id}-heading`}>Wave or Something Else?</h3>
-    <div className="field-wave__tabs" role="tablist" aria-labelledby={`${id}-heading`}>
-      {WAVE_TABS.map((tab, index) => <button key={tab.id} className="chip" type="button" role="tab" id={`${id}-tab-${index}`}
-        aria-controls={`${id}-panel-${index}`} aria-selected={selected === index} tabIndex={selected === index ? 0 : -1}
-        onClick={() => setSelected(index)} onKeyDown={event => {
-          const keys = { ArrowLeft: (index + 2) % 3, ArrowRight: (index + 1) % 3, Home: 0, End: 2 };
-          if (!(event.key in keys)) return;
-          event.preventDefault();
-          const next = keys[event.key];
-          setSelected(next);
-          event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[next].focus();
-        }}>{tab.title}</button>)}
-    </div>
-    <div className="field-wave__panels">
-      {WAVE_TABS.map((tab, index) => <div key={tab.id} className="field-wave__panel" data-active={selected === index}
-        role="tabpanel" id={`${id}-panel-${index}`} aria-labelledby={`${id}-tab-${index}`} inert={selected !== index}
-        aria-hidden={selected !== index}>
-        <ul>{tab.points.map(point => <li key={point}>{point}</li>)}</ul>
-        <button className="door" type="button" onClick={() => onOpen(tab.id)}>{tab.button}</button>
-      </div>)}
-    </div>
-  </section>;
+function LibraryRow({ entry, onOpen, rowKey }) {
+  return <li>
+    <button className="library-row" type="button" data-entry={rowKey || entry.id}
+      onClick={() => onOpen(entry.url ? `video/${entry.id}` : entry.id, rowKey)}>
+      <span className="library-row__title">{entry.title}</span>
+      {entry.hint && <span className="library-row__hint">{entry.hint}</span>}
+    </button>
+  </li>;
 }
 
-function ResourceEntry({ entry, open, onToggle, onOpen }) {
-  const id = useId();
-  return <article className="library-entry">
-    <h3>
-      <button className="library-entry__toggle" type="button" id={`${id}-button`}
-        aria-expanded={entry.direct ? undefined : open} aria-controls={entry.direct ? undefined : id}
-        onClick={entry.direct ? () => onOpen(entry.id) : onToggle}>
-        <span><span className="library-entry__title">{entry.title}</span>
-          {entry.evidence && <EvidenceBadge kind={entry.evidence} />}</span>
-        <span className="library-entry__teaser">{entry.hint}</span>
-        <CompassIcon name={entry.direct ? 'arrow' : 'down'} size={16} />
-      </button>
-    </h3>
-    {!entry.direct && <div className="editorial-disclosure" data-open={open} id={id} inert={!open} aria-labelledby={`${id}-button`}>
-      <div className="editorial-disclosure__inner">
-        <div className="library-entry__preview">
-          {entry.preview && <p>{entry.preview}</p>}
-          {entry.url
-            ? <a className="door" href={entry.url} target="_blank" rel="noopener noreferrer">Open on YouTube <CompassIcon name="arrow" size={14} /></a>
-            : <button className="door" type="button" onClick={() => onOpen(entry.id)}>{entry.action || 'Open guide'}</button>}
-        </div>
-      </div>
-    </div>}
-  </article>;
-}
-
-function LibrarySection({ section, entries, renderEntry, children }) {
-  const titleId = useId();
-  const lead = entries.find(entry => entry.id === section.lead);
-  const grouped = section.subgroup ? section.subgroup.ids.map(id => entries.find(entry => entry.id === id)).filter(Boolean) : [];
-  const rows = entries.filter(entry => entry !== lead && !grouped.includes(entry));
-  const ordered = [
-    ...section.priority.map(id => rows.find(entry => entry.id === id)).filter(Boolean),
-    ...rows.filter(entry => !section.priority.includes(entry.id)),
-  ];
-  return <section className="library-section" aria-labelledby={titleId}>
-    <h2 className="section-heading library-section__heading" id={titleId}>
-      {section.title}
-    </h2>
-    {lead && renderEntry(lead)}
-    {children}
-    {grouped.length > 0 && <div className="library-subgroup">
-      <h3 className="library-subgroup__title">{section.subgroup.title}</h3>
-      <div className="library-section__rows">{grouped.map(entry => renderEntry(entry))}</div>
-    </div>}
-    <div className="library-section__rows">{ordered.map(entry => renderEntry(entry))}</div>
-  </section>;
-}
-
-export default function LibraryIndex({ entries, videos, videoRail, showEquivalents, query, setQuery, topic, setTopic, onOpen }) {
-  const [expanded, setExpanded] = useState(null);
+export default function LibraryIndex({ entries, videos, query, setQuery, topic, setTopic, onOpen, onRecord, state, today }) {
+  const [reader] = useReader();
   const rawSearch = query.trim();
   const overview = !rawSearch && topic === 'all';
   const words = rawSearch.toLowerCase().split(/\s+/).filter(Boolean);
-  const matching = [...entries, ...(!overview ? videos : [])].filter(entry =>
-    (topic === 'all' || sectionFor(entry) === topic) &&
+  const matching = [...entries, ...(rawSearch ? videos : [])].filter(entry =>
+    (topic === 'all' || groupFor(entry) === topic) &&
     words.every(word => `${entry.title} ${entry.hint} ${entry.search || ''}`.toLowerCase().includes(word)));
-  const quickDoors = overview ? matching.filter(entry => entry.quick) : [];
-  const renderEntry = entry => <ResourceEntry key={entry.id} entry={entry}
-    open={expanded === entry.id} onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
-    onOpen={onOpen} />;
-  return <>
+  const filtered = !overview;
+  const rows = (list, prefix = '') => <ul className="library-rows">{list.map(entry =>
+    <LibraryRow key={entry.id} entry={entry} onOpen={onOpen} rowKey={prefix ? `${prefix}${entry.id}` : undefined} />)}</ul>;
+  const ordered = group => [
+    ...group.ids.map(id => matching.find(entry => entry.id === id)).filter(Boolean),
+    ...matching.filter(entry => groupFor(entry) === group.id && !group.ids.includes(entry.id)),
+  ];
+  return <div className="library-index">
     <h1 tabIndex={-1}>Library</h1>
+    <ReaderContext state={state} today={today} />
     <label className="library-search">
-      <CompassIcon name="search" size={18} />
       <input type="search" aria-label="Search the Library" value={query} onChange={event => setQuery(event.target.value)}
-        placeholder="Search vaccines, sleep, kava…" />
+        placeholder="search the library" />
     </label>
     <div className="library-topics" role="group" aria-label="Filter Library by topic">
-      {Object.entries(LIBRARY_TOPICS).map(([id, label]) => <button className="chip" key={id} type="button"
-        aria-pressed={topic === id} onClick={() => setTopic(id)}>{label}</button>)}
+      <button className="library-topic" type="button" aria-pressed={topic === 'all'} onClick={() => setTopic('all')}>All</button>
+      {LIBRARY_GROUPS.map(group => <button className="library-topic" key={group.id} type="button"
+        aria-pressed={topic === group.id} onClick={() => setTopic(group.id)}>{group.title}</button>)}
     </div>
-    {overview && <>
-      {quickDoors.length > 0 && <section className="library-section library-section--quick" aria-labelledby="library-quick-doors-title">
-        <h2 id="library-quick-doors-title" className="section-heading library-section__heading">Fact checks</h2>
-        {quickDoors.map(entry => renderEntry(entry))}
-      </section>}
-      {LIBRARY_SECTIONS.map(section => <LibrarySection key={section.id} section={section}
-        entries={matching.filter(entry => !entry.quick && sectionFor(entry) === section.id)} renderEntry={renderEntry}>
-        {section.id === 'body' && <WaveCard onOpen={onOpen} />}
-      </LibrarySection>)}
-    </>}
-    {!overview && <section className="library-entries" aria-labelledby="library-entries-title">
-      <h2 id="library-entries-title" className="section-heading">{rawSearch ? 'Search results' : LIBRARY_TOPICS[topic]}</h2>
+    {filtered && <div className="library-filter-status">
       <p className="library-result-count num" role="status">{matching.length} {matching.length === 1 ? 'result' : 'results'}</p>
-      <div className="library-section__rows">
-        {matching.map(entry => renderEntry(entry))}
-      </div>
+      <button className="margin-link" type="button" onClick={() => { setQuery(''); setTopic('all'); }}>Clear filters</button>
+    </div>}
+    {overview && <section className="library-group library-group--for-you" aria-labelledby="library-group-for-you">
+      <h2 id="library-group-for-you" className="library-group__title">For where you are</h2>
+      {rows(readerPicks(reader, state, today, entries.map(entry => entry.id)).map(id => entries.find(entry => entry.id === id)), 'for-you/')}
     </section>}
-    {overview && <section className="library-section library-video-rail" aria-labelledby="library-video-rail-title">
-      <h2 id="library-video-rail-title" className="section-heading library-section__heading">
-        Curated Video Library
-      </h2>
-      {videoRail}
-      <button className="margin-link" type="button" onClick={() => onOpen('videos')}>Browse video topics</button>
+    {rawSearch && matching.length > 0 && <section className="library-group" aria-labelledby="library-search-results">
+      <h2 id="library-search-results" className="library-group__title">Search results</h2>
+      {rows(matching)}
     </section>}
-  </>;
+    {!rawSearch && LIBRARY_GROUPS.map(group => {
+      const list = ordered(group);
+      if (!list.length) return null;
+      return <section key={group.id} className="library-group" data-group={group.id} aria-labelledby={`library-group-${group.id}`}>
+        <h2 id={`library-group-${group.id}`} className="library-group__title">{group.title}</h2>
+        {rows(list)}
+      </section>;
+    })}
+    {filtered && !matching.length && <p className="library-empty">Nothing in the Library matches that yet. Try a shorter word, or clear the filters.</p>}
+    {overview && onRecord && <section className="library-group library-group--record" aria-labelledby="library-group-record">
+      <h2 id="library-group-record" className="library-group__title">Your record</h2>
+      <button className="margin-link" type="button" onClick={onRecord}>Journal, printout and notes are kept on Path →</button>
+    </section>}
+  </div>;
 }

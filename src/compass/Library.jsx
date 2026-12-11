@@ -1,43 +1,39 @@
 import React, { useEffect, useRef, useState } from 'react';
 import LibraryIndex, { EvidenceBadge } from './LibraryIndex.jsx';
-import { EditorialRail } from './CompassIcons.jsx';
 import WeatherIcon from './WeatherIcon.jsx';
 import Summary from './Summary.jsx';
 import EquivalenceReference, { ClinicNotes } from './EquivalenceReference.jsx';
-import { STARTER_RESOURCES, RESOURCE_CATEGORIES, CLINICAL_RESOURCES, SUPPORT_DIRECTORY,
+import { STARTER_RESOURCES, RESOURCE_CATEGORIES, SUPPORT_DIRECTORY,
   CURATED_VIDEOS, VIDEO_TOPICS, filterResources } from '../data/resources.js';
-import { CrisisSupport, UrgentGuidance } from './Safety.jsx';
+import { BottomLine, DefinitionList, EscalationList, LinkList, ReferenceRows, StepList } from './LibraryPrimitives.jsx';
 import { journalEntries, prettyDate, dayNumber } from './model.js';
 import { CLINIC_QUESTIONS } from './clinicQuestions.js';
 import { LIBRARY_GUIDES } from './libraryGuides.js';
+import { SECTIONS, GUIDE_TOPICS, TAPER_SUPPORT_STEPS, WAVE_TRIAGE, libraryPage, libraryRoute } from './librarySections.js';
+import { NEURO_GUIDE_BY_ID } from './neuroplasticityGuides.js';
+import NeuroArticle from './NeuroArticle.jsx';
 import PrintableTools, { PRINTABLE_TOOLS } from './PrintableTools.jsx';
 import { VIDEO_METADATA } from '../data/videoMetadata.js';
 import VideoCover from './VideoCover.jsx';
-import { SymptomExerciseCard, SymptomExerciseDialog } from './SymptomExercise.jsx';
-import { SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
+import { SymptomExerciseCard, SymptomExercisePage } from './SymptomExercise.jsx';
+import { HARD_MORNING_START, SYMPTOM_EXERCISES, SYMPTOM_GUIDE_CARDS } from './symptomExercises.js';
 import LiquidReference from './LiquidReference.jsx';
-import ClinicalGuide, { SourceAttribution } from './ClinicalGuide.jsx';
+import ClinicalGuide from './ClinicalGuide.jsx';
 import { CLINICAL_GUIDES, CLINICAL_GUIDE_BY_ID, NATIVE_RESOURCE_GUIDES } from './clinicalGuides.js';
 import MythBuster from './MythBuster.jsx';
 import { MYTH_BUSTER_ID, MYTH_BUSTER_KEYWORDS, MYTH_BUSTER_TITLE } from './mythBuster.js';
 
 const ALL_SYMPTOMS = [...new Set(Object.values(SYMPTOM_GUIDE_CARDS).flat())];
 
-function SymptomExercises({ symptoms, onOpenSection }) {
-  const [exercise, setExercise] = useState(null);
+function SymptomExercises({ symptoms, onOpenExercise, smallStart = false }) {
   return <>
     <section className="symptom-exercises" aria-label="Symptom exercises">
       <h3>Choose a symptom</h3>
       <div className="symptom-exercise-grid">
-        {symptoms.map(symptom => <SymptomExerciseCard key={symptom} symptom={symptom}
-          onOpen={(id, trigger) => setExercise({ id, trigger })} />)}
+        {symptoms.map(symptom => <SymptomExerciseCard key={symptom} symptom={symptom} onOpen={onOpenExercise} />)}
       </div>
     </section>
-    {exercise && <SymptomExerciseDialog symptom={exercise.id} trigger={exercise.trigger}
-      onClose={() => setExercise(null)} onNavigate={destination => {
-        setExercise(null);
-        onOpenSection(destination);
-      }} />}
+    {smallStart && <SmallStart exercise={HARD_MORNING_START} />}
   </>;
 }
 
@@ -47,101 +43,8 @@ function SymptomExercises({ symptoms, onOpenSection }) {
  * they never badge or update themselves in your face.
  */
 
-const SECTIONS = [
-  ...LIBRARY_GUIDES,
-  {
-    id: 'caregivers', title: 'For Families, Friends & Caregivers', hint: 'recognize withdrawal and offer practical help',
-    intro: 'Physical dependence can develop even when benzodiazepines are taken as prescribed. It means the body has adapted to the medicine. Benzodiazepine use disorder involves difficulty controlling use and affects fewer than 2% of people taking these medicines, according to ASAM.',
-    paragraphs: [
-      'Take symptoms seriously. Withdrawal can cause physical and emotional symptoms, including anxiety. Symptoms can improve and then flare again. Some people call these stretches waves and windows. A Rest Point can last several months while the person and their care team assess stability.',
-      'Ask what would help today. You can offer a ride, help write down symptoms, take notes during a visit with permission, or pick up a prescription. Let the person decide what support they want and what they share.',
-    ],
-    links: [['ASAM patient guide', CLINICAL_RESOURCES.patient]], categories: [],
-  },
-  {
-    id: 'crossover-restoration', title: 'Crossing Over, Stepping Back & Nonzero Targets', hint: 'options to review with a prescriber',
-    intro: 'A prescriber may consider a longer-acting medication to smooth changes between doses. Longer-acting medicines can build up, and liver function, age, and interactions can affect whether a crossover is appropriate. When appropriate, the prescriber may transition gradually over 1–2 weeks.',
-    paragraphs: [
-      'If new or difficult symptoms emerge, ask your prescriber whether to pause, make smaller reductions, or return to a previously tolerated dose. Contact them before taking more than you are currently prescribed.',
-      'A lower dose can be an appropriate endpoint if it sufficiently reduces risk or if symptoms make further reductions hard to tolerate. Agree with your care team on whether to hold there and when to review it again.',
-    ],
-    links: [['FDA safety communication', CLINICAL_RESOURCES.fda], ['ASAM guideline', CLINICAL_RESOURCES.guideline],
-      ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations']], categories: [],
-  },
-  {
-    id: 'taper-support',
-    title: 'Taper support',
-    hint: 'tools to use on your own or with a taper coach',
-    intro: 'Explore changes, keep track of what you notice, and prepare questions in one place. Work at your own pace or bring your notes to a taper coach. Review medication changes with your prescriber.',
-    categories: ['Taper Support Videos', 'Support Communities'],
-  },
-  {
-    id: 'descent',
-    title: 'How Tapering Works',
-    evidence: 'guideline',
-    hint: 'published guidance and ways to describe a taper',
-    intro: 'A linear taper takes off the same amount each time. A proportional taper takes a share of the latest dose, which makes each reduction smaller as the dose falls. Read the guides below to see how these patterns relate to hyperbolic tapering and how to discuss them with a prescriber.',
-    categories: ['Medication / Taper Education'],
-  },
-  {
-    id: 'waves',
-    title: 'Windows, Waves & Typical Symptoms',
-    hint: 'delayed waves, steadier windows, and what is common',
-    intro: 'Many people notice that symptoms come and go rather than fading in a straight line. People often call the harder stretches waves and the steadier stretches windows. If a day is difficult, you can use Today to note what changed, when it started, and what helped.',
-    topics: [
-      ['Symptoms can arrive late', 'ASAM notes that symptoms after a reduction may take up to a week to appear and can become more noticeable near the end of a taper. NICE also recognizes delayed onset and symptoms that change over time. Record the date and what you noticed so you and your prescriber can look at the pattern together.'],
-      ['Common symptoms', 'Anxiety, restlessness, trouble sleeping, muscle tension, headaches, stomach upset, dizziness, and sensitivity to light or sound are commonly described during withdrawal. Severity and timing differ from person to person.'],
-      ['Withdrawal, rebound, or returning symptoms?', 'A surge in anxiety, restlessness, or insomnia after a reduction can reflect withdrawal or rebound. New symptoms or familiar symptoms that feel different can be clues. A single difficult day cannot tell you whether the original condition has returned. Ask your care team to help assess the pattern and other causes.'],
-    ],
-    links: [['ASAM Patient Guide', CLINICAL_RESOURCES.patient], ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations']],
-    categories: [],
-  },
-  {
-    id: 'prescriber',
-    title: 'Working With Your Prescriber',
-    hint: 'turning your record into a better conversation',
-    intro: `The most useful thing you can bring to an appointment is an honest record.
-      The Path's snapshot shows your actual route — the holds, the adjustments, the
-      weather — in one page. Print it, hand it over, and let the conversation start
-      from reality instead of memory.`,
-    categories: ['Printable Tools'],
-  },
-  {
-    id: 'support',
-    title: 'Urgent Warning Signs & Crisis Support',
-    hint: 'urgent warning signs, crisis support, and people to talk to',
-    intro: 'Find peer communities, help connecting with a professional, and urgent support. Choose the kind of help that fits today.',
-    categories: ['Urgent / Crisis Support', 'Finding Professional Support', 'Support Communities'],
-  },
-  {
-    id: 'how-compass-calculates',
-    title: 'How Compass calculates',
-    hint: 'the arithmetic behind the pencil, in plain language',
-    intro: `The future part of your Path is a projection, recomputed every time you look
-      at it from the saved starting date and amount. A hold shifts upcoming steps.
-      Use the dose log to record what you actually took. Review and track a new draft
-      when you want to change the planned dates or amounts.`,
-    categories: [],
-  },
-];
-
 const SEARCHABLE_GUIDES = [...LIBRARY_GUIDES.filter(guide => guide.category),
   ...CLINICAL_GUIDES.map(guide => ({ ...guide, category: 'Medication / Taper Education' }))];
-
-const RELATED_GUIDES = {
-  descent: [...CLINICAL_GUIDES.map(guide => guide.id), 'interactions', 'liquid-supplies', 'behavioral-tools', 'crossover-restoration', 'persistent-symptoms'],
-  caregivers: ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
-  'crossover-restoration': ['guide-asam-benzodiazepine', 'guide-nice-ng215', 'guide-ashton-manual'],
-  interactions: ['guide-nice-ng215', MYTH_BUSTER_ID],
-  'benzodiazepine-vaccination': [MYTH_BUSTER_ID],
-  'psychedelics-and-tapering': [MYTH_BUSTER_ID],
-  'dependence-and-addiction': ['guide-asam-benzodiazepine'],
-  'benzodiazepine-supplements': ['guide-asam-benzodiazepine'],
-  'what-to-expect': ['guide-asam-benzodiazepine', 'guide-nice-ng215'],
-  'persistent-symptoms': ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
-  'nervous-system': ['guide-asam-benzodiazepine', 'guide-nice-ng215'],
-  waves: ['guide-ashton-manual', 'behavioral-tools'],
-};
 
 const sourceLinksFor = id => STARTER_RESOURCES.filter(resource => NATIVE_RESOURCE_GUIDES.get(resource.id) === id && resource.url)
   .map(resource => [resource.title, resource.url]);
@@ -157,33 +60,12 @@ function uniqueSourceLinks(links, officialUrl) {
 
 const PAGE = 30;
 
-const TAPER_SUPPORT_STEPS = [
-  {
-    tab: 'plan',
-    title: 'Explore a change',
-    description: 'See how different reduction amounts or intervals change a hypothetical projection.',
-    label: 'Open calculator',
-  },
-  {
-    tab: 'today',
-    title: 'Check in with yourself',
-    description: 'Write what you noticed today, what helped, and anything you want to ask about later.',
-    label: 'Open Today',
-  },
-  {
-    tab: 'path',
-    title: 'Get ready for a conversation',
-    description: 'Review the route you recorded. Bring questions about what changed, how you felt, and when to check in again.',
-    label: 'Open Path',
-  },
-];
-
 function Journal({ state, onBack }) {
   const entries = journalEntries(state);
   const [shown, setShown] = useState(PAGE);
   return (
     <div className="reading">
-      <button className="back-link" onClick={onBack}>← Back to Library</button>
+      <button className="back-link" onClick={onBack}>← Back to Path</button>
       <h2>Journal</h2>
       <p>
         Every day you marked, in your own hand. Weather and notes stay with their days.
@@ -214,10 +96,12 @@ function Journal({ state, onBack }) {
   );
 }
 
+const reviewedDate = iso => new Intl.DateTimeFormat('en-US', {
+  year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
+}).format(new Date(iso));
+
 function Resource({ resource, onOpenGuide }) {
-  const reviewed = new Intl.DateTimeFormat('en-US', {
-    year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-  }).format(new Date(resource.lastReviewed));
+  const reviewed = reviewedDate(resource.lastReviewed);
   return (
     <div className="resource">
       {onOpenGuide
@@ -280,116 +164,102 @@ function AllResources({ onBack, onOpenGuide }) {
   );
 }
 
-const MORNING_STEPS = [
-  ['Start in bed', 'Shift into a comfortable position or sit up with support. Pause and decide whether to stay there.'],
-  ['Move to a seat', 'If you feel steady, place your feet on the floor, pause, and move to a nearby seat with help if needed.'],
-  ['Freshen up', 'Pick one option: a washcloth at the bedside, a wash at the sink, or a short rinse if that feels safe.'],
-];
-
-function MorningExercise() {
-  const [step, setStep] = useState(0);
-  return <section className="morning-exercise" aria-label="Choose a first step">
-    <h3>Try one small start</h3>
-    <div className="draft-pills" role="group" aria-label="Morning exercise">
-      {MORNING_STEPS.map(([label], index) => <button type="button" className="chip" key={label}
-        aria-pressed={step === index} onClick={() => setStep(index)}>{label}</button>)}
-    </div>
-    <p role="status">{MORNING_STEPS[step][1]}</p>
+// A hard morning: all three starts on the page, so none is hidden behind a
+// selector on the day it is needed.
+function SmallStart({ exercise }) {
+  return <section className="morning-exercise" aria-label={exercise.label}>
+    <h3>{exercise.title}</h3>
+    <ol className="library-steps">
+      {exercise.steps.map(([label, description]) => <li key={label}>
+        <h4>{label}</h4>
+        <p>{description}</p>
+      </li>)}
+    </ol>
+    {exercise.note && <p>{exercise.note}</p>}
   </section>;
 }
 
-function Section({ section, onBack, onOpenSection, onNavigate, hasRecord }) {
+function LibraryAction({ action, hasRecord, onOpenSection, onNavigate }) {
+  if (action.record && !hasRecord) return null;
+  return <button type="button" className={action.style === 'door' ? 'door' : 'margin-link'}
+    onClick={() => action.tab ? onNavigate(action.tab) : onOpenSection(action.open)}>{action.label}</button>;
+}
+
+function Section({ section, onBack, onOpenSection, onOpenExercise, onNavigate, hasRecord }) {
   const external = STARTER_RESOURCES.filter(resource => section.categories.includes(resource.category) && !NATIVE_RESOURCE_GUIDES.has(resource.id));
-  const guideLinks = RELATED_GUIDES[section.id] || [];
+  const guideLinks = section.related || [];
+  const referenceRows = Boolean(section.evidenceLabels);
   const references = uniqueSourceLinks([
     ...(section.links || []),
-    ...(section.topics || []).flatMap(([, , links]) => links || []),
+    ...(referenceRows ? [] : (section.topics || []).flatMap(([, , links]) => links || [])),
     ...sourceLinksFor(section.id),
   ]);
-  const isTaperSupport = section.id === 'taper-support';
+  const related = [
+    ...guideLinks.map(id => RELATED_ENTRIES.find(guide => guide.id === id)),
+    ...(section.afterRelated || []),
+  ].map(guide => ({ id: guide.id, title: guide.title, hint: guide.hint, onOpen: () => onOpenSection(guide.id) }));
+  const sources = [
+    ...references.map(([title, url]) => ({ title, url })),
+    ...external.map(resource => ({ title: resource.title, url: resource.url, description: resource.description,
+      meta: `${resource.sourceType || resource.category} · ${resource.sourceName} · Reviewed ${reviewedDate(resource.lastReviewed)}` })),
+  ];
   const symptoms = SYMPTOM_GUIDE_CARDS[section.id];
+  const actionProps = { hasRecord, onOpenSection, onNavigate };
   const headingRef = useRef(null);
   useEffect(() => {
-    if (isTaperSupport) headingRef.current?.focus();
-  }, [isTaperSupport]);
+    if (section.focusHeading) headingRef.current?.focus();
+  }, [section.focusHeading]);
 
   return (
     <div className="reading">
       <button className="back-link" onClick={onBack}>← Back to Library</button>
-      <h2 ref={headingRef} tabIndex={isTaperSupport ? -1 : undefined}>{section.title}</h2>
+      <h2 ref={headingRef} tabIndex={section.focusHeading ? -1 : undefined}>{section.title}</h2>
       {section.evidence && <EvidenceBadge kind={section.evidence} />}
       {section.intro && <p>{section.intro}</p>}
-      {section.boundary && <aside className="caution field-guide-boundary" aria-label={section.boundary.title}>
-        <h3>{section.boundary.title}</h3>
-        <p>{section.boundary.text}</p>
-      </aside>}
+      {section.boundary && <BottomLine title={section.boundary.title}>{section.boundary.text}</BottomLine>}
       {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-      {section.id === 'behavioral-tools' && <MorningExercise />}
-      {symptoms && <SymptomExercises key={section.id} symptoms={symptoms} onOpenSection={onOpenSection} />}
-      <div className={section.id === 'behavioral-tools' ? 'library-exercise-grid' : undefined}>
-      {section.topics?.map(([title, copy]) => <section key={title}>
-        <h3>{title}</h3><p>{copy}</p>
-      </section>)}
-      </div>
-      {['support', 'caregivers', 'nervous-system'].includes(section.id) && <><h3>Urgent Warning Signs</h3><UrgentGuidance /><CrisisSupport /></>}
-      {section.id === 'interactions' && <div className="settings__actions">
-        {hasRecord && <button className="door" onClick={() => onOpenSection('summary')}>Clinician Printout</button>}
-        <button className="door" onClick={() => onOpenSection('print-pocket')}>Open Pocket Card</button>
-        <button className="margin-link" onClick={() => onOpenSection('benzodiazepine-supplements')}>Vitamins &amp; supplements</button>
-        <button className="margin-link" onClick={() => onOpenSection('benzodiazepine-vaccination')}>Vaccination</button>
-      </div>}
-      {section.id === 'caregivers' && <button className="margin-link" onClick={() => onOpenSection('dependence-and-addiction')}>
-        Read Addiction vs. Physical Dependence
-      </button>}
-      {section.id === 'nervous-system' && <button className="margin-link" type="button"
-        onClick={() => onOpenSection('waves')}>Read about waves and windows</button>}
-      {['nervous-system', 'waves'].includes(section.id) && <button className="margin-link"
-        onClick={() => onOpenSection('vision-and-sensory-symptoms')}>Read about vision and sensory changes</button>}
-      {section.id === 'waves' && <div className="settings__actions">
-        <button className="door" onClick={() => onOpenSection('print-journal')}>Open Daily Dose &amp; Symptom Log</button>
-      </div>}
-      {isTaperSupport && (
-        <>
-          <ul className="taper-support-steps">
-            {TAPER_SUPPORT_STEPS.map(step => (
-              <li key={step.tab}>
-                <h3>{step.title}</h3>
-                <p>{step.description}</p>
-                {(hasRecord || step.tab === 'plan') && (
-                  <button type="button" className="door" onClick={() => onNavigate(step.tab)}>{step.label}</button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="settings__actions">
-            <button className="door" onClick={() => onOpenSection('videos')}>Video Library</button>
-            <button className="door" onClick={() => onOpenSection('people')}>Find Care</button>
-          </div>
-        </>
-      )}
-      {section.id === 'prescriber' && <div className="settings__actions">
-        <button className="door" onClick={() => onOpenSection('questions')}>Questions to Ask Your Prescriber or Pharmacist</button>
-        {hasRecord && <button className="door" onClick={() => onOpenSection('summary')}>make a one-page summary</button>}
-      </div>}
-      {guideLinks.length > 0 && <section className="library-related-guides">
-        <h3>Read in COMPASS</h3>
-        {guideLinks.map(id => <FieldGuideCard key={id} guide={RELATED_ENTRIES.find(guide => guide.id === id)}
-          onOpen={onOpenSection} />)}
+      {symptoms && <SymptomExercises key={section.id} symptoms={symptoms} onOpenExercise={onOpenExercise} />}
+      {section.definitions && <DefinitionList items={section.definitions} />}
+      {referenceRows ? <ReferenceRows rows={section.topics.map(([name, text, links]) =>
+        ({ name, text, links, evidence: section.evidenceLabels[name] }))} />
+        : <div className={section.layout === 'grid' ? 'library-exercise-grid' : undefined}>
+          {section.topics?.map(([title, copy]) => <section key={title}>
+            <h3>{title}</h3><p>{copy}</p>
+          </section>)}
+        </div>}
+      {section.triage && <section className="wave-triage" aria-labelledby="wave-triage-title">
+        <h3 id="wave-triage-title">Wave or something else?</h3>
+        {WAVE_TRIAGE.map(block => <section key={block.title} className="wave-triage__block" aria-label={block.title}>
+          <h4>{block.title}</h4>
+          <ul>{block.points.map(point => <li key={point}>{point}</li>)}</ul>
+          {block.open && <button className="margin-link" type="button" onClick={() => onOpenSection(block.open)}>{block.button}</button>}
+        </section>)}
       </section>}
-      {section.id === 'prescriber' && <FieldGuideCard guide={{ id: 'print-appointment', title: 'Prescriber Worksheet',
-        hint: 'Open the Print Studio appointment prep sheet' }} onOpen={onOpenSection} />}
-      <SourceAttribution links={references} />
-      <ExternalResources resources={external} />
+      {section.escalation === 'full' && <EscalationList />}
+      {section.steps && <StepList label={`${section.title} steps`} steps={section.steps.map(step => ({ ...step,
+        action: <LibraryAction action={{ ...step, style: 'door' }} {...actionProps} /> }))} />}
+      {section.actions?.map((action, index) => action.row
+        ? <div className="settings__actions" key={index}>
+          {action.row.map(item => <LibraryAction key={item.open || item.tab} action={item} {...actionProps} />)}
+        </div>
+        : <LibraryAction key={action.open || action.tab} action={action} {...actionProps} />)}
+      <LinkList title="Related reading" items={related} />
+      <LinkList title="Sources and further reading" items={sources} />
     </div>
   );
 }
 
-function PeopleDirectory({ onBack }) {
+function PeopleDirectory({ onBack, onOpenSection, onNavigate, hasRecord }) {
   const showResources = ids => SUPPORT_DIRECTORY.filter(item => ids.includes(item.id)).map(item => <Resource key={item.id} resource={item} />);
   return <div className="reading">
     <button className="back-link" onClick={onBack}>← Back to Library</button>
     <h2>Find Care</h2>
     <p>Directories of clinicians who are familiar with gradual tapering, plus peer groups and support lines. Listings are not endorsements. Confirm credentials, availability, and fit, and confirm dose changes with your prescriber.</p>
+    <h3>On your own or with a taper coach</h3>
+    <p>Explore changes, keep track of what you notice, and prepare questions in one place. Work at your own pace or bring your notes to a taper coach. Review medication changes with your prescriber.</p>
+    <StepList label="Taper support steps" steps={TAPER_SUPPORT_STEPS.map(step => ({ ...step,
+      action: step.record && !hasRecord ? null
+        : <button className="margin-link" type="button" onClick={() => onNavigate(step.tab)}>{step.label}</button> }))} />
     <h3>Tapering-literate clinicians</h3>
     {showResources(['bic-providers', 'tapercommunity-deprescribers'])}
     <h3>CBT-I therapists</h3>
@@ -401,9 +271,8 @@ function PeopleDirectory({ onBack }) {
     <p>PostScript360 support line <a href="tel:+441179663629">0117 966 3629</a> · Monday–Friday, 10 a.m.–4 p.m. UK time.</p>
     <p>Ask your primary care clinic or pharmacist about local CBT or CBT-I therapists and in-person groups for families and caregivers.</p>
     {showResources(['nami-family'])}
-    <h3>Urgent Warning Signs</h3>
-    <UrgentGuidance />
-    <CrisisSupport />
+    <button className="margin-link" type="button" onClick={() => onOpenSection('videos')}>Video Library</button>
+    <EscalationList />
   </div>;
 }
 
@@ -422,7 +291,7 @@ function PrescriberQuestions({ onBack, onAdd, onOpenNotes, notes = [] }) {
         </li>;
       })}
     </ul>
-    {onAdd && <button className="door" onClick={onOpenNotes}>Open Clinic Review Notes</button>}
+    {onAdd && <button className="margin-link" onClick={onOpenNotes}>Open Clinic Review Notes</button>}
   </div>;
 }
 
@@ -464,12 +333,6 @@ function FocusedVideo({ video, chapter, onBack, onBrowse }) {
   </section>;
 }
 
-function CuratedVideoRail({ videos }) {
-  return <EditorialRail as="ul" className="video-list" label="curated videos">
-    {videos.map(video => <li key={video.id}><VideoCard video={video} /></li>)}
-  </EditorialRail>;
-}
-
 function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
   const [topic, setTopic] = useState(initialTopic);
   const entries = topic === 'all' ? CURATED_VIDEOS : CURATED_VIDEOS.filter(video => video.topics.includes(topic));
@@ -478,8 +341,8 @@ function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
     <h2>Video Library</h2>
     <p>Compass groups these links by topic without using YouTube’s recommendations. You can choose what feels useful to watch. The list includes clinical discussion, personal stories, and caregiver perspectives.</p>
     <div className="settings__actions">
-      <button className="door" type="button" onClick={() => onOpen('people')}>Find Care</button>
-      <button className="door" type="button" onClick={() => onOpen('support')}>Urgent warning signs &amp; crisis support</button>
+      <button className="margin-link" type="button" onClick={() => onOpen('people')}>Find Care</button>
+      <button className="margin-link" type="button" onClick={() => onOpen('support')}>Urgent warning signs &amp; crisis support</button>
     </div>
     <div className="video-topics" role="group" aria-label="Video topic">
       {VIDEO_TOPICS.map(({ id, label }) => <button className="chip" type="button" key={id}
@@ -492,22 +355,14 @@ function VideoLibrary({ onBack, onOpen, initialTopic = 'all' }) {
   </div>;
 }
 
-const GUIDE_TOPICS = {
-  body: ['nervous-system', 'waves', 'vision-and-sensory-symptoms', 'caregivers'],
-  meds: ['descent', 'interactions', 'benzodiazepine-supplements', 'benzodiazepine-vaccination', 'psychedelics-and-tapering',
-    'dependence-and-addiction', 'crossover-restoration', 'cbd-and-tapering'],
-  coping: ['behavioral-tools'],
-  nuance: ['persistent-symptoms'],
-  tools: ['prescriber', 'how-compass-calculates'],
-  support: ['taper-support', 'support'],
-};
-const TOPIC_ICONS = { body: 'wave', meds: 'medicine', tools: 'sheet', support: 'video', coping: 'wave', nuance: 'book' };
+const TOPIC_ICONS = { body: 'wave', meds: 'medicine', neuroplasticity: 'book', tools: 'sheet', support: 'video',
+  coping: 'wave', nuance: 'book' };
 
 const GUIDE_ENTRIES = Object.entries(GUIDE_TOPICS).flatMap(([topic, ids]) => ids.map(id => {
   const guide = SECTIONS.find(section => section.id === id);
   return {
-    ...guide, topic, icon: TOPIC_ICONS[topic], preview: guide.boundary?.text || guide.intro || guide.topics?.[0]?.[1],
-    search: [guide.intro, ...(guide.tags || []), ...(guide.paragraphs || []), ...(guide.topics || []).flatMap(([title, copy]) => [title, copy])].join(' '),
+    ...guide, topic, icon: TOPIC_ICONS[topic], preview: guide.boundary?.text || guide.intro || guide.definitions?.[0]?.[1] || guide.topics?.[0]?.[1],
+    search: [guide.intro, ...(guide.tags || []), ...(guide.paragraphs || []), ...[...(guide.definitions || []), ...(guide.topics || [])].flatMap(([title, copy]) => [title, copy])].join(' '),
   };
 })).concat(CLINICAL_GUIDES.map(guide => ({ ...guide, topic: 'meds', icon: 'book', direct: true, evidence: 'guideline',
   search: [guide.intro, ...guide.tags, ...guide.scope].join(' '),
@@ -522,7 +377,7 @@ const MYTH_BUSTER_ENTRY = {
 const RELATED_ENTRIES = [...GUIDE_ENTRIES, LIQUID_ENTRY, MYTH_BUSTER_ENTRY];
 const SUPPORT_ENTRIES = [
   { id: 'videos', title: 'Video Library', hint: 'Clinical talks, skills demonstrations, and personal accounts', topic: 'support', icon: 'video', direct: true },
-  { id: 'people', title: 'Find Care', hint: 'Tapering-literate clinician directories, CBT-I therapists, and peer support', topic: 'support', icon: 'account', action: 'Open directory' },
+  { id: 'people', title: 'Find Care', hint: 'Taper support steps, tapering-literate clinician directories, CBT-I therapists, and peer support', topic: 'support', icon: 'account', action: 'Open directory' },
 ];
 
 export function videoEvidence(video) {
@@ -538,23 +393,36 @@ const VIDEO_ENTRIES = CURATED_VIDEOS.map(video => ({
   url: video.url, topic: 'support', icon: 'video', evidence: videoEvidence(video),
 }));
 
-const HOME_READING_IDS = [
-  'waves', 'guide-nice-ng215', 'behavioral-tools', 'dependence-and-addiction',
-  'nervous-system', 'how-compass-calculates', 'persistent-symptoms',
-];
-const homeVideo = CURATED_VIDEOS.find(video => video.id === 'asam-faq');
-export const HOME_READING = [
-  ...HOME_READING_IDS.map(id => {
-    const { icon, title, hint } = GUIDE_ENTRIES.find(entry => entry.id === id);
-    return { id, icon, title, description: hint };
-  }),
-  { id: `video/${homeVideo.id}`, icon: 'video', title: homeVideo.title, description: homeVideo.source },
-];
+// Titles and sublines for pages Compass may point to from Today or Home.
+const POINTER_ENTRIES = [...RELATED_ENTRIES, ...SUPPORT_ENTRIES,
+  { id: 'symptom-exercises', title: 'Symptom exercises', hint: 'short practices for panic, sleep, tingling, and other symptoms' }];
+export const LIBRARY_POINTER_IDS = POINTER_ENTRIES.map(entry => entry.id);
+export function libraryPointer(id) {
+  const entry = POINTER_ENTRIES.find(candidate => candidate.id === id);
+  return entry ? { id, title: entry.title, description: entry.hint } : null;
+}
 
-export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents, calculatorDraft }) {
-  const section = SECTIONS.find(s => s.id === (openSection === 'what-to-expect' ? 'waves' : openSection));
-  const clinical = CLINICAL_GUIDE_BY_ID[openSection];
-  const [, videoId, chapterOffset] = openSection?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
+// Home shows four fixed starting points, in reading order.
+const HOME_READING_IDS = ['descent', 'waves', 'prescriber', 'how-compass-calculates'];
+export const HOME_READING = HOME_READING_IDS.map(id => {
+  const { icon, title, hint } = GUIDE_ENTRIES.find(entry => entry.id === id);
+  return { id, icon, title, description: hint };
+});
+
+// Which screen the current page was opened from, so Back goes back there.
+const TAB_LABELS = { today: 'Today', path: 'Path', plan: 'Plan' };
+
+export default function Library({ state, actions, openSection, onOpenSection, onNavigate, showEquivalents, calculatorDraft,
+  sectionOrigin = 'library' }) {
+  // An old id opens the page it now lives on, so saved links keep working.
+  const view = openSection ? libraryRoute(openSection) : openSection;
+  const section = libraryPage(view);
+  const neuro = NEURO_GUIDE_BY_ID[view];
+  const clinical = CLINICAL_GUIDE_BY_ID[view];
+  const [, exerciseId] = view?.match(/^exercise\/(.+)$/) || [];
+  const exerciseSymptom = SYMPTOM_EXERCISES[exerciseId] ? exerciseId : undefined;
+  const origin = state ? sectionOrigin : 'library';
+  const [, videoId, chapterOffset] = view?.match(/^video\/([^/]+)(?:\/(\d+))?$/) || [];
   const focusedVideo = videoId && CURATED_VIDEOS.find(video => video.id === videoId);
   const focusedChapter = focusedVideo && VIDEO_METADATA[videoId]?.chapters?.find(([offset]) => offset === Number(chapterOffset));
   const [notesOpen, setNotesOpen] = useState(false);
@@ -570,74 +438,101 @@ export default function Library({ state, actions, openSection, onOpenSection, on
       search: 'questions to ask your prescriber or pharmacist wallet pocket card daily dose symptom journal sheet micro-taper syringe measurement log' },
     LIQUID_ENTRY,
     toolEntry('all', 'All resources', 'Browse the reference library by category', 'book'),
+    { id: 'symptom-exercises', title: 'Symptom exercises', hint: 'short practices for panic, sleep, tingling, and other symptoms',
+      topic: 'coping', search: `exercise practice ${ALL_SYMPTOMS.join(' ')}` },
     ...SUPPORT_ENTRIES,
-    ...(state ? [
-      toolEntry('journal', 'Journal', 'Revisit your days, weather, and notes', 'book'),
-      toolEntry('summary', 'Clinician Printout', 'Bring your record to a prescriber or pharmacist'),
-      toolEntry('notes', 'Clinic Review Notes', 'Review questions and notes for your care team'),
-    ] : []),
   ];
+  // Back to the index keeps the search, the filter, the scroll position and
+  // the row the person opened; Clear filters is its own action.
+  const returnPoint = useRef(null);
   useEffect(() => {
     const page = pageRef.current;
+    const back = !openSection && returnPoint.current;
+    if (!openSection) returnPoint.current = null;
+    if (back) {
+      window.scrollTo(0, back.scroll);
+      const row = page.querySelector(`[data-entry="${CSS.escape(back.id)}"]`);
+      if (row) { row.focus({ preventScroll: true }); return; }
+    }
     const heading = openSection ? page.querySelector('h2') : page.querySelector('h1');
     if (heading && heading.tabIndex < 0) heading.tabIndex = -1;
     heading?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    if (!back) window.scrollTo(0, 0);
   }, [openSection]);
+  // An exercise opens as its own page and returns to the page it was opened
+  // from: the practices shelf, a guide, or the Library index.
+  const exerciseOrigin = useRef(null);
+  const exerciseBackLabel = exerciseOrigin.current === 'symptom-exercises' ? '← Back to Symptom Exercises'
+    : `← Back to ${libraryPage(exerciseOrigin.current)?.title || 'Library'}`;
+  function openExercise(symptom) {
+    exerciseOrigin.current = openSection || null;
+    onOpenSection(`exercise/${symptom}`);
+  }
+  function openFromIndex(id, rowKey) {
+    returnPoint.current = { id: rowKey || id.replace(/^video\//, ''), scroll: window.scrollY };
+    onOpenSection(id);
+  }
   function returnToLibrary() {
-    setQuery('');
-    setTopic('all');
     onOpenSection(null);
   }
+  // Journal, the printout and clinic notes live with the record on Path.
+  const backToPath = () => onNavigate('path');
   return (
     <main className="page library" ref={pageRef}>
-      {openSection === 'journal' && state ? (
-        <Journal state={state} onBack={returnToLibrary} />
-      ) : openSection === 'symptom-exercises' ? (
+      {view === 'journal' && state ? (
+        <Journal state={state} onBack={backToPath} />
+      ) : view === 'symptom-exercises' ? (
         <div className="reading">
-          <button type="button" className="back-link" onClick={state ? () => onNavigate('today') : returnToLibrary}>
-            {state ? '← Back to Today' : '← Back to Library'}
+          <button type="button" className="back-link"
+            onClick={origin === 'library' ? returnToLibrary : () => onNavigate(origin)}>
+            {origin === 'library' ? '← Back to Library' : `← Back to ${TAB_LABELS[origin] || 'Library'}`}
           </button>
           <h2>Symptom Exercises</h2>
-          <SymptomExercises symptoms={ALL_SYMPTOMS} onOpenSection={onOpenSection} />
+          <SymptomExercises symptoms={ALL_SYMPTOMS} onOpenExercise={openExercise} smallStart />
         </div>
-      ) : openSection === 'summary' && state ? (
-        <Summary state={state} onBack={returnToLibrary} />
-      ) : openSection === 'equivalents' && showEquivalents ? (
+      ) : exerciseSymptom ? (
+        <SymptomExercisePage key={view} symptom={exerciseSymptom} backLabel={exerciseBackLabel}
+          onBack={() => onOpenSection(exerciseOrigin.current)} onNavigate={onOpenSection} />
+      ) : view === 'summary' && state ? (
+        <Summary state={state} onBack={backToPath} backLabel="← Back to Path" />
+      ) : view === 'equivalents' && showEquivalents ? (
         <EquivalenceReference onBack={returnToLibrary} onAdd={actions?.addClinicNote}
           onOpenNotes={() => setNotesOpen(true)} />
-      ) : openSection === 'all' ? (
+      ) : view === 'all' ? (
         <AllResources onBack={returnToLibrary} onOpenGuide={onOpenSection} />
-      ) : openSection === 'people' ? (
-        <PeopleDirectory onBack={returnToLibrary} />
+      ) : view === 'people' ? (
+        <PeopleDirectory onBack={returnToLibrary} onOpenSection={onOpenSection} onNavigate={onNavigate}
+          hasRecord={Boolean(state)} />
       ) : focusedVideo ? (
-        <FocusedVideo key={openSection} video={focusedVideo} chapter={focusedChapter} onBack={returnToLibrary}
+        <FocusedVideo key={view} video={focusedVideo} chapter={focusedChapter} onBack={returnToLibrary}
           onBrowse={() => onOpenSection('videos')} />
-      ) : openSection === 'videos' || openSection === 'liquid-videos' ? (
-        <VideoLibrary key={openSection} initialTopic={openSection === 'liquid-videos' ? 'liquid' : 'all'}
+      ) : view === 'videos' || view === 'liquid-videos' ? (
+        <VideoLibrary key={view} initialTopic={view === 'liquid-videos' ? 'liquid' : 'all'}
           onBack={returnToLibrary} onOpen={onOpenSection} />
-      ) : openSection === 'liquid-supplies' ? (
+      ) : view === 'liquid-supplies' ? (
         <LiquidReference onBack={returnToLibrary} onLog={() => onOpenSection('print-micro')}
-          onVideos={() => onOpenSection('liquid-videos')} sources={sourceLinksFor(openSection)} />
-      ) : openSection === 'questions' ? (
+          onVideos={() => onOpenSection('liquid-videos')} sources={sourceLinksFor(view)} />
+      ) : view === 'questions' ? (
         <PrescriberQuestions onBack={returnToLibrary} onAdd={actions?.addClinicQuestion}
           notes={state?.clinicNotes} onOpenNotes={() => setNotesOpen(true)} />
-      ) : openSection === 'printables' || PRINTABLE_TOOLS.some(item => item.id === openSection) ? (
-        <PrintableTools selected={openSection} state={state} calculatorDraft={calculatorDraft} onBack={returnToLibrary} onOpen={onOpenSection}
+      ) : view === 'printables' || PRINTABLE_TOOLS.some(item => item.id === view) ? (
+        <PrintableTools selected={view} state={state} calculatorDraft={calculatorDraft} onBack={returnToLibrary} onOpen={onOpenSection}
           drafts={printDrafts} setDrafts={setPrintDrafts} onQuestions={() => onOpenSection('questions')} />
-      ) : openSection === MYTH_BUSTER_ID ? (
+      ) : view === MYTH_BUSTER_ID ? (
         <MythBuster onBack={() => onOpenSection(null)} onOpen={onOpenSection} />
+      ) : neuro ? (
+        <NeuroArticle key={view} guide={neuro} onBack={returnToLibrary} onOpenSection={onOpenSection}
+          relatedEntries={RELATED_ENTRIES} />
       ) : clinical ? (
         <ClinicalGuide guide={clinical} onBack={returnToLibrary} onOpen={onOpenSection} showEquivalents={showEquivalents}
-          sources={uniqueSourceLinks(sourceLinksFor(openSection), clinical.source.url)} />
+          sources={uniqueSourceLinks(sourceLinksFor(view), clinical.source.url)} />
       ) : section ? (
         <Section section={section} onBack={returnToLibrary} onOpenSection={onOpenSection}
-          onNavigate={onNavigate} hasRecord={Boolean(state)} />
+          onOpenExercise={openExercise} onNavigate={onNavigate} hasRecord={Boolean(state)} />
       ) : (
-        <LibraryIndex entries={entries} videos={VIDEO_ENTRIES} showEquivalents={showEquivalents}
+        <LibraryIndex entries={entries} videos={VIDEO_ENTRIES}
           query={query} setQuery={setQuery} topic={topic} setTopic={setTopic}
-          videoRail={<CuratedVideoRail videos={CURATED_VIDEOS} />}
-          onOpen={id => id === 'notes' ? setNotesOpen(true) : onOpenSection(id)} />
+          onOpen={openFromIndex} onRecord={state ? backToPath : undefined} state={state} />
       )}
       {notesOpen && state && actions && <ClinicNotes notes={state.clinicNotes || []}
         onAdd={actions.addClinicNote} onDelete={actions.deleteClinicNote} onBack={() => setNotesOpen(false)} />}

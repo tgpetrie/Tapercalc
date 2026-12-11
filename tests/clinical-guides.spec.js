@@ -3,12 +3,12 @@ import { openLibraryCard } from './library-helpers.js';
 
 async function openLibrary(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: /guides →/ }).click();
 }
 
 test('clinical guide actions open the worksheet and equivalence explorer inside COMPASS', async ({ page }) => {
   await openLibrary(page);
-  const section = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines' });
+  const section = page.getByRole('region', { name: 'Pace it with your prescriber' });
   await section.getByRole('button', { name: /^NICE NG215/ }).click();
   await page.getByRole('button', { name: 'Open Prescriber Worksheet' }).click();
   await expect(page.getByRole('heading', { name: 'Prescriber Discussion & Taper Plan Worksheet' })).toBeVisible();
@@ -27,7 +27,7 @@ test('the resource index routes clinical searches through native guides before o
   await search.fill('BIND');
   await page.getByRole('button', { name: 'Persistent symptoms and the proposed term BIND' }).click();
   await expect(page.getByRole('heading', { name: 'What the BIND survey can tell us' })).toBeVisible();
-  await expect(page.locator('.clinical-sources').getByRole('link', { name: 'Persistent symptoms and the proposed term BIND' })).toHaveAttribute('href', /journals\.plos\.org/);
+  await expect(page.getByRole('region', { name: 'Sources and further reading' }).getByRole('link', { name: 'Persistent symptoms and the proposed term BIND' })).toHaveAttribute('href', /journals\.plos\.org/);
 
   await page.getByRole('button', { name: '← Back to Library' }).click();
   await openLibraryCard(page, /^All resources/);

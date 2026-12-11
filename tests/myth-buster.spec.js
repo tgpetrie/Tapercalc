@@ -7,11 +7,11 @@ const back = page => page.getByRole('button', { name: '← Back to Library' });
 
 async function openLibrary(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Field Guide & Library/ }).click();
+  await page.getByRole('button', { name: /guides →/ }).click();
 }
 
 async function openMythBuster(page) {
-  await page.getByRole('region', { name: 'Fact checks' }).getByRole('button', { name: /^Myth Buster/ }).click();
+  await page.getByRole('region', { name: 'Check before you combine' }).getByRole('button', { name: /^Myth Buster/ }).click();
   await expect(page.getByRole('heading', { name: title })).toBeFocused();
 }
 
@@ -67,10 +67,10 @@ test('all requested searches surface the native guide first and Back restores th
   await expect(search).toHaveValue('clozapine');
 });
 
-test('the vaccination, interaction, and psychedelics guides link back to Myth Buster', async ({ page }) => {
+test('the vaccination, interaction, and psilocybin guides link back to Myth Buster', async ({ page }) => {
   await openLibrary(page);
   await openMythBuster(page);
-  for (const name of ['Vaccination While Taking Benzodiazepines', 'Other Medicines, Alcohol & Interactions', /^Psychedelics,/]) {
+  for (const name of ['Vaccination While Taking Benzodiazepines', 'Other Medicines, Alcohol & Interactions', /^Psilocybin & Antidepressants/]) {
     await page.getByRole('button', { name, exact: true }).first().click();
     await expect(page.getByRole('heading', { name })).toBeVisible();
     if (name === 'Vaccination While Taking Benzodiazepines') {
@@ -96,8 +96,8 @@ test('new evidence drawers expose medication-specific details and related guides
   const washout = page.locator('.myth-card').filter({ has: page.getByRole('heading', { name: /rush off antidepressants/ }) });
   await washout.locator('summary').click();
   await expect(washout.getByRole('link', { name: 'Esketamine prescribing information' })).toBeVisible();
-  await washout.getByRole('button', { name: /^Psychedelics,/ }).click();
-  await expect(page.getByRole('heading', { name: /^Psychedelics,/ })).toBeFocused();
+  await washout.getByRole('button', { name: /^Psilocybin & Antidepressants/ }).click();
+  await expect(page.getByRole('heading', { name: /^Psilocybin & Antidepressants/ })).toBeFocused();
 });
 
 test('verdict pills, badges, and expanded evidence meet contrast in all three themes', async ({ page }) => {
@@ -106,7 +106,7 @@ test('verdict pills, badges, and expanded evidence meet contrast in all three th
   await openLibrary(page);
   await openMythBuster(page);
   await page.locator('.myth-card summary').first().click();
-  for (const [theme, next] of [['dark', 'nightstand'], ['nightstand', 'light'], ['light', 'dark']]) {
+  for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await checkContrast(page, `Myth Buster in ${theme}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);

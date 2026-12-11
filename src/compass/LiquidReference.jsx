@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BottomLine } from './LibraryPrimitives.jsx';
 import { SourceAttribution } from './ClinicalGuide.jsx';
 
 const products = [
@@ -41,7 +42,7 @@ export default function LiquidReference({ onBack, onLog, onVideos, sources = [] 
     <p>Microtapering spreads reductions into very small steps. A 2026 evidence review found no controlled trials of benzodiazepine microtapering in the studies it examined. Ask your care team what they can monitor and what doses your pharmacist can supply and measure reliably.</p>
     <h3>Bring the bottle and syringe to the pharmacy</h3>
     <p>Ask the pharmacist to confirm the concentration in mg/mL, the prescribed dose in mg, and where it lands in mL on the supplied oral syringe. Have them show you the correct plunger edge and demonstrate it back. Confirm whether to shake or dilute your product. Recheck the markings if the concentration or device changes.</p>
-    <aside className="caution">Use the label and pharmacist’s instructions for your bottle. Ask before crushing tablets, opening capsules, or mixing medication into liquid at home.</aside>
+    <BottomLine label="Use your pharmacist’s instructions">Use the label and pharmacist’s instructions for your bottle. Ask before crushing tablets, opening capsules, or mixing medication into liquid at home.</BottomLine>
     <div className="settings__actions">
       <button className="door" type="button" onClick={onLog}>Preview the measurement log</button>
       <button className="door" type="button" onClick={onVideos}>Watch oral-syringe measurement</button>

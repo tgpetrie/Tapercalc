@@ -1,0 +1,151 @@
+/* Compass — Quiet Field Notebook · tokens v1
+   Themes: light (default), dark (softened), nightstand (3 AM low-glare).
+   Apply with data-theme="light|dark|nightstand" on <html> or any wrapper. */
+
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500&display=swap");
+
+:root,
+[data-theme="light"] {
+  /* paper */
+  --paper: #F4EFE4;          /* page */
+  --paper-2: #EFE9DB;        /* dock, callout, hold button */
+  --paper-recess: #EBE5D6;   /* inputs, search */
+  --wash: #E3E6D6;           /* sage summary wash (Current route) */
+  --wash-line: #CBD2BC;
+  /* ink */
+  --ink: #2E2A24;            /* titles, body */
+  --ink-2: #5A5349;          /* secondary serif ("Hold week — …"), labels */
+  --ink-3: #6B6357;          /* sans metadata, subtext */
+  --pencil: #8F8574;         /* dashed future line, placeholders (non-text) */
+  /* lines */
+  --line: #D9D0BD;           /* hairline dividers */
+  --line-strong: #C6BBA4;    /* input + dock edges */
+  /* accent */
+  --accent: #3E5E66;         /* slate-teal: "Resting until…", selected border */
+  --accent-wash: #DCE2D7;
+  --sage: #4B6656;           /* YOU ARE HERE node */
+  --sage-ring: #A7B6A4;
+  /* care (escalation — never siren red) */
+  --care: #8A4A30;
+  --care-wash: #F0E3D6;
+  --care-line: #DCC0A8;
+  /* focus + elevation (dock/callout only) */
+  --focus: #2E2A24;
+  --shadow-float: 0 6px 20px rgba(70, 56, 34, 0.08);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #262622;
+  --paper-2: #2E2E29;
+  --paper-recess: #22221E;
+  --wash: #2C322D;
+  --wash-line: #3E4840;
+  --ink: #E6E0D3;
+  --ink-2: #C1B9AA;
+  --ink-3: #A69E8F;
+  --pencil: #857E70;
+  --line: #3A3933;
+  --line-strong: #4A4840;
+  --accent: #94B2AE;
+  --accent-wash: #2E3734;
+  --sage: #91AF98;
+  --sage-ring: #55685A;
+  --care: #DBAA8D;
+  --care-wash: #352B25;
+  --care-line: #5A4335;
+  --focus: #E6E0D3;
+  --shadow-float: 0 6px 20px rgba(0, 0, 0, 0.22);
+  color-scheme: dark;
+}
+
+[data-theme="nightstand"] {
+  --paper: #15120E;
+  --paper-2: #1A1611;
+  --paper-recess: #120F0C;
+  --wash: #1C1913;
+  --wash-line: #29241C;
+  --ink: #BBA785;
+  --ink-2: #A08D6D;
+  --ink-3: #917F63;
+  --pencil: #6B5E4A;
+  --line: #262019;
+  --line-strong: #2F281F;
+  --accent: #A39A78;
+  --accent-wash: #1F1C15;
+  --sage: #938F6C;
+  --sage-ring: #3E3B2D;
+  --care: #C8956E;
+  --care-wash: #211810;
+  --care-line: #3A2A1D;
+  --focus: #BBA785;
+  --shadow-float: none;
+  color-scheme: dark;
+}
+
+:root {
+  /* type */
+  --font-serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, serif;
+  --font-sans: "Segoe UI", "Source Sans 3", "Gill Sans", Seravek, system-ui, sans-serif;
+  --t-display: 40px;   /* public home only */
+  --t-dose: 26px;      /* "6 mg today" */
+  --t-lede: 22px;      /* "6 mg this morning." / Path headline */
+  --t-title: 22px;     /* page titles: Library, Map table */
+  --t-section: 18px;   /* "Current route", "Draft changes" */
+  --t-row: 17px;       /* list-row headings */
+  --t-body: 16px;      /* serif reading text */
+  --t-ui: 14px;        /* form labels, dock, links */
+  --t-meta: 13px;      /* row subtext, metadata */
+  --t-small: 12px;     /* fine print, tags */
+  --lh-read: 1.6;
+  --lh-title: 1.3;
+  --lh-sans: 1.45;
+  --w-regular: 400;
+  --track-marker: 0.12em; /* DAY 214, YOU ARE HERE, callout marker only */
+
+  /* spacing (px, not snapped beyond the source) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 56px;
+  --s-10: 80px;
+  --row-pad-y: 14px;
+
+  /* layout */
+  --measure: 560px;          /* default reading column */
+  --measure-wide: 640px;     /* Plan, articles with tables */
+  --gutter: 24px;            /* outer paper margin, mobile */
+  --gutter-desktop: 48px;
+  --page-top: 40px;
+  --dock-h: 52px;
+  --dock-clearance: calc(var(--dock-h) + 40px + env(safe-area-inset-bottom, 0px));
+
+  /* radii */
+  --r-tag: 4px;
+  --r-input: 6px;
+  --r-option: 8px;
+  --r-callout: 8px;
+  --r-wash: 10px;
+  --r-pill: 999px;
+
+  /* borders */
+  --hair: 1px;
+  --border-selected: 1.5px;
+  --route-stroke: 2.5px;
+
+  /* motion — fades and color only */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 480ms;
+  --dur-hold: 1200ms;        /* hold to mark the day */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+}

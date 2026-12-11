@@ -81,12 +81,14 @@ test('medicines and saved questions reach the clinician header and all three she
   await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(6);
   await page.getByRole('button', { name: 'Close notes' }).click();
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  await openLibraryCard(page, /Clinician Printout/);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Clinician Printout', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Concurrent Medications' })).toContainText('Example medicine');
   await expect(page.locator('.clinic-questions-print li')).toHaveCount(6);
   await page.pdf({ path: testInfo.outputPath('slice-7-clinician.pdf'), format: 'Letter' });
 
-  await page.getByRole('button', { name: '← Back to Library' }).click();
+  await page.getByRole('button', { name: '← Back to Path' }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library', exact: true }).click();
   await openLibraryCard(page, /Print Studio/);
   for (const [label, requiredText, filename] of [
     ['Doctor Visit Pocket Card', 'Example medicine', 'pocket.pdf'],

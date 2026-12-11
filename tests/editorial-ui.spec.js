@@ -25,11 +25,14 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   };
   await expect(header.getByText(/urgent warning signs/i)).toHaveCount(0);
   await fit(safetyLink);
-  await expect(safetyLink).toHaveCSS('color', 'rgb(167, 174, 185)');
-  const homeBox = await header.getByRole('button', { name: 'Compass home' }).boundingBox();
+  await expect(safetyLink).toHaveCSS('color', 'rgb(90, 83, 73)');
+  // The pages live in a floating pill dock at the bottom; the header carries only the wordmark and text links.
+  await expect(header.getByRole('button', { name: 'Compass home' })).toHaveText('Compass');
+  await expect(header.locator('svg')).toHaveCount(0);
   const navBox = await nav.boundingBox();
-  expect(Math.abs(homeBox.y - navBox.y)).toBeLessThan(5);
-  expect(navBox.height).toBeLessThanOrEqual(100);
+  expect(navBox.y + navBox.height).toBeLessThanOrEqual(812);
+  expect(navBox.y).toBeGreaterThan(700);
+  await expect(nav).toHaveCSS('position', 'fixed');
   for (const button of await nav.getByRole('button').all()) {
     await fit(button);
     const bounds = await button.boundingBox();
@@ -45,10 +48,7 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   }
   await fit(page.locator('.tablet-portions__icons'));
   await expect(page.getByText('1.5 tablets')).toBeVisible();
-  const needle = page.locator('.compass-mark__needle');
   await expect(page.getByRole('button', { name: 'Compass home' })).toHaveAccessibleDescription('Resting steadily');
-  await expect(needle).toHaveCSS('--needle-angle', '90deg');
-  await expect(needle).toHaveCSS('transition-duration', '0s');
 
   await page.getByRole('button', { name: 'Log dose taken' }).click();
   await page.getByRole('spinbutton', { name: 'Actual dose (mg)' }).fill('1.5');
@@ -68,7 +68,6 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await fit(page.locator('.elevation svg'));
   await expect(page.locator('.elevation__ink')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.elevation__future')).toHaveAttribute('style', /url/);
-  await expect(needle).toHaveCSS('--needle-angle', '24deg');
   await fit(page.locator('.path__svg'));
   await expect(page.locator('.path__window')).toHaveCount(1);
   await expect(page.locator('.path__settled')).toHaveCount(1);
@@ -77,31 +76,25 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(page.locator('.path__today-ring')).toHaveCSS('animation-name', 'none');
   await page.getByRole('button', { name: 'Calendar', exact: true }).click();
   await fit(page.locator('.calendar-empty svg'));
-  await nav.getByRole('button', { name: 'Calculator' }).click();
+  await nav.getByRole('button', { name: 'Plan' }).click();
   await fit(page.getByRole('heading', { name: 'Taper calculator' }));
-  await expect(needle).toHaveCSS('--needle-angle', '-24deg');
   await nav.getByRole('button', { name: 'Library' }).click();
-  await expect(needle).toHaveCSS('--needle-angle', '42deg');
-  const waveTab = page.getByRole('tab', { name: 'Nervous System Overload' });
-  await waveTab.click();
-  await expect(page.getByRole('tabpanel', { name: 'Nervous System Overload' })).toBeVisible();
-  await expect(page.getByRole('tabpanel', { name: 'Nervous System Overload' })).toHaveCSS('transition-duration', '0s');
-  await page.getByRole('button', { name: 'Foundations', exact: true }).click();
-  const guide = page.locator('.library-entry').filter({ hasText: 'Vaccination While Taking Benzodiazepines' });
-  await guide.getByRole('button', { name: /Vaccination While Taking Benzodiazepines/ }).click();
-  await expect(guide.locator('.editorial-disclosure')).toHaveCSS('transition-duration', '0s');
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check before you combine', exact: true }).click();
+  await page.getByRole('button', { name: /^Vaccination While Taking Benzodiazepines/ }).click();
+  await expect(page.getByRole('heading', { name: 'Vaccination While Taking Benzodiazepines', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '← Back to Library' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   await page.setViewportSize({ width: 1280, height: 900 });
-  const desktopHeader = await header.boundingBox();
   const buttons = nav.getByRole('button');
-  await expect(buttons).toHaveCount(8);
+  await expect(buttons).toHaveText(['Today', 'Path', 'Plan', 'Library', '◦']);
+  const dock = await nav.boundingBox();
+  expect(Math.abs(dock.x + dock.width / 2 - 640)).toBeLessThan(2);
   for (const button of await buttons.all()) {
     const box = await button.boundingBox();
-    expect(Math.abs(box.y + box.height / 2 - (desktopHeader.y + desktopHeader.height / 2))).toBeLessThan(2);
-    expect(box.x).toBeGreaterThan(desktopHeader.x);
-    expect(box.x + box.width).toBeLessThan(desktopHeader.x + desktopHeader.width);
+    expect(Math.abs(box.y + box.height / 2 - (dock.y + dock.height / 2))).toBeLessThan(2);
   }
-  await expect(nav.getByRole('button', { name: 'Sign in' }).getByText('Sign in')).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Profile', exact: true })).toBeVisible();
   await nav.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 });

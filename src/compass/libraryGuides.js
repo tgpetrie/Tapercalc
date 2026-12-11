@@ -1,5 +1,6 @@
 import { CLINICAL_RESOURCES as sources } from '../data/resources.js';
 import { vaccinationGuidance } from './vaccinationGuidance.js';
+import { MYTH_BUSTER_ID } from './mythBuster.js';
 
 export const LIBRARY_GUIDES = [
   {
@@ -25,18 +26,29 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'dependence-and-addiction',
+    related: ['guide-asam-benzodiazepine'],
     title: 'Addiction vs. Physical Dependence',
     hint: 'what withdrawal, tolerance, and use disorder mean',
-    topics: [
+    definitions: [
       ['Physical dependence', 'The body adapts to regular use. A reduction or abrupt stop can then cause withdrawal, even when you have taken every dose exactly as prescribed. Withdrawal alone does not establish that someone has a use disorder.'],
       ['Tolerance', 'Tolerance means the same dose has less of a particular effect over time. It can occur alongside physical dependence. Both describe how the body responds to the medicine.'],
       ['Addiction and benzodiazepine use disorder', 'Use disorder describes a pattern that can involve difficulty controlling use and continuing despite harm. Physical dependence can occur with or without a use disorder. A clinician can assess the full pattern and help you find support.'],
+    ],
+    topics: [
       ['What to discuss with your prescriber', 'Bring questions about withdrawal symptoms, any difficulty controlling use, and what support would help. If you take a benzodiazepine regularly, speak with your prescriber before reducing or stopping it. Abrupt discontinuation can cause serious withdrawal.'],
     ],
     links: [['ASAM patient guide', sources.patient], ['FDA benzodiazepine boxed warning', sources.fda]],
   },
   {
     id: 'benzodiazepine-supplements',
+    evidenceLabels: {
+      'Vitamins and minerals': 'Guideline',
+      'Kava and valerian': 'Federal health guidance',
+      'St. John’s wort and alprazolam': 'Small study',
+      'Prescription cannabidiol and clobazam': 'Prescribing information',
+      'Magnesium and withdrawal reports': 'Patient reports',
+    },
+    related: ['guide-asam-benzodiazepine'],
     title: 'Vitamins & Supplements While Taking Benzodiazepines',
     hint: 'documented interactions and what the evidence can tell us',
     topics: [
@@ -59,6 +71,7 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'benzodiazepine-vaccination',
+    related: [MYTH_BUSTER_ID],
     title: 'Vaccination While Taking Benzodiazepines',
     hint: 'what CDC screening guidance says and what to tell your provider',
     intro: vaccinationGuidance.bottomLine,
@@ -69,39 +82,14 @@ export const LIBRARY_GUIDES = [
     links: [['CDC Vaccine Information Statements', 'https://www.cdc.gov/vaccines/hcp/current-vis/'], ['FDA benzodiazepine boxed warning', sources.fda]],
   },
   {
-    id: 'psychedelics-and-tapering',
-    title: "Psychedelics, 'How to Change Your Mind' & Tapering",
-    hint: 'what the studies can tell us, medication interactions, and when to discuss timing',
-    category: 'Medication / Taper Education',
-    tags: ['psychedelics', 'psilocybin', 'mdma', 'ketamine', 'esketamine', 'how to change your mind', 'pollan', 'ayahuasca'],
-    boundary: {
-      title: 'Research & Educational Context — Not a Taper Treatment',
-      text: 'Psilocybin, MDMA, and ketamine have different main drug targets from benzodiazepines, which act at GABA-A receptors. None is an established way to prevent physical benzodiazepine withdrawal or withdrawal seizures. Follow the gradual taper agreed with your prescriber. Keep taking your medicines as prescribed while you discuss any trial or therapy.',
-    },
-    topics: [
-      ['Why people ask about it', 'Michael Pollan’s book and documentary series, “How to Change Your Mind,” brought psychedelic research to a wider audience. Researchers have studied psilocybin for depression and for anxiety associated with serious illness, MDMA-assisted therapy for PTSD, and ketamine for treatment-resistant depression. These studies enrolled screened participants in supervised settings. They did not test treatment for active benzodiazepine withdrawal.', [
-        ['FDA guidance on psychedelic clinical trials', 'https://www.fda.gov/regulatory-information/search-fda-guidance-documents/psychedelic-drugs-considerations-clinical-investigations'],
-        ['Psilocybin trials for depression', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10472268/'],
-        ['Psilocybin trial for anxiety and depression in people with cancer', 'https://pubmed.ncbi.nlm.nih.gov/27909165/'],
-        ['MDMA-assisted therapy trial for PTSD', 'https://pubmed.ncbi.nlm.nih.gov/37709999/'],
-        ['Ketamine trial for treatment-resistant depression', 'https://pubmed.ncbi.nlm.nih.gov/16894061/'],
-      ]],
-      ['Blunting and overstimulation', 'Some supervised psychedelic protocols keep a benzodiazepine available for severe distress when reassurance is insufficient. It can dampen acute anxiety and may blunt aspects of the experience. Effects vary by compound. Psychedelic sessions can involve intense fear, temporary rises in blood pressure or heart rate, and changes in perception. During active withdrawal, those effects may be harder to tolerate. Direct evidence is limited on whether they worsen visual static or sensory overload during a benzodiazepine taper.', [
-        ['Clinical research safety guidelines', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3056407/'],
-        ['Study of concurrent benzodiazepines and response to ketamine', 'https://pubmed.ncbi.nlm.nih.gov/33005153/'],
-        ['Joint benzodiazepine tapering guideline', sources.guideline],
-      ]],
-      ['Concurrent medications matter', 'Bring your complete list of prescriptions, over-the-counter medicines, supplements, and other substances to a clinician or pharmacist. Some SSRIs and SNRIs can change or blunt MDMA’s effects. Combining MDMA with a monoamine oxidase inhibitor (MAOI) has caused life-threatening serotonin toxicity. Ayahuasca contains compounds that inhibit MAO and can raise the risk of serotonin syndrome when combined with serotonergic antidepressants. Benzodiazepines can also increase sedation with ketamine or esketamine.', [
-        ['Human study of the SNRI duloxetine and MDMA', 'https://pubmed.ncbi.nlm.nih.gov/22574166/'],
-        ['Case series on MDMA and an MAOI', 'https://pubmed.ncbi.nlm.nih.gov/21570786/'],
-        ['Report on ayahuasca and serotonin reuptake inhibitors', 'https://pubmed.ncbi.nlm.nih.gov/9924842/'],
-        ['Esketamine prescribing information', 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d81a6a79-a74a-44b7-822c-0dfa3036eaed'],
-      ]],
-      ['What to discuss with your prescriber', 'If you’re curious about a clinical trial or a legally available supervised option such as ketamine-assisted psychotherapy, ask your prescriber about timing, current symptoms, and your full medication history. If withdrawal symptoms are active or changing, ask whether it makes sense to wait until they have stabilized before introducing a new psychoactive treatment. Ask what screening, monitoring, and follow-up the service provides. Any medication changes should be coordinated with your prescriber.'],
-    ],
-  },
-  {
     id: 'interactions',
+    related: ['guide-nice-ng215', MYTH_BUSTER_ID],
+    actions: [{ row: [
+      { open: 'summary', label: 'Clinician Printout', record: true },
+      { open: 'print-pocket', label: 'Open Pocket Card' },
+      { open: 'benzodiazepine-supplements', label: 'Vitamins & supplements' },
+      { open: 'benzodiazepine-vaccination', label: 'Vaccination' },
+    ] }],
     title: 'Other Medicines, Alcohol & Interactions',
     hint: 'bring your full medicine list to a review',
     topics: [
@@ -114,18 +102,8 @@ export const LIBRARY_GUIDES = [
       ['NICE NG215 withdrawal recommendations', sources.niceRecommendations], ['FDA ciprofloxacin prescribing information', sources.fluoroquinolones]],
   },
   {
-    id: 'what-to-expect',
-    title: 'What to Expect Along the Way',
-    hint: 'delayed withdrawal, rebound, and returning symptoms',
-    topics: [
-      ['Symptoms can arrive late', 'ASAM notes that symptoms after a reduction may take up to a week to appear and can become more noticeable near the end of a taper. NICE also recognizes delayed onset and symptoms that change over time. Record the date and what you noticed so you and your prescriber can look at the pattern together.'],
-      ['Withdrawal, rebound, or returning symptoms?', 'A surge in anxiety, restlessness, or insomnia after a reduction can reflect withdrawal or rebound. New symptoms or familiar symptoms that feel different can be clues. A single difficult day cannot tell you whether the original condition has returned or how long symptoms will last. Ask your care team to help assess the pattern and other causes.'],
-    ],
-    links: [['ASAM Patient Guide', sources.patient], ['FDA benzodiazepine boxed warning', sources.fda],
-      ['NICE NG215 withdrawal recommendations', sources.niceRecommendations]],
-  },
-  {
     id: 'persistent-symptoms',
+    related: ['guide-asam-benzodiazepine', 'guide-ashton-manual'],
     title: 'Longer Recovery Windows',
     hint: 'when symptoms linger after a taper, for some people',
     evidence: 'guideline',
@@ -138,12 +116,12 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'behavioral-tools',
+    layout: 'grid',
+    actions: [{ label: 'Try one small start', open: 'symptom-exercises' }],
     title: 'Evidence-Backed Support & Therapies',
     hint: 'CBT, CBT-I, DBT skills, grounding, and hard mornings',
     intro: 'Choose one exercise for the moment you are in. You can pause, make it smaller, or ask someone to help.',
     topics: [
-      ['Getting out of bed on a hard morning', 'Pick a first step you can do safely. Change position, sit up with support, or put your feet on the floor if you feel steady. Pause there. For washing, choose what fits today: a cloth at the bedside, a wash at the sink, or a short assisted rinse if you need one. You can stop at any point.'],
-      ['Offer help without pressure', 'Ask what would make the next step easier. Offer two choices, such as quiet company or bringing a washcloth. Give the person time to decide and honor a request to pause.'],
       ['DBT-informed pause', 'Pause before reacting. Create a little space, notice a body sensation or an urge, and choose one action that fits the situation. Try it with a small frustration first so it is familiar on harder days.'],
       ['Ground with one neutral sensation', 'Notice a point of contact, such as fabric against your hand or the chair supporting you. Describe one detail quietly to yourself. On a sensory-heavy day, one detail is enough.'],
       ['Give a fear spike a little time', 'Name what you know, such as when the symptoms started, and what you are still unsure about. Pick one way to get support or an answer. If symptoms are new or severe, contact your care team rather than assuming they come from withdrawal.'],
@@ -167,6 +145,12 @@ export const LIBRARY_GUIDES = [
   },
   {
     id: 'nervous-system',
+    related: ['guide-asam-benzodiazepine', 'guide-nice-ng215'],
+    escalation: 'full',
+    actions: [
+      { open: 'waves', label: 'Read about waves and windows' },
+      { open: 'vision-and-sensory-symptoms', label: 'Read about vision and sensory changes' },
+    ],
     title: 'The Dysregulated Nervous System',
     hint: 'recognize patterns and choose a gentler next step',
     intro: 'GABA helps quiet brain activity, like a brake. Glutamate supports excitation, and noradrenaline helps the body respond to stress. With regular benzodiazepine use, the nervous system adapts. Changes in dose can leave it temporarily more reactive while it adjusts. It can feel involuntary and intensely physical, even when you follow your taper plan closely.',

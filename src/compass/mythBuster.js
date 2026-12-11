@@ -287,7 +287,7 @@ export const FACT_CHECKS = [
       ['Study of antidepressant discontinuation before psilocybin', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11102650/'],
       ['Esketamine prescribing information', 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d81a6a79-a74a-44b7-822c-0dfa3036eaed'],
     ],
-    related: 'psychedelics-and-tapering',
+    related: 'psilocybin-and-antidepressants',
   },
 ];
 

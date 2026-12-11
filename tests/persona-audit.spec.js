@@ -109,8 +109,9 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   const elena = auditor(page, 'Elena');
   const root = page.locator('html');
 
-  // She opens the app at 3 AM. The header toggle goes Dark → Nightstand without passing through Light.
-  await expect(root).toHaveAttribute('data-theme', 'dark');
+  // She opens the app at 3 AM on the light default. The toggle goes Light → Dark → Nightstand.
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await elena.tap(header(page, 'Switch to dark mode'), 'Header theme toggle (Light → Dark)');
   await elena.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Dark → Nightstand)');
   await expect(root).toHaveAttribute('data-theme', 'nightstand');
   await expect(page.getByRole('group', { name: 'Visual variation' })).toHaveCount(0);
@@ -145,14 +146,14 @@ test('Elena · 375px · Nightstand · rough night, Rest Point, symptom exercise'
   await checkContrast(page, 'Elena Symptom Exercises in Nightstand');
   const panic = page.getByRole('region', { name: 'Panic & air hunger' });
   await elena.tap(panic.getByRole('button', { name: 'Exercise →' }), 'Panic & air hunger: Exercise →');
-  const dialog = page.getByRole('dialog', { name: 'Panic & air hunger' });
-  await expect(dialog).toBeVisible();
-  const box = await dialog.boundingBox();
+  const exercise = page.locator('.symptom-exercise-page');
+  await expect(exercise.getByRole('heading', { name: 'Panic & air hunger' })).toBeVisible();
+  const box = await exercise.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(375);
-  await checkContrast(page, 'Elena exercise dialog in Nightstand');
+  await checkContrast(page, 'Elena exercise page in Nightstand');
   await elena.mark('exercise open');
-  expect(elena.log.taps).toBe(7);
+  expect(elena.log.taps).toBe(8);
   expect(elena.log.scrolledTaps).toBeLessThan(4);
   expect(elena.log.smallTargets).toEqual([]);
 });
@@ -163,8 +164,7 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
   const arthur = auditor(page, 'Arthur');
   const root = page.locator('html');
 
-  await arthur.tap(header(page, 'Switch to nightstand mode'), 'Header theme toggle (Dark → Nightstand)');
-  await arthur.tap(header(page, 'Switch to light mode'), 'Header theme toggle (Nightstand → Light)');
+  // Light is the default, so Arthur needs no theme taps.
   await expect(root).toHaveAttribute('data-theme', 'light');
   await checkContrast(page, 'Arthur Home in Light');
   await arthur.tap(header(page, 'Sign in'), 'Sign in');
@@ -187,7 +187,7 @@ test('Arthur · 1280px · Light · guest calculator, Lorazepam, NICE, prescriber
 
   await arthur.tap(nav(page, 'Library'), 'Library tab');
   await checkContrast(page, 'Arthur Library in Light');
-  const foundations = page.getByRole('region', { name: 'Tapering Foundations & Clinical Guidelines', exact: true });
+  const foundations = page.getByRole('region', { name: 'Pace it with your prescriber', exact: true });
   await arthur.tap(foundations.getByRole('button', { name: /NICE NG215/ }), 'NICE NG215 guide door');
   await expect(page.getByRole('heading', { name: 'What NICE NG215 Actually Says About Safe Tapering' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Source & Attribution' })).toBeVisible();
@@ -218,6 +218,8 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   const marcus = auditor(page, 'Marcus');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await marcus.tap(header(page, 'Switch to dark mode'), 'Header theme toggle (Light → Dark)');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   await marcus.tap(page.getByRole('button', { name: 'Start a taper' }), 'Start a taper');
@@ -225,7 +227,7 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await marcus.select(page.getByRole('combobox', { name: 'Medication', exact: true }), 'Clonazepam', 'Medication dropdown: Clonazepam');
   await marcus.fill(page.getByRole('spinbutton').first(), '0.5', 'Current daily dose');
   await marcus.tap(page.getByRole('button', { name: 'Continue to my record' }), 'Continue to my record');
-  await marcus.tap(nav(page, 'Calculator'), 'Calculator tab');
+  await marcus.tap(nav(page, 'Plan'), 'Plan tab');
   await noHorizontalScroll(page, 'Marcus Calculator');
   await checkContrast(page, 'Marcus Calculator in Dark');
   await expect(page.getByRole('spinbutton', { name: 'Starting daily dose' })).toHaveValue('0.5');
@@ -285,7 +287,7 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await noHorizontalScroll(page, 'Marcus Calendar');
   await marcus.mark('calendar');
 
-  await marcus.tap(page.getByRole('banner').getByRole('button', { name: /Settings/ }), 'Settings');
+  await marcus.tap(page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Settings' }), 'Settings');
   const exporting = page.waitForEvent('download');
   await marcus.tap(page.getByRole('button', { name: 'Export Local Backup (.json)' }), 'Export Local Backup (.json)');
   const download = await exporting;
@@ -296,6 +298,6 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await expect(page.getByText('Your logs stay on this device—export a backup anytime')).toBeVisible();
   await checkContrast(page, 'Marcus Settings in Dark');
   await marcus.mark('backup exported');
-  expect(marcus.log.taps).toBeLessThan(19);
+  expect(marcus.log.taps).toBeLessThan(20);
   expect(marcus.log.scrolledTaps).toBeLessThan(9);
 });

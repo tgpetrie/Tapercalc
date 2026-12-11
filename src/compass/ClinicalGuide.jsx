@@ -177,12 +177,12 @@ export default function ClinicalGuide({ guide, onBack, onOpen, showEquivalents, 
         </section>)}
       </div>
       {guide.id === 'guide-asam-benzodiazepine' && showEquivalents &&
-        <button type="button" className="door" onClick={() => onOpen('equivalents')}>Open ASAM Dose-Equivalents Explorer</button>}
+        <button type="button" className="margin-link" onClick={() => onOpen('equivalents')}>Open ASAM Dose-Equivalents Explorer</button>}
     </section>
     <section className="clinical-guide__appointment" id={`${guide.id}-appointment`}>
       <h3>{appointmentHeading}</h3>
       <ul>{guide.questions.map(question => <li key={question}>“{question}”</li>)}</ul>
-      <button type="button" className="door" onClick={() => onOpen('print-appointment')}>Open Prescriber Worksheet</button>
+      <button type="button" className="margin-link" onClick={() => onOpen('print-appointment')}>Open Prescriber Worksheet</button>
     </section>
     <SourceAttribution source={guide.source} links={sources} id={`${guide.id}-sources`} />
   </article>;

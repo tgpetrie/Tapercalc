@@ -74,7 +74,7 @@ test('feeling and note controls confirm saved changes and keep canceled edits ou
   await expect(note.getByText('A quieter afternoon.')).toBeVisible();
   await expect(steady).toHaveAttribute('aria-pressed', 'true');
 
-  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library' }).click();
-  await openLibraryCard(page, /^Journal Revisit/);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Journal', exact: true }).click();
   await expect(page.getByText('A quieter afternoon.')).toBeVisible();
 });

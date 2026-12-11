@@ -79,7 +79,7 @@ test('setup drafts start at zero and can be sealed without tracking a what-if Re
   await expect(review).toBeDisabled();
   await expect(review).toHaveAccessibleDescription(/smallest dose change you can measure/);
   await page.reload();
-  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Calculator' }).click();
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan' }).click();
   await expect(zero).toHaveAttribute('aria-pressed', 'true');
   await expect(sandbox.getByRole('button', { name: 'Preview Rest Point', exact: true })).toHaveAttribute('aria-pressed', 'false');
 

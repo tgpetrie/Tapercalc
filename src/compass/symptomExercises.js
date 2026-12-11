@@ -166,3 +166,20 @@ export const SYMPTOM_EXERCISES = {
       ['NHS stroke symptoms', 'https://www.nhs.uk/conditions/stroke/symptoms/']],
   },
 };
+
+/**
+ * The hard-morning practice. It lives with the exercises rather than on the
+ * therapies page, and the page shows all three starts at once so nobody has
+ * to open a selector to find the one that fits.
+ */
+export const HARD_MORNING_START = {
+  title: 'Try one small start',
+  label: 'Choose a first step',
+  steps: [
+    ['Start in bed', 'Shift into a comfortable position or sit up with support. Pause and decide whether to stay there.'],
+    ['Move to a seat', 'If you feel steady, place your feet on the floor, pause, and move to a nearby seat with help if needed.'],
+    ['Freshen up', 'Pick one option: a washcloth at the bedside, a wash at the sink, or a short rinse if that feels safe.'],
+  ],
+  note: 'You can stop at any point.',
+};
+
