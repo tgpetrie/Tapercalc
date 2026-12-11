@@ -22,7 +22,7 @@ function zoomIntoNextScreen() {
   zoomIntoNextScreen.timer = setTimeout(() => { delete root.dataset.navZoom; }, ZOOM_MS + 80);
 }
 
-export default function Dock({ tabs, current, onNavigate, onSettings, settingsCurrent, screenKey }) {
+export default function Dock({ tabs, current, onNavigate, onSettings, settingsCurrent, screenKey, hereLabel }) {
   const compact = useMediaQuery(DOCK_COMPACT_QUERY);
   const typing = useTyping();
   const [open, setOpen] = useState(false);
@@ -48,7 +48,13 @@ export default function Dock({ tabs, current, onNavigate, onSettings, settingsCu
   }, [open]);
 
   const go = action => {
-    if (compact) { setOpen(false); zoomIntoNextScreen(); }
+    if (compact) {
+      // The list closes under a keyboard user's focus; hand focus back to the dot.
+      const fromList = navRef.current?.querySelector('.dock__list')?.contains(document.activeElement);
+      setOpen(false);
+      zoomIntoNextScreen();
+      if (fromList) toggleRef.current?.focus({ preventScroll: true });
+    }
     action();
   };
 
@@ -60,16 +66,17 @@ export default function Dock({ tabs, current, onNavigate, onSettings, settingsCu
 
   if (!compact) return <nav className="dock" aria-label="Compass">{items}</nav>;
 
-  const here = tabs.find(([id]) => current(id))?.[1] ?? (settingsCurrent ? 'Settings' : null);
+  const here = hereLabel ?? tabs.find(([id]) => current(id))?.[1] ?? (settingsCurrent ? 'Settings' : null);
   return <nav ref={navRef} className="dock dock--dot" aria-label="Compass"
     data-open={open || undefined} data-away={typing || undefined}>
-    <ul id={listId} className="dock__list" hidden={!open}>
-      {items.map(item => <li key={item.key}>{item}</li>)}
-    </ul>
     <button ref={toggleRef} type="button" className="dock__dot" aria-expanded={open} aria-controls={listId}
       aria-label={here ? `Pages, now on ${here}` : 'Pages'} tabIndex={typing ? -1 : undefined}
       onClick={() => setOpen(value => !value)}>
       <span key={screenKey} className="dock__dot-mark" aria-hidden="true" />
     </button>
+    {/* After the dot in reading order, so Tab moves from the open dot into the choices. */}
+    <ul id={listId} className="dock__list" hidden={!open}>
+      {items.map(item => <li key={item.key}>{item}</li>)}
+    </ul>
   </nav>;
 }

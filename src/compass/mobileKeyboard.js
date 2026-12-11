@@ -33,7 +33,7 @@ function setTyping(value) {
 /** Install once, near the root of the app. */
 export function useKeyboardHelpers() {
   useEffect(() => {
-    let tapStart = null;
+    const taps = new Map();
     const onFocusIn = event => {
       const field = event.target;
       if (!isTypingField(field)) return;
@@ -45,6 +45,8 @@ export function useKeyboardHelpers() {
     const onKeyDown = event => {
       const field = event.target;
       if (event.key !== 'Enter' || event.isComposing || field.tagName !== 'INPUT' || !isTypingField(field)) return;
+      // A field that handles Enter itself (add a custom trigger, then type the next) keeps its keyboard.
+      if (event.defaultPrevented) return;
       // Let the form submit first, then put the keyboard away.
       // The submit may also unmount the field (Setup hands over to the app), and a removed
       // element fires no focusout in Chromium, so settle the typing state either way.
@@ -54,11 +56,12 @@ export function useKeyboardHelpers() {
       }, 0);
     };
     const onPointerDown = event => {
-      tapStart = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY };
+      if (event.pointerType !== 'mouse') taps.set(event.pointerId, { x: event.clientX, y: event.clientY });
     };
+    const onPointerCancel = event => { taps.delete(event.pointerId); };
     const onPointerUp = event => {
-      const start = tapStart;
-      tapStart = null;
+      const start = taps.get(event.pointerId);
+      taps.delete(event.pointerId);
       if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) return;
       const active = document.activeElement;
       // Also recovers if a focused field was removed without a focusout.
@@ -71,7 +74,9 @@ export function useKeyboardHelpers() {
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.addEventListener('pointerup', onPointerUp, { passive: true });
+    document.addEventListener('pointercancel', onPointerCancel, { passive: true });
     return () => {
+      document.removeEventListener('pointercancel', onPointerCancel);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('keydown', onKeyDown);

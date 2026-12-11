@@ -82,7 +82,8 @@ function ShellHeader({ tab, resting, theme, onTheme, onHome, onNavigate, onSignI
     </header>
     {inApp && <Dock tabs={MAIN_TABS} current={current} onNavigate={onNavigate} onSettings={onSettings}
       settingsCurrent={settingsOpen && !profileOpen ? 'page' : undefined}
-      screenKey={`${selected}-${settingsOpen ? 's' : ''}-${profileOpen ? 'p' : ''}`} />}
+      hereLabel={profileOpen ? 'Profile' : undefined}
+      screenKey={`${tab}-${settingsOpen ? 's' : ''}-${profileOpen ? 'p' : ''}`} />}
   </>;
 }
 

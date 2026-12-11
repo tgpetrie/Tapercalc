@@ -29,6 +29,10 @@ for (const width of [375, 1280]) {
       const unit = page.locator(`#${id}-unit`);
       const [inputBox, unitBox] = [await input.boundingBox(), await unit.boundingBox()];
       expect(unitBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width - 0.5);
+      // Same row, on the same hairline: the unit's middle sits within the input's height.
+      const unitMiddle = unitBox.y + unitBox.height / 2;
+      expect(unitMiddle).toBeGreaterThan(inputBox.y);
+      expect(unitMiddle).toBeLessThan(inputBox.y + inputBox.height);
       expect(unitBox.x + unitBox.width).toBeLessThanOrEqual(width);
     }
   });
@@ -58,6 +62,15 @@ test('a tap on plain paper closes the phone keyboard, a scroll does not', async 
   await openHolds(page);
   const input = page.locator('#projection-rest-frequency');
   await input.fill('3');
+  // A touch drag (a scroll) on plain paper leaves the field and its keyboard alone.
+  const heading = await page.getByRole('heading', { name: 'Taper calculator' }).boundingBox();
+  const cdp = await context.newCDPSession(page);
+  const at = (x, y) => [{ x, y }];
+  const start = { x: heading.x + 20, y: heading.y + heading.height / 2 };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(start.x, start.y) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(start.x, start.y + 40) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(input).toBeFocused();
   await page.getByRole('heading', { name: 'Taper calculator' }).tap();
   await expect(input).not.toBeFocused();
   await context.close();
@@ -102,4 +115,41 @@ test('the dot comes back if a focused field is removed without a focusout', asyn
   await page.getByRole('heading', { name: 'Taper calculator' }).tap();
   await expect(page.locator('.dock__dot')).toBeVisible();
   await context.close();
+});
+
+test('Enter closes the keyboard on a field outside any form, and leaves a field that handles Enter itself', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await seed(page);
+  await openDock(page);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
+  await settled(page);
+  await page.getByRole('button', { name: 'My route', exact: true }).first().click();
+  const today = page.locator('.fact__pair input').last();
+  await today.focus();
+  await expect(page.locator('.dock__dot')).toBeHidden();
+  await today.press('Enter');
+  await expect(today).not.toBeFocused();
+  await expect(page.locator('.dock__dot')).toBeVisible();
+
+  await page.getByRole('banner').getByRole('button', { name: 'Profile', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pages, now on Profile' })).toBeVisible();
+  const trigger = page.getByRole('textbox', { name: 'Custom trigger' });
+  await trigger.fill('Loud rooms');
+  await trigger.press('Enter');
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveValue('');
+});
+
+test('keyboard users can Tab from the open dot into the choices, and focus returns to the dot after one', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await seed(page);
+  const dot = page.locator('.dock__dot');
+  await dot.focus();
+  await page.keyboard.press('Enter');
+  await expect(dot).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Today', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Pages, now on Path' })).toBeFocused();
 });
