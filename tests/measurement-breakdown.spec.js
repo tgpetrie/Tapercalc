@@ -72,6 +72,17 @@ test('Plan measures the first step in pieces and never splits an extended-releas
   await expect(first.locator('.pieces__line')).not.toContainText('½');
 });
 
+test('the clinician printout never calls an extended-release tablet splittable', async ({ page }) => {
+  await seed(page, { medication: 'Venlafaxine XR', dose: 150, percent: 25,
+    formulation: { type: 'tablet', strength: 75, scoring: 0.5, release: 'modified' }, targetDose: 75 });
+  await page.getByRole('button', { name: 'Clinician Printout', exact: true }).click();
+  const printout = page.locator('.summary');
+  await expect(printout).toContainText('75 mg tablets · do not split unless the prescriber or pharmacist approves');
+  await expect(printout).not.toContainText('scored halves');
+  await printout.getByRole('checkbox', { name: 'Include dose schedule' }).check();
+  await expect(printout).toContainText('Needs a split · ask first');
+});
+
 test('small liquid volumes ask for a syringe-line check', async ({ page }) => {
   await seed(page, { medication: 'Escitalopram', dose: 1, percent: 25,
     formulation: { type: 'liquid', concentration: 1, syringeSize: 1, graduation: 0.01, verified: true } });

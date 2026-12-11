@@ -6,6 +6,7 @@ import { DISCUSSION_DRAFT, activeHold, addDays, dayNumber, daysBetween, fmtDose,
 import { FINAL_STEP_REVIEW, GENTLE_PACES, normalizeStrategy } from './route.js';
 import { FORMULATION_REVIEW, SLOTS, incrementMg, isHybrid, isLiquid, measureDose, tidy } from './measurement.js';
 import { symptomLabels } from './safetyData.js';
+import { mayNotSplit, releaseKind } from './pieces.js';
 import { ConcurrentMedicationList } from './ConcurrentMedications.jsx';
 import { RecentPatterns } from './PatternStats.jsx';
 import { isExcludedTaperProfile } from './drugClasses.js';
@@ -27,6 +28,15 @@ const kindLabel = (e) =>
   : e.kind === 'updose' ? 'Route Restoration'
   : 'Stepped down';
 
+/** True when a measured dose would mean cutting a tablet that must not be split. */
+function needsForbiddenSplit(measurement, form, medication) {
+  if (!mayNotSplit(releaseKind(form, medication)) || !(form?.strength > 0)) return false;
+  const amounts = measurement?.slots
+    ? Object.values(measurement.slotsTabletMg || measurement.slots)
+    : [measurement?.tabletMg ?? (form.type === 'tablet' ? measurement?.rounded : null)];
+  return amounts.some(mg => mg > 0 && Math.abs(mg / form.strength - Math.round(mg / form.strength)) > 1e-9);
+}
+
 function dispenseEstimate(state, strategy, today, baseline) {
   const form = strategy.formulation;
   if (!incrementMg(form) || state.baselineRecorded === false || state.doseSchedule.includes('as needed')) return 'Review with pharmacist';
@@ -39,7 +49,9 @@ function dispenseEstimate(state, strategy, today, baseline) {
     const step = steps.get(addDays(today, day));
     const next = step?.dose ?? dose;
     const measurement = measureDose(next, dose, strategy, baseline);
-    if (measurement.review || step?.finalReview) return 'Review measurement flags with pharmacist';
+    if (measurement.review || step?.finalReview || needsForbiddenSplit(measurement, form, state.medication)) {
+      return 'Review measurement flags with pharmacist';
+    }
     dose = next;
     ml += measurement.ml ?? 0;
     if (isHybrid(form)) tablets += measurement.tabletMg / form.strength;
@@ -134,7 +146,8 @@ export default function Summary({ state, onBack, backLabel = '← Back to Librar
           : `Scheduled Pause for ${daysBetween(hold.date, hold.endsOn)} days. Pause ends ${fullDate(hold.endsOn)}.` : 'No active Rest Point.'}</p>
         <RecentPatterns state={state} today={iso} />
         <p><strong>Formulation</strong> {isLiquid(form) ? `${form.type} oral preparation · ${form.concentration} mg/mL · ${form.syringeSize} mL syringe`
-          : form?.type === 'tablet' ? `${form.strength} mg tablets · ${form.scoring === 0.5 ? 'scored halves' : 'whole only'}` : 'Unspecified'}</p>
+          : form?.type === 'tablet' ? `${form.strength} mg tablets · ${mayNotSplit(releaseKind(form, state.medication))
+            ? 'do not split unless the prescriber or pharmacist approves' : form.scoring === 0.5 ? 'scored halves' : 'whole only'}` : 'Unspecified'}</p>
         <dl className="slot-grid">
           {SLOTS.map(slot => <div key={slot}><dt>{slot}</dt><dd>{measurement.slots ? fmtDose(measurement.slots[slot]) : '—'}</dd></div>)}
           <div><dt>Daily total</dt><dd>{state.baselineRecorded === false ? '—' : fmtDose(dose)}</dd></div>
@@ -208,6 +221,7 @@ export default function Summary({ state, onBack, backLabel = '← Back to Librar
                   {row.measurement?.tabletMg != null && ` · ${row.measurement.tabletMg} mg from tablet`}
                   {row.measurement?.ml != null && ` · ${row.measurement.ml} mL liquid`}
                   {row.measurement?.review && <div className="review-flag">{FORMULATION_REVIEW}</div>}
+                  {needsForbiddenSplit(row.measurement, form, state.medication) && <div className="review-flag">Needs a split · ask first</div>}
                   {row.finalReview && <div className="review-flag">{FINAL_STEP_REVIEW}</div>}
                 </td>
                 <td>{row.actual == null ? '—' : fmtDose(row.actual)}</td>
