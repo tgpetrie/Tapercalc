@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { addDays, freshState, todayISO } from '../src/compass/model.js';
 
 test('the medication picker follows the selected class and updates the pace and reference', async ({ page }) => {
@@ -34,7 +35,9 @@ test('medication fields and full-width pace sliders stack in order on narrow scr
     page.getByRole('slider', { name: 'Step length' }),
   ];
   for (const field of fields) await expect(field).toBeVisible();
-  const bounds = await Promise.all(fields.map(field => field.boundingBox()));
+  // The dose field's unit sits beside the number on one hairline, so measure the whole field.
+  const boxes = fields.map(field => field.locator('xpath=ancestor-or-self::*[contains(@class, "calculator-input")][1] | self::select | self::input[@type="range"]').last());
+  const bounds = await Promise.all(boxes.map(box => box.boundingBox()));
   for (let i = 1; i < bounds.length; i++) {
     expect(bounds[i].y).toBeGreaterThanOrEqual(bounds[i - 1].y + bounds[i - 1].height);
     expect(bounds[i].width).toBeCloseTo(bounds[0].width, 0);
@@ -78,6 +81,7 @@ test('review lists missing endpoint and formulation inputs before submission', a
     localStorage.setItem('compass.guest.v2', JSON.stringify(record));
   }, freshState({ medication: 'Diazepam', dose: 10, startDate: addDays(todayISO(), -10) }));
   await page.goto('/');
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Starting daily dose' })).toHaveValue('10');
   const endpoint = page.getByRole('group', { name: 'Where should this draft end?' });

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 
 test('Look around lands on Path with a mid-taper sample, a one-line switcher and a way to map your own', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -12,6 +13,7 @@ test('Look around lands on Path with a mid-taper sample, a one-line switcher and
   const steps = page.getByRole('region', { name: 'Upcoming steps' });
   await expect(steps.locator('.upcoming-step').first()).toContainText('one and a half 2 mg tablets + 0.85 mL liquid');
 
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Today', exact: true }).click();
   const dose = page.getByRole('region', { name: 'Today’s dose' });
   await expect(dose).toContainText('4.28 mg today');
@@ -39,6 +41,7 @@ test('the dock never covers the last row of a long page', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Look around with a sample route' }).click();
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Today', exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const dock = await page.getByRole('navigation', { name: 'Compass' }).boundingBox();

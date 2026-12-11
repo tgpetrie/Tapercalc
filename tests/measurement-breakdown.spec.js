@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { addDays, freshState, todayISO } from '../src/compass/model.js';
 import { openLibraryCard } from './library-helpers.js';
 
@@ -13,6 +14,7 @@ async function seed(page, { medication, dose, percent, formulation, targetDose =
     localStorage.setItem('compass.theme.v1', 'light');
   }, state);
   await page.goto('/');
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
 }
 
@@ -64,6 +66,7 @@ test('extended-release tablets are never shown as a split', async ({ page }) => 
 test('Plan measures the first step in pieces and never splits an extended-release tablet', async ({ page }) => {
   await seed(page, { medication: 'Venlafaxine XR', dose: 150, percent: 25,
     formulation: { type: 'tablet', strength: 75, scoring: 0.5, release: 'modified' }, targetDose: 75 });
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'My route' }).click();
   const first = page.locator('.draft-first-step');
@@ -98,6 +101,7 @@ test('the Library keeps the full measuring and splitting guide', async ({ page }
   await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton').first().fill('10');
   await page.getByRole('button', { name: 'Continue to my record' }).click();
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library', exact: true }).click();
   await page.getByRole('searchbox').fill('split tablet');
   await openLibraryCard(page, 'Measuring Liquids & Splitting Tablets').catch(async () => {

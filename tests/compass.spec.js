@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { openLibraryCard } from './library-helpers.js';
 
 async function newGuest(page) {
@@ -8,7 +9,7 @@ async function newGuest(page) {
   await page.getByRole('combobox', { name: 'Medication', exact: true }).selectOption('Diazepam');
   await page.getByRole('spinbutton').first().fill('10');
   await page.getByRole('button', { name: 'Continue to my record' }).click();
-  await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Compass' })).toBeVisible();
 }
 
 test('urgent symptom guidance appears before saving, and an open Rest Point hides projected dates', async ({ page }, testInfo) => {
@@ -19,6 +20,7 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await expect(safetyDialog).toContainText('Trouble breathing');
   await expect(safetyDialog.getByRole('link', { name: 'call 988', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByRole('button', { name: 'Review for tracking' }).click();
@@ -38,11 +40,13 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await page.getByText('Steps after stabilization', { exact: true }).click();
   await expect(page.getByText('Step +1 after stabilization', { exact: false })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await openDock(page);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library', exact: true }).click();
   await openLibraryCard(page, /Urgent Warning Signs & Crisis Support/);
   const library = page.getByRole('main');
   await expect(library.getByRole('heading', { name: 'Urgent Warning Signs', exact: true })).toBeVisible();
   await expect(library.getByRole('link', { name: 'text 988', exact: true })).toBeVisible();
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
   await page.getByRole('main').getByRole('button', { name: 'Clinician Printout', exact: true }).click();
   await expect(page.getByText('PATIENT/CAREGIVER DISCUSSION DRAFT', { exact: false })).toBeVisible();
@@ -55,6 +59,7 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
 test('daily liquid measurements show volume and syringe stops for both recorded slots at mobile width', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await newGuest(page);
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByText('Draft options', { exact: true }).click();
@@ -67,7 +72,8 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
   await page.getByRole('spinbutton', { name: 'Bedtime (mg)', exact: true }).fill('5');
   await page.getByRole('button', { name: 'Review for tracking' }).click();
   await page.getByRole('button', { name: 'track this route', exact: true }).click();
-  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await openDock(page);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Today', exact: true }).click();
   await expect(page.getByText('10 mg measurable · 10 mg nominal')).toBeVisible();
   await expect(page.getByRole('img', { name: /Morning plunger at 0.5 mL/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /Bedtime plunger at 0.5 mL/ })).toBeVisible();
@@ -84,7 +90,8 @@ test('daily liquid measurements show volume and syringe stops for both recorded 
 
 test('explorer switches tiers and saves a clinic note that survives offline reload', async ({ page, context }) => {
   await newGuest(page);
-  await page.getByRole('button', { name: 'Library', exact: true }).click();
+  await openDock(page);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library', exact: true }).click();
   await openLibraryCard(page, /ASAM Dose-Equivalents Explorer/);
   await expect(page.getByRole('row')).toHaveCount(6);
   await page.getByRole('button', { name: 'Show all 12 medications' }).click();
@@ -98,18 +105,21 @@ test('explorer switches tiers and saves a clinic note that survives offline relo
   await page.getByRole('button', { name: '+ Add to Clinic Notes', exact: true }).first().click();
   await expect(page.getByRole('status')).toContainText('Added to Clinic Review Notes.');
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openDock(page);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Settings', exact: true }).click();
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export Local Backup (.json)', exact: true }).click();
   const backup = await downloaded;
   const file = await backup.path();
   await page.locator('input[type=file]').setInputFiles(file);
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openDock(page);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Current profile', exact: true }).locator('option')).toHaveCount(2);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
   await page.reload();
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
   await page.getByRole('main').getByRole('button', { name: 'Clinic Review Notes', exact: true }).click();
   await expect(page.getByText('Discuss the approximate equivalence', { exact: false })).toBeVisible();

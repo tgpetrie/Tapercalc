@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 
 test('the calculator starts at zero and updates the dose, syringe, and curve while exploring', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-03T12:00:00'));
@@ -80,6 +81,7 @@ test('setup drafts start at zero and can be sealed without tracking a what-if Re
   await expect(review).toBeDisabled();
   await expect(review).toHaveAccessibleDescription(/smallest dose change you can measure/);
   await page.reload();
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan' }).click();
   await expect(zero).toHaveAttribute('aria-pressed', 'true');
   await expect(sandbox.getByRole('button', { name: 'Preview Rest Point', exact: true })).toHaveAttribute('aria-pressed', 'false');

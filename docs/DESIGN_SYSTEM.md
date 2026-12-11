@@ -1,6 +1,6 @@
 # Compass — Quiet Field Notebook
 
-A taper planner that reads like a calm notebook. One column of serif text on warm paper, hairline rules, one sage wash per screen, and a floating pill dock. Everything else is a deviation.
+A taper planner that reads like a calm notebook. One column of serif text on warm paper, hairline rules, one sage wash per screen, and a quiet page dock: a bottom bar on wide screens, one small dot on phones. Everything else is a deviation.
 
 Sources: four screenshots (Today, Path, Plan / "Map table", Library). The mark (added 2026-12-10) is the scored tablet with the route across it, from "Compass Logo" B1·S3 in Claude Design, set before the "Compass" serif wordmark at 18–19px. Use `src/compass/Logo.jsx` (themed) or `public/logo.svg`. It does not animate in the app, and no other mark is drawn.
 
@@ -60,7 +60,7 @@ The marker is the only uppercase style. It names a place in time. Max one per vi
 
 - Single centered column. `--measure: 560px` (Today, Path, Library); `--measure-wide: 640px` (Plan, articles with tables).
 - Outer margin `--gutter` 24px mobile, `--gutter-desktop` 48px. Page top `--page-top` 40px.
-- Bottom clearance for the dock: `padding-bottom: var(--dock-clearance)` (52 + 40 + safe-area).
+- Bottom clearance for the dock: `calc(96px + env(safe-area-inset-bottom))` under the bottom bar, `calc(80px + env(safe-area-inset-bottom))` under the phone dot (§4.5).
 - Spacing: 4, 8, 12, 16, 20, 24, 32, 40, 56, 80. Row vertical padding 14px. Between sections 40–56px.
 - Today is vertically composed with large empty space above and below; do not fill it.
 - Tablet / split views: two measures side by side with a 1px `--line` vertical rule between, never panels with backgrounds.
@@ -71,7 +71,10 @@ The marker is the only uppercase style. It names a place in time. Max one per vi
 2. **Sage summary wash** (never on Today; see §10) — `--wash` fill, 1px `--wash-line`, radius 10, padding 24px 22px, gap 12. No shadow. Contents: dose (serif 26), sans 13 meta, serif 16 body, accent line ("Resting until…"), small fine print, one text link. One per screen.
 3. **Inline form row** (inputs superseded by §10: bottom hairline on paper, no box) — flex row, label left (sans 14 `--ink-2`), control right; padding 12px 0, 1px `--line` below. Input: height 34, `--paper-recess`, 1px `--line-strong`, radius 6, padding 0 10, value right-aligned, sans 14. Units in sans 13 `--ink-3` after the input ("mg — 0 means all the way down"). Focus: border `--accent`. **Method option**: radius 8, 1px `--line-strong`, padding 14 18; selected = `--wash` fill + 1.5px `--accent` border.
 4. **Route line** — past: `--ink` 2.5px stepped path (vertical = time, horizontal = cut). Here: `--sage` r6 dot inside a 1px `--sage-ring` r11 circle. Near steps: hollow 8px diamonds, 1.5px `--ink-3`, filled `--paper`. Future: `--pencil` 2px, dash 3 4, drawn as a smooth curve. Labels sans 13 `--ink-3` "Month · dose"; holds as "held 3 wks"; updoses as "↑ 8 mg" with the past segment greyed. Callout: `--paper-2`, 1px `--line-strong`, radius 8, padding 14 18, `--shadow-float`, marker line + serif 15 sentence.
-5. **Bottom bar** (G, 2026-12-10: replaces the floating pill) — `position: fixed; left: 0; right: 0; bottom: 0`, full width, `--paper` fill, 1px `--line` on top only, no radius, no shadow, padding `6px 12px calc(6px + env(safe-area-inset-bottom))`, items centred. It never floats over the page; every screen reserves `calc(96px + env(safe-area-inset-bottom))` below its last row. Items: sans 14 `--ink-2`, padding 8 14, radius 999, 2px transparent border; current = 2px `--focus` border. Order: Today · Path · Plan · Library · ◦ (settings). Logged-out pages have no bar.
+5. **Page dock** — two forms, by width.
+   - **Desktop and tablet (wider than 640px): bottom bar** (G, 2026-12-10) — `position: fixed; left: 0; right: 0; bottom: 0`, full width, `--paper` fill, 1px `--line` on top only, no radius, no shadow, padding `6px 12px calc(6px + env(safe-area-inset-bottom))`, items centred. It never floats over the page; every screen reserves `calc(96px + env(safe-area-inset-bottom))` below its last row. Items: sans 14 `--ink-2`, padding 8 14, radius 999, 2px transparent border; current = 2px `--focus` border. Order: Today · Path · Plan · Library · ◦ (settings).
+   - **Phone (640px and narrower): one floating dot** (G, 2026-12-11, supersedes the 12-10 "never floats" rule on phones only) — a 44px `--paper` circle with 1px `--line-strong` and `--shadow-float`, fixed at the right edge (`right: 12px`, `bottom: calc(18px + env(safe-area-inset-bottom))`), holding a 10px `--sage` dot. It is the only thing that floats over content, and it is small and to the side so it covers as little as possible. Its accessible name says where you are ("Pages, now on Plan"). After each screen change a faint `--sage` ring widens and fades around the dot three times (2800ms, `--ease`), then it rests; it never loops forever. A tap opens a short list above the dot: `--paper`, 1px `--line-strong`, radius 12, `--shadow-float`, hairline rows of serif 17 (Today, Path, Plan, Library) and sans 15 Settings, current underlined. Escape, a tap elsewhere or a choice closes it. While a text or number field has focus (a phone keyboard is likely open) the dot fades out and cannot be tapped. Screens reserve `calc(80px + env(safe-area-inset-bottom))` below the last row.
+   - Logged-out pages have no dock.
 6. **Calm escalation** — 
    - L1 note: serif 16 between two hairlines, sans 13 label.
    - L2 check in: `--care-wash`, 1px `--care-line`, radius 10, serif 18 instruction, sans 14 list of signs joined with " · ", one text link.
@@ -107,6 +110,8 @@ The marker is the only uppercase style. It names a place in time. Max one per vi
 ## 7. Motion
 
 Fades and colour only: `--dur-fast` 140ms hover, `--dur` 220ms state, `--dur-slow` 480ms theme change, `--ease` cubic-bezier(.2,0,0,1). The hold fill is linear 1200ms. Respect `prefers-reduced-motion`. Never bounce, spring, parallax, scale-on-press, or follow the cursor.
+
+Approved exception (G, 2026-12-11): on phones, choosing a page from the dock dot settles the next screen in with a 360ms fade and a small zoom (scale .965 → 1, `--ease`), and the dot's ring breathes three times after each screen change and the list opens with a 220ms fade and a 6px rise. Under `prefers-reduced-motion` the ring is still, the list appears at once and the screen change is a 160ms fade with no scale.
 
 One approved exception (G, 2026-12-10): Library charts may reveal their lines once, left to right (1600ms, `--ease`), the first time a figure scrolls into view, followed by a fade for labels. It never loops, can be replayed only by the reader ("Draw again"), and is fully drawn under `prefers-reduced-motion` and in print. See `src/compass/LibraryChart.jsx`.
 
@@ -155,4 +160,8 @@ Never show a dose as `recorded baseline` when a route exists; that phrase is onl
 
 ### Dock clearance
 
-Every scrolling screen with the dock reserves `padding-bottom: calc(96px + env(safe-area-inset-bottom))` so the last row always clears the dock.
+Every scrolling screen with the dock reserves `padding-bottom: calc(96px + env(safe-area-inset-bottom))` (80px under the phone dot) so the last row always clears the dock at rest.
+
+### Number fields with a unit
+
+The unit word (mg, %, days, weeks, reductions) sits after the number on the same bottom hairline, never positioned over the input, so a long unit and a long number cannot collide. The hairline belongs to the wrapper and runs under both; focus turns it `--accent`. Number and text fields show "Done" on the phone keyboard's return key, pressing it closes the keyboard (the form still submits), and a tap on plain paper away from any field closes it too. A drag to scroll does not.

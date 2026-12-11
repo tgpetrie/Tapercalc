@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock, settled } from './dock-helpers.js';
 import { freshState } from '../src/compass/model.js';
 
 test('the Today dial and Path scrubber fit phone, tablet, and desktop widths', async ({ page }) => {
@@ -20,7 +21,9 @@ test('the Today dial and Path scrubber fit phone, tablet, and desktop widths', a
   await expect(coordinate).toContainText('Steady');
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 });
+    await openDock(page);
     await nav.getByRole('button', { name: 'Today', exact: true }).click();
+    await settled(page);
     const dialBounds = await dial.boundingBox();
     const journalBounds = await journal.boundingBox();
     // One 560px column at every width (design-system/DESIGN_SYSTEM.md): the note sits below the dose.
@@ -28,7 +31,9 @@ test('the Today dial and Path scrubber fit phone, tablet, and desktop widths', a
     expect(journalBounds.width).toBeLessThanOrEqual(561);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
+    await openDock(page);
     await nav.getByRole('button', { name: 'Path', exact: true }).click();
+    await settled(page);
     const band = page.locator('.path-horizon');
     const bounds = await band.boundingBox();
     const choice = await page.getByRole('group', { name: 'Path view' }).boundingBox();
