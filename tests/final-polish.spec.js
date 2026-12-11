@@ -13,19 +13,17 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /guides →/ }).click();
 
-  for (const title of ['Right now', 'Understand what’s happening', 'Pace it with your prescriber',
-    'Check before you combine', 'People who can help']) {
+  for (const title of ['The descent & measurement', 'The science', 'Hard days & practices',
+    'Psychedelics & combinations', 'Prescribers & finding care']) {
     await expect(page.getByRole('region', { name: title, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('region', { name: 'Check before you combine' }).getByRole('button', { name: /^Myth Buster/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Psychedelics & combinations' }).getByRole('button', { name: /^Myth Buster/ })).toBeVisible();
   // The wave triage lives on the Waves page now, never behind tabs on the index.
   await expect(page.getByRole('tab')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Understand what’s happening', exact: true }).click();
   await openLibraryCard(page, /Vision, Agoraphobia & Surprising Sensory Symptoms/);
   await expect(page.getByRole('heading', { name: 'When vision changes are urgent' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'National Eye Institute on retinal detachment' })).toBeVisible();
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  await page.getByRole('button', { name: 'People who can help', exact: true }).click();
   await page.getByRole('button', { name: /^Video Library Clinical talks/ }).click();
   const videos = page.getByRole('link', { name: /Open on YouTube/ });
   await expect(videos).toHaveCount(19);
@@ -54,7 +52,7 @@ test('the mobile landing prioritizes local entry and the Library offers direct a
 test('coping exercises and persistent symptoms are in separate Library categories', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /guides →/ }).click();
-  await page.getByRole('button', { name: 'Right now', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search the Library' }).fill('support');
   await openLibraryCard(page, /Evidence-Backed Support & Therapies/);
   // The hard-morning practice lives with the exercises now, with all three starts on the page.
   await expect(page.getByRole('region', { name: 'Choose a first step' })).toHaveCount(0);
@@ -65,12 +63,11 @@ test('coping exercises and persistent symptoms are in separate Library categorie
   await expect(starts.getByRole('heading', { name: 'Freshen up' })).toBeVisible();
   await expect(starts).toContainText('washcloth at the bedside');
   await page.getByRole('button', { name: '← Back to Library' }).click();
-  // Back keeps the filter that was chosen; Clear filters returns to everything.
-  await expect(page.getByRole('button', { name: 'Right now', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // Back keeps the search; Clear filters returns to everything.
+  await expect(page.getByRole('searchbox', { name: 'Search the Library' })).toHaveValue('support');
   await expect(page.locator('[data-entry="behavioral-tools"]')).toBeFocused();
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Understand what’s happening', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search the Library' })).toHaveValue('');
   await openLibraryCard(page, /Longer Recovery Windows/);
   await expect(page.getByRole('heading', { name: 'Longer Recovery Windows' })).toBeVisible();
   await expect(page.getByText(/only a subset of people/)).toBeVisible();

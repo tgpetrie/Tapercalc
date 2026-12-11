@@ -8,7 +8,7 @@ async function openLibrary(page) {
 
 test('clinical guide actions open the worksheet and equivalence explorer inside COMPASS', async ({ page }) => {
   await openLibrary(page);
-  const section = page.getByRole('region', { name: 'Pace it with your prescriber' });
+  const section = page.getByRole('region', { name: 'The science' });
   await section.getByRole('button', { name: /^NICE NG215/ }).click();
   await page.getByRole('button', { name: 'Open Prescriber Worksheet' }).click();
   await expect(page.getByRole('heading', { name: 'Prescriber Discussion & Taper Plan Worksheet' })).toBeVisible();

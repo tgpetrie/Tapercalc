@@ -80,7 +80,6 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await fit(page.getByRole('heading', { name: 'Taper calculator' }));
   await nav.getByRole('button', { name: 'Library' }).click();
   await expect(page.getByRole('tab')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Check before you combine', exact: true }).click();
   await page.getByRole('button', { name: /^Vaccination While Taking Benzodiazepines/ }).click();
   await expect(page.getByRole('heading', { name: 'Vaccination While Taking Benzodiazepines', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '← Back to Library' }).click();

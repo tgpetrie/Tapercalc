@@ -2,6 +2,7 @@ import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { cloudAvailable, signUp, signIn, sendReset, setNewPassword, friendly } from './auth.js';
 import { HOME_READING } from './Library.jsx';
 import { LIBRARY_GUIDE_COUNT } from './LibraryIndex.jsx';
+import { CompassMark } from './Logo.jsx';
 
 /**
  * Welcome — the front door. No route is shown here; nothing about anyone's
@@ -16,8 +17,8 @@ const COPY = {
 };
 
 // The route, drawn as Path draws it: an inked stepped past, today as a sage
-// dot in its ring, and the road ahead in pencil. Desktop only; phones go
-// straight from the hero to the library rows.
+// dot in its ring, and the road ahead in pencil. Phones show it smaller,
+// get a smaller one under the hero.
 function RouteMark() {
   return <div className="landing__hero-art" aria-hidden="true">
     <svg className="landing__route" viewBox="0 0 340 300">
@@ -95,6 +96,7 @@ export function SignInDialog({ initialMode = 'signin', onClose, onGuest, footer 
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="sign-in-dialog__panel">
       <button className="sign-in-dialog__close chip" type="button" aria-label={initialMode === 'start' ? 'Close taper setup options' : 'Close sign-in'} onClick={onClose}>×</button>
+      <CompassMark size={56} />
       <AccountForm initialMode={initialMode} titleId={title} onGuest={onGuest} />
       <footer>{footer}</footer>
     </div>

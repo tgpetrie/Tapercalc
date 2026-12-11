@@ -209,10 +209,10 @@ test('page and guide headings share the literary serif at normal weight with lin
   await checkHeading('Taper calculator');
   await nav(page, 'Library').click();
   await checkHeading('Library');
-  // Group labels sit a step below page and row titles: quiet sans, not a second serif headline.
-  const groupLabel = page.getByRole('heading', { name: 'Pace it with your prescriber', exact: true });
-  await expect(groupLabel).toHaveCSS('font-family', /^"Segoe UI"/);
-  await expect(groupLabel).toHaveCSS('font-size', '14px');
+  // Chapter titles are the serif at regular weight, a step below the page title.
+  const groupLabel = page.getByRole('heading', { name: 'The science', exact: true });
+  await expect(groupLabel).toHaveCSS('font-family', /^"Palatino Linotype"/);
+  await expect(groupLabel).toHaveCSS('font-size', '22px');
   await expect(page.getByRole('heading', { name: 'Library', exact: true })).toHaveCSS('font-size', '28px');
   await page.getByRole('button', { name: /^NICE NG215/ }).click();
   await checkHeading('What NICE NG215 Actually Says About Safe Tapering');
@@ -226,15 +226,14 @@ test('home and library distinguish headings, actions, and illustrated video cove
   const chart = hero.locator('.landing__route');
   const primary = page.getByRole('button', { name: 'Start a taper' });
   const secondary = page.getByRole('button', { name: /guides →/ });
-  const sectionTitles = ['Right now', 'Understand what’s happening', 'Pace it with your prescriber', 'Check before you combine',
-    'Neuroplasticity & psychedelic science', 'People who can help'];
+  const sectionTitles = ['The descent & measurement', 'The science', 'Hard days & practices',
+    'Psychedelics & combinations', 'Prescribers & finding care'];
 
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    // The chart is a desktop accent; phones go straight from the hero to Resources.
-    if (width === 375) await expect(hero).toBeHidden();
-    else await expect(chart).toBeVisible();
+    // The route is drawn at every width, smaller on phones.
+    await expect(chart).toBeVisible();
     await expect(heading).toHaveCSS('border-top-width', '0px');
     await expect(page.locator('.landing__reading-rows li').first()).toHaveCSS('border-bottom-width', '1px');
     await expect(primary).toHaveCSS('border-radius', '8px');
@@ -259,13 +258,13 @@ test('home and library distinguish headings, actions, and illustrated video cove
       if (index > 0) expect(boxes[index].top - boxes[index - 1].bottom, `${title} at ${width}px`).toBeGreaterThanOrEqual(28);
       const row = group.locator('.library-row').first();
       await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await expect(row.locator('..')).toHaveCSS('border-bottom-width', '1px');
+      await expect(row.locator('xpath=ancestor::li[1]')).toHaveCSS('border-bottom-width', '1px');
       await expect(row.locator('.library-row__title')).toHaveCSS('font-family', /^"Palatino Linotype"/);
     }
     await expect(page.locator('main .editorial-rail, main .video-cover, main .library-entry')).toHaveCount(0);
-    const discovery = page.getByRole('group', { name: 'Filter Library by topic' }).getByRole('button', { name: 'All', exact: true });
-    await expect(discovery).toHaveCSS('font-size', '13px');
-    await expect(discovery).toHaveCSS('border-radius', '999px');
+    const discovery = page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All', exact: true });
+    await expect(discovery).toHaveCSS('font-size', '14px');
+    await expect(discovery).toHaveCSS('border-radius', '0px');
     const viewport = await page.evaluate(() => ({ visible: document.documentElement.clientWidth, scrollable: document.documentElement.scrollWidth }));
     expect(viewport.scrollable).toBe(viewport.visible);
     await home.click();
@@ -342,7 +341,7 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
       await noOverflow(width);
       await checkContrast(page, `Calculator ${variant}/${theme}`);
       await nav(page, 'Library').click();
-      await expect(page.getByRole('region', { name: 'Right now', exact: true }).locator('.library-row').first()).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Hard days & practices', exact: true }).locator('.library-row').first()).toBeVisible();
       await noOverflow(width);
       await checkContrast(page, `Library ${variant}/${theme}`);
       await nav(page, 'Settings').click();
@@ -453,7 +452,7 @@ for (const width of [375, 1280]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await page.getByRole('button', { name: /guides →/ }).click();
-    const process = page.getByRole('region', { name: 'Pace it with your prescriber' });
+    const process = page.getByRole('region', { name: 'The science' });
     const article = page.locator('.clinical-guide');
     for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

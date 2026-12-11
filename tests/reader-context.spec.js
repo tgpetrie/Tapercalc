@@ -7,7 +7,7 @@ test('Viewing for opens inline, reorders a few rows, keeps every group, and is r
   await page.getByRole('button', { name: /guides →/ }).click();
   const line = page.locator('.reader-context__line');
   await expect(line).toContainText('Viewing for: Myself · Just planning');
-  const forYou = page.getByRole('region', { name: 'For where you are' });
+  const forYou = page.getByRole('region', { name: 'On your desk' });
   await expect(forYou.getByRole('listitem')).toHaveCount(3);
   await expect(forYou.locator('.library-row__title').first()).toHaveText('How Tapering Works');
 
@@ -19,7 +19,7 @@ test('Viewing for opens inline, reorders a few rows, keeps every group, and is r
   await page.getByRole('group', { name: 'Where you are' }).getByRole('button', { name: 'Rough patch / holding' }).click();
   await expect(line).toContainText('Someone I support · Rough patch / holding');
   await expect(forYou.locator('.library-row__title').first()).toHaveText('For Families, Friends & Caregivers');
-  for (const group of ['Right now', 'Understand what’s happening', 'Pace it with your prescriber', 'Check before you combine', 'People who can help']) {
+  for (const group of ['The descent & measurement', 'The science', 'Hard days & practices', 'Psychedelics & combinations', 'Prescribers & finding care']) {
     await expect(page.getByRole('region', { name: group, exact: true })).toBeVisible();
   }
   await page.getByRole('button', { name: 'Done', exact: true }).click();

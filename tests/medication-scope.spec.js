@@ -67,7 +67,6 @@ test('the neuroplasticity group opens from its shelf and keeps the old psychedel
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library' }).click();
   const first = 'Reopening the Critical Period: Psychedelics & Neuroplasticity';
   const firstCard = libraryCard(page, new RegExp(first));
-  await page.getByRole('button', { name: 'Neuroplasticity & psychedelic science', exact: true }).click();
   await expect(firstCard).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   for (const title of [first, 'Psilocybin & Antidepressants: Blunting, Washout & Post-Taper Recovery',
     'Ketamine, Glutamate & the GABA Balance',

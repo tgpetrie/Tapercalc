@@ -273,7 +273,7 @@
 }
 @media (max-width: 899px) {
   .compass .page.landing { gap: 56px; padding-block: 28px 48px; }
-  .landing__hero-art { display: none; }
+  .landing__hero-art { width: min(100%, 300px); justify-self: center; }
   .compass .page.landing .editorial-display { font-size: 32px; }
   .landing .welcome__lede { font-size: 17px; }
   .landing .landing__fine { font-size: 12px; }
