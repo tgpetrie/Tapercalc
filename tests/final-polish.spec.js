@@ -141,7 +141,7 @@ test('public Home lists four Library picks and keeps Print Studio in the Library
   const rows = explore.locator('.landing__reading-rows');
   await expect(rows.getByRole('button')).toHaveCount(4);
   await expect(explore.getByRole('button', { name: /printables|print studio/i })).toHaveCount(0);
-  await expect(explore.getByRole('button', { name: 'All 33 guides →' })).toBeVisible();
+  await expect(explore.getByRole('button', { name: 'All 34 guides →' })).toBeVisible();
   const titles = await rows.locator('.landing__reading-title').allTextContents();
   expect(titles).toEqual(['How Tapering Works', 'Windows, Waves & Typical Symptoms', 'Working With Your Prescriber', 'How Compass calculates']);
   for (const title of titles.slice(0, 2)) {

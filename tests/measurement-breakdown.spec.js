@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import { addDays, freshState, todayISO } from '../src/compass/model.js';
 import { openLibraryCard } from './library-helpers.js';
 
-async function seed(page, { medication, dose, percent, formulation }) {
+async function seed(page, { medication, dose, percent, formulation, targetDose = 0 }) {
   const today = todayISO();
   const state = freshState({ medication, dose, startDate: addDays(today, -10), routePlanned: true,
-    strategy: { percent, intervalDays: 14, targetDose: 0, minStepFloor: 0.1, formulation } });
+    strategy: { percent, intervalDays: 14, targetDose, minStepFloor: 0.1, formulation } });
   state.theme = 'light';
   await page.addInitScript(record => {
     localStorage.setItem('compass.mode.v2', 'guest');
@@ -21,9 +21,9 @@ const HYBRID = { type: 'hybrid', strength: 5, scoring: 0.5, release: 'immediate'
 test('Path rows break each step into tablet pieces and liquid, with notes in an inline disclosure', async ({ page }) => {
   await seed(page, { medication: 'Diazepam', dose: 10, percent: 10, formulation: HYBRID });
   const steps = page.locator('.upcoming-step');
-  await expect(steps.first().locator('.pieces__line')).toHaveText('1 × 5 mg + ½ × 5 mg + 1.5 mL liquid');
+  await expect(steps.first().locator('.upcoming-step__measure')).toHaveText('one and a half 5 mg tablets + 1.5 mL liquid');
   // Whole tablet plus liquid only: no split, so the trigger is the shorter label.
-  await expect(steps.nth(2).locator('.pieces__line')).toHaveText('1 × 5 mg + 2.3 mL liquid');
+  await expect(steps.nth(2).locator('.upcoming-step__measure')).toHaveText('one 5 mg tablet + 2.3 mL liquid');
   await expect(steps.first().locator('summary')).toHaveText('Pill & liquid notes');
   await expect(steps.nth(2).locator('summary')).toHaveText('How to measure');
 
@@ -54,11 +54,22 @@ test('measurement cues never animate or transition', async ({ page }) => {
 test('extended-release tablets are never shown as a split', async ({ page }) => {
   await seed(page, { medication: 'Venlafaxine XR', dose: 150, percent: 25,
     formulation: { type: 'tablet', strength: 75, scoring: 0.5, release: 'modified' } });
-  const text = await page.locator('.upcoming-step__pieces').allInnerTexts();
-  expect(text.join('\n')).not.toContain('½');
-  const flagged = page.locator('.upcoming-step').filter({ hasText: 'Needs a split · ask first' }).first();
+  const text = await page.locator('.upcoming-step__measure').allInnerTexts();
+  expect(text.join('\n')).not.toMatch(/½|half/);
+  const flagged = page.locator('.upcoming-step').filter({ hasText: 'needs a split · ask first' }).first();
   await flagged.locator('summary').click();
   await expect(flagged).toContainText('should not be split or opened unless your prescriber or pharmacist says so');
+});
+
+test('Plan measures the first step in pieces and never splits an extended-release tablet', async ({ page }) => {
+  await seed(page, { medication: 'Venlafaxine XR', dose: 150, percent: 25,
+    formulation: { type: 'tablet', strength: 75, scoring: 0.5, release: 'modified' }, targetDose: 75 });
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'My route' }).click();
+  const first = page.locator('.draft-first-step');
+  await expect(first.locator('.pieces__line')).toContainText('1 × 75 mg');
+  await expect(first.locator('.pieces__line')).toContainText('Needs a split · ask first');
+  await expect(first.locator('.pieces__line')).not.toContainText('½');
 });
 
 test('small liquid volumes ask for a syringe-line check', async ({ page }) => {

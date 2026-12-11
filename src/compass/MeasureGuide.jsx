@@ -101,7 +101,7 @@ export function InkCup({ ml, label = 'Dose' }) {
 /** A scored tablet, the line to split along, and the two halves. */
 export function InkTablet({ strength, scored }) {
   return <figure className="ink ink--tablet">
-    <svg className="ink__svg" viewBox="0 0 300 96" role="img"
+    <svg className="ink__svg" viewBox="0 0 300 100" role="img"
       aria-label={scored
         ? `A ${strength} mg tablet with a score line across the middle, and the two halves it splits into.`
         : `A ${strength} mg tablet without a score line. Ask a pharmacist before splitting it.`}>

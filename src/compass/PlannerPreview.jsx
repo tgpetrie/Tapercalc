@@ -76,7 +76,7 @@ function DraftCurve({ start, startDate, steps, previewRest }) {
   </figure>;
 }
 
-export default function PlannerPreview({ start, startDate, strategy, enabled = true, onPace, relative = false, benzodiazepine, compact = false }) {
+export default function PlannerPreview({ start, startDate, strategy, enabled = true, onPace, relative = false, benzodiazepine, compact = false, medication, onOpenGuide }) {
   const [previewRest, setPreviewRest] = useState(false);
   const [explanation, setExplanation] = useState('');
   const title = useId();
@@ -97,7 +97,8 @@ export default function PlannerPreview({ start, startDate, strategy, enabled = t
         </> : <>{dose.format(start)} mg → {dose.format(first.dose)} mg (−{dose.format(start - first.dose)} mg)</>}
       </p>
       {!relative && <p className="draft-preview__note num">{formatDate(first.date)} · nominal draft dose</p>}
-      {canMeasure ? <DailyMeasurement strategy={strategy} dose={first.dose} previousDose={start} baseline={start} />
+      {canMeasure ? <DailyMeasurement strategy={strategy} dose={first.dose} previousDose={start} baseline={start}
+        medication={medication} onOpenGuide={onOpenGuide} />
         : <p className="draft-preview__note">{strategy.formulation?.type
           ? 'Complete the formulation and dose-slot details to see a measurement.'
           : 'Choose a formulation to see a syringe or tablet drawing.'}</p>}

@@ -78,7 +78,7 @@ function NumberField({ id, label, value, onChange, unit, min = DOSE_STEP, max, s
   );
 }
 
-function Projection({ result, stale, headingRef, medication }) {
+function Projection({ result, stale, headingRef, medication, onOpenGuide }) {
   const [showAll, setShowAll] = useState(false);
   const { steps, start, target, startDate, arrivalISO, horizonExceeded, limitedByPrecision, endpointPending, strategy } = result;
   const visibleSteps = (showAll ? steps : steps.slice(0, 5)).map((step, index) => ({
@@ -119,7 +119,7 @@ function Projection({ result, stale, headingRef, medication }) {
                 {measurements && <td>
                   {step.measurement.rounded != null && formatDose(step.measurement.rounded)}
                   {step.breakdown && <PieceLines breakdown={step.breakdown} />}
-                  {step.breakdown && <MeasureNotes breakdown={step.breakdown} />}
+                  {step.breakdown && <MeasureNotes breakdown={step.breakdown} onOpenGuide={onOpenGuide} />}
                   {!step.breakdown && step.measurement.slots && <div>{Object.entries(step.measurement.slots).map(([name, dose]) => `${name} ${dose} mg`).join(' · ')}</div>}
                   {step.measurement.review && <div className="review-flag">{FORMULATION_REVIEW}</div>}
                   {step.finalReview && <div className="review-flag">{FINAL_STEP_REVIEW}</div>}
@@ -180,7 +180,7 @@ function MedicationStrip({ medication, dose, onOpenEquivalents }) {
   </section>;
 }
 
-export default function Calculator({ initialDraft, medication, currentDose, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onOpenLiquids, onSaveDraft, onReviewDraft, onDraftChange }) {
+export default function Calculator({ initialDraft, medication, currentDose, drugClass, publicClass, onPublicClassChange, onOpenRoute, onOpenSupport, onOpenEquivalents, onOpenLiquids, onSaveDraft, onReviewDraft, onDraftChange, onOpenGuide }) {
   const [inputs, setInputs] = useState(() => initialInputs(initialDraft, { dose: currentDose, medication }));
   const [showDraftReference, setShowDraftReference] = useState(Boolean(initialDraft?.source));
   const [result, setResult] = useState(null);
@@ -488,6 +488,7 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
         </form>
         <div className="calculator-live">
           <PlannerPreview start={start} startDate={inputs.startDate} strategy={strategy} compact
+            medication={medication} onOpenGuide={onOpenGuide}
             enabled={hasValidTarget && inputs.reduction !== '' && (inputs.shape === 'linear' || strategy.percent <= 100)
               && interval >= 1 && Number.isInteger(interval)}
             benzodiazepine={selectedClass === 'benzodiazepine'}
@@ -498,7 +499,7 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
             }} />
         </div>
       </div>}
-      {selectedClass && result && <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} medication={medication} key={result.id} />}
+      {selectedClass && result && <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} medication={medication} onOpenGuide={onOpenGuide} key={result.id} />}
       <div className="calculator-utilities" role="group" aria-label="Calculator resources">
         {selectedClass === 'benzodiazepine' && <button className="margin-link" type="button" onClick={onOpenEquivalents}>
           ASAM Dose-Equivalents Reference &amp; Explorer

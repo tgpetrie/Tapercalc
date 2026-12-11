@@ -2400,22 +2400,16 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 
 .measure-notes { margin-top: 2px; font: 400 14px/1.45 var(--font-sans); }
 .measure-notes > summary {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer;
-  color: var(--ink-2); list-style: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer;
+  color: var(--ink-2); font: 400 17px/1.35 var(--font-serif); list-style: none;
 }
 .measure-notes > summary::-webkit-details-marker { display: none; }
-.measure-notes > summary::before { content: '+'; width: 1em; text-align: center; color: var(--pencil); }
-.measure-notes[open] > summary::before { content: '–'; }
+.measure-notes > summary::after { content: '+'; flex: none; color: var(--ink-3); font: 400 16px/1 var(--font-sans); }
+.measure-notes[open] > summary::after { content: '−'; }
 .measure-notes > summary:hover { color: var(--ink); }
 .measure-notes__body { padding: 0 0 12px; border-bottom: 1px solid var(--line); }
 .measure-notes__body ul { margin: 8px 0; padding-left: 1.1rem; color: var(--ink-2); line-height: 1.5; }
 .measure-notes__body li + li { margin-top: 4px; }
 .measure-notes .margin-link { transition: none; }
-.calculator-table .measure-notes > summary { min-height: 44px; }
 .measuring-guide .ink { margin-block: 12px; }
 .compass .upcoming-step > .measure-notes { margin-top: 2px; }
-.compass .first-step-measure { margin: 16px 0; padding: 14px 3px 6px; border-block: 1px solid var(--line); }
-.compass .first-step-measure p { margin: 0; }
-.compass .first-step-measure__label { font: 400 14px/1.45 var(--font-sans); color: var(--ink-2); }
-.compass .first-step-measure__dose { font: 400 17px/1.35 var(--font-serif); color: var(--ink); }
-.compass .first-step-measure__words { font: 400 13px/1.45 var(--font-sans); color: var(--ink-3); }

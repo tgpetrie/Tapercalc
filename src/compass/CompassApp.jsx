@@ -338,6 +338,7 @@ function Compass({ state, recordedState, setState, persistChange, calculatorDraf
           onOpenRoute={() => { setReviewDraft(null); setPlanView('route'); }}
           onOpenEquivalents={() => openLibrarySection('equivalents')}
           onOpenLiquids={() => openLibrarySection('liquid-supplies')}
+          onOpenGuide={() => openLibrarySection('measuring-doses')}
           onOpenSupport={() => openLibrarySection('people')} />
       </div>
       {children}
