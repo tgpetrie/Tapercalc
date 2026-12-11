@@ -65,9 +65,14 @@ export function cyclePlan(start, strategy, startISO, { horizonDays, firstCutISO 
   const milestones = [];
   if (cuts.length) {
     const lastISO = cuts[cuts.length - 1].date;
+    // Milestone doses follow the chosen distribution, so smaller steps partway through a cut count.
+    const doses = strategy.distribution === 'micro'
+      ? projectRoute(start, strategy, anchorISO, null, { decimals: 3, allowUnresolvedEndpoint: true,
+        horizonDays: horizonDays ?? (pendingZero ? HORIZON_DAYS : LONG_VIEW_DAYS) }).steps
+      : cuts;
     for (let year = 1; addDays(startISO, 365 * year) < lastISO; year++) {
       const on = addDays(startISO, 365 * year);
-      const reached = cuts.findLast(cut => cut.date <= on);
+      const reached = doses.findLast(step => step.date <= on);
       milestones.push({ year, date: on, dose: reached ? reached.dose : start });
     }
   }

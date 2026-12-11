@@ -69,3 +69,11 @@ test('a tracked route keeps its next cut date in the what-if', () => {
   assert.equal(plan.arrivalISO, '2027-03-01');
   assert.equal(cyclePlan(10, linear, '2027-01-11').arrivalISO, '2027-03-08');
 });
+
+test('yearly milestones count smaller steps taken partway through a cut', () => {
+  const micro = { shape: 'percent', percent: 10, intervalDays: 56, distribution: 'micro', sliceEveryDays: 7, targetDose: 1 };
+  const plan = cyclePlan(10, micro, startISO);
+  const steps = projectRoute(10, micro, startISO, null, { decimals: 3 }).steps;
+  const yearOne = plan.milestones[0];
+  assert.equal(yearOne.dose, steps.findLast(step => step.date <= yearOne.date).dose);
+});
