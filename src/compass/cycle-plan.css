@@ -1,0 +1,102 @@
+/* Rhythm dials, the cycle timeline and "Try other numbers".
+   Quiet Field Notebook: hairline rows on paper, serif headlines at 400,
+   sans labels, no boxes, no fills. */
+
+.compass .calculator-form fieldset.rhythm {
+  margin: 0;
+  padding: 10px 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.compass .calculator-form fieldset.rhythm > legend.rhythm__title {
+  width: auto;
+  float: left;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  font: 400 17px/1.35 var(--serif);
+  color: var(--ink);
+}
+.compass .rhythm > legend + * { clear: both; }
+.compass .rhythm .draft-sliders,
+.compass .what-if .draft-sliders {
+  padding: 4px 0 0;
+  border: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 32px;
+}
+.compass .rhythm__sentence {
+  margin: 10px 0 0;
+  font: 400 14px/1.5 var(--sans);
+  color: var(--ink-2);
+}
+
+.compass .cycle-plan {
+  margin: 20px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.compass .page .cycle-plan__title {
+  margin: 0 0 6px;
+  font: 400 18px/1.3 var(--serif);
+  color: var(--ink);
+}
+.compass .cycle-plan__lede {
+  margin: 0;
+  font: 400 17px/1.45 var(--serif);
+  color: var(--ink);
+}
+.compass .cycle-plan__note {
+  margin: 4px 0 0;
+  font: 400 13.5px/1.45 var(--sans);
+  color: var(--ink-3);
+}
+.compass .cycle-plan__rows {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.compass .cycle-plan__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title dose" "meta meta";
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.compass .cycle-plan__row-title { grid-area: title; font: 400 16px/1.35 var(--serif); color: var(--ink); }
+.compass .cycle-plan__dose { grid-area: dose; font: 400 15px/1.35 var(--serif); color: var(--ink); white-space: nowrap; }
+.compass .cycle-plan__meta { grid-area: meta; font: 400 13.5px/1.45 var(--sans); color: var(--ink-3); }
+.compass .cycle-plan__more { min-height: 44px; font-size: 14px; }
+
+.compass .what-if {
+  margin: 24px 0 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.compass .what-if > summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  font: 400 17px/1.35 var(--serif);
+  color: var(--ink);
+  list-style-position: inside;
+}
+.compass .what-if > summary:focus-visible { outline: 2px solid var(--control-focus); outline-offset: 2px; }
+.compass .what-if__note {
+  margin: 0 0 8px;
+  font: 400 13.5px/1.45 var(--sans);
+  color: var(--ink-3);
+}
+.compass .what-if__compare { margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.compass .what-if__compare > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.compass .what-if__compare dt { font: 400 13.5px/1.45 var(--sans); color: var(--ink-3); }
+.compass .what-if__compare dd { margin: 2px 0 0; font: 400 16px/1.45 var(--serif); color: var(--ink); }
+.compass .what-if__actions { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 4px 0 8px; }
+.compass .what-if__actions .margin-link { min-height: 44px; font-size: 14px; }
+
+@media (max-width: 639px) {
+  .compass .rhythm .draft-sliders,
+  .compass .what-if .draft-sliders { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}

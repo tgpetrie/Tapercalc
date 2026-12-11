@@ -193,7 +193,7 @@ function nextCut(dose, strat, floor) {
  * Returns { steps: [{date, dose}], arrivalISO, reductions, horizonExceeded }
  * where `reductions` counts cuts (a micro-sliced cut is still one cut).
  */
-export function projectRoute(fromDose, strategy, startISO, floorOverride = null, { decimals = 2, allowUnresolvedEndpoint = false } = {}) {
+export function projectRoute(fromDose, strategy, startISO, floorOverride = null, { decimals = 2, allowUnresolvedEndpoint = false, horizonDays = HORIZON_DAYS } = {}) {
   const strat = normalizeStrategy(strategy);
   const floor = floorOverride ?? Math.max(strat.targetDose || 0, 0);
   const intervalDays = strat.intervalDays;
@@ -221,7 +221,7 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
   let horizonExceeded = false;
 
   while (dose > floor) {
-    if (day + Math.round(intervalDays / sliceCount) > HORIZON_DAYS) {
+    if (day + Math.round(intervalDays / sliceCount) > horizonDays) {
       horizonExceeded = true;
       break;
     }
@@ -245,7 +245,7 @@ export function projectRoute(fromDose, strategy, startISO, floorOverride = null,
     const count = finalReview ? 1 : sliceCount;
     for (let slice = 1; slice <= count; slice++) {
       const stepDay = day + Math.round(intervalDays * slice / count);
-      if (stepDay > HORIZON_DAYS) {
+      if (stepDay > horizonDays) {
         horizonExceeded = true;
         break;
       }

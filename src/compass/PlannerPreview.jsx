@@ -32,11 +32,11 @@ export function DraftEndpoint({ value, onChange, inputRef, invalid = false, erro
   </div>;
 }
 
-export function PaceSlider({ label, min, max, step = 1, value, onChange, unit }) {
+export function PaceSlider({ label, min, max, step = 1, value, onChange, unit, display }) {
   const sliderValue = Math.min(max, Math.max(min, min + Math.round((value - min) / step) * step));
   return <label className="draft-slider">
-    <span>{label}<span className="num">{paceNumber.format(value)} {unit}</span></span>
-    <input type="range" aria-label={label} aria-valuetext={`${sliderValue} ${unit}`} min={min} max={max}
+    <span>{label}<span className="num">{display ?? `${paceNumber.format(value)} ${unit}`}</span></span>
+    <input type="range" aria-label={label} aria-valuetext={display ?? `${sliderValue} ${unit}`} min={min} max={max}
       step={step} value={sliderValue} onChange={event => onChange(Number(event.target.value))} />
   </label>;
 }

@@ -30,8 +30,8 @@ test('medication fields and full-width pace sliders stack in order on narrow scr
     page.getByRole('combobox', { name: 'Medication class' }),
     page.getByRole('combobox', { name: 'Medication', exact: true }),
     page.getByRole('spinbutton', { name: 'Starting daily dose' }),
-    page.getByRole('slider', { name: 'Percent reduction' }),
-    page.getByRole('slider', { name: 'Step length' }),
+    page.getByRole('slider', { name: 'Each cut' }),
+    page.getByRole('slider', { name: 'Time between cuts' }),
   ];
   for (const field of fields) await expect(field).toBeVisible();
   const bounds = await Promise.all(fields.map(field => field.boundingBox()));

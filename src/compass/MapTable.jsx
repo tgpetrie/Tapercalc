@@ -460,7 +460,7 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
         </div>
         <p className="plan-section__note">{shapeSentence(draft)}</p>
 
-        {draft.shape === 'percent' && <PaceSlider label="Percent reduction"
+        {draft.shape === 'percent' && <PaceSlider label="Each cut"
           min={2} max={20} step={0.5} value={draft.percent} unit="%"
           onChange={percent => updateDraft({ percent })} />}
         {draft.shape === 'percent' && <CompoundingExplanation />}
@@ -509,7 +509,7 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
           </>
         )}
 
-        <PaceSlider label="Step length" min={1} max={8} value={tidy(draft.intervalDays / 7)} unit="weeks"
+        <PaceSlider label="Time between cuts" min={1} max={8} value={tidy(draft.intervalDays / 7)} unit="weeks"
           onChange={weeks => updateDraft({ intervalDays: weeks * 7 })} />
 
         <PlannerPreview start={baseline} startDate={draft.anchor?.date ?? today} strategy={draft}
