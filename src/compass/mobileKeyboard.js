@@ -46,7 +46,12 @@ export function useKeyboardHelpers() {
       const field = event.target;
       if (event.key !== 'Enter' || event.isComposing || field.tagName !== 'INPUT' || !isTypingField(field)) return;
       // Let the form submit first, then put the keyboard away.
-      setTimeout(() => { if (document.activeElement === field) field.blur(); }, 0);
+      // The submit may also unmount the field (Setup hands over to the app), and a removed
+      // element fires no focusout in Chromium, so settle the typing state either way.
+      setTimeout(() => {
+        if (document.activeElement === field) field.blur();
+        setTyping(isTypingField(document.activeElement));
+      }, 0);
     };
     const onPointerDown = event => {
       tapStart = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY };
@@ -56,7 +61,9 @@ export function useKeyboardHelpers() {
       tapStart = null;
       if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) return;
       const active = document.activeElement;
-      if (!isTypingField(active) || event.target.closest?.(FIELD_OR_LABEL)) return;
+      // Also recovers if a focused field was removed without a focusout.
+      if (!isTypingField(active)) { setTyping(false); return; }
+      if (event.target.closest?.(FIELD_OR_LABEL)) return;
       active.blur();
     };
     document.addEventListener('focusin', onFocusIn);
