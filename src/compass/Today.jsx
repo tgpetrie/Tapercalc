@@ -50,9 +50,9 @@ function composeSentence(state, today) {
 }
 
 /** Collapsed: one hairline row with the summary and Change. Expanded: the fields, indented, and Done. */
-function HowYouMeasure({ state, dose, previousDose, baseline, onChange }) {
+function HowYouMeasure({ state, dose, previousDose, baseline, onChange, onOpenGuide }) {
   const [open, setOpen] = useState(false);
-  const summary = formulationSummary(state.strategy.formulation);
+  const summary = formulationSummary(state.strategy.formulation, state.medication);
   const hasPicture = state.baselineRecorded !== false && (state.strategy.formulation?.type || state.strategy.slots);
   return <div className={open ? 'measure-row is-open' : 'measure-row'}>
     <div className="measure-row__line">
@@ -62,7 +62,8 @@ function HowYouMeasure({ state, dose, previousDose, baseline, onChange }) {
         aria-label={open ? 'Done changing how you measure it' : 'Change how you measure it'}
         onClick={() => setOpen(!open)}>{open ? 'Done' : summary ? 'Change' : 'Set it'}</button>}
     </div>
-    {hasPicture && <DailyMeasurement strategy={state.strategy} dose={dose} previousDose={previousDose} baseline={baseline} />}
+    {hasPicture && <DailyMeasurement strategy={state.strategy} dose={dose} previousDose={previousDose} baseline={baseline}
+      medication={state.medication} onOpenGuide={onOpenGuide} />}
     {open && <div className="measure-row__fields">
       <FormulationFields value={state.strategy.formulation || {}} dose={dose} onChange={onChange} />
       <p className="measure-row__note">Only the measuring changes. Your doses and dates stay as they are. Confirm new measurements with your pharmacist.</p>
@@ -378,7 +379,7 @@ export default function Today({ state, recordedState = state, actions, today = t
   const roughStretch = stormyRun(state, iso) >= DIALS.STORMY_RUN_LENGTH;
   const hasDailyDose = state.baselineRecorded !== false && !state.doseSchedule?.includes('as needed');
   const baseline = state.planAnchor?.dose ?? state.events[0]?.dose ?? measurementDose;
-  const measured = hasDailyDose ? measureInWords(measurementDose, state.strategy, baseline, future.plannedDose ?? measurementDose) : null;
+  const measured = hasDailyDose ? measureInWords(measurementDose, state.strategy, baseline, future.plannedDose ?? measurementDose, state.medication) : null;
   const shownDose = hasDailyDose && Number.isFinite(measurementDose) ? measured?.mg ?? measurementDose : null;
   const position = hasDailyDose ? routePosition(state, iso) : null;
   const [restOpen, setRestOpen] = useState(false);
@@ -425,7 +426,7 @@ export default function Today({ state, recordedState = state, actions, today = t
             </p>
             <RestPointEntry compact state={state} open={restOpen} onOpenChange={setRestOpen} onSave={actions.addRestPoint} />
             {hasDailyDose && <HowYouMeasure state={state} dose={measurementDose} previousDose={future.plannedDose ?? measurementDose}
-              baseline={baseline} onChange={actions.setFormulation} />}
+              baseline={baseline} onChange={actions.setFormulation} onOpenGuide={actions.openMeasuring} />}
             {hasDailyDose && <DoseTimes state={state} today={iso} dose={measurementDose} useRouteSlots={useRouteSlots} actions={actions} />}
             <DoseLog key={`dose-${iso}`} state={state} recordedDoses={recordedDoses} actions={actions} today={iso}
               suggestedDose={shownDose} />

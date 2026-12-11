@@ -79,7 +79,7 @@ export const LIBRARY_PAGES = [
       ['NICE NG215 recommendations', 'https://www.nice.org.uk/guidance/ng215/chapter/recommendations']], categories: [],
   },
   {
-    related: [...CLINICAL_GUIDES.map(guide => guide.id), 'interactions', 'liquid-supplies', 'behavioral-tools',
+    related: [...CLINICAL_GUIDES.map(guide => guide.id), 'interactions', 'liquid-supplies', 'measuring-doses', 'behavioral-tools',
       'crossover-restoration', 'persistent-symptoms'],
     id: 'descent',
     title: 'How Tapering Works',
@@ -180,7 +180,7 @@ export function libraryPage(id) {
 
 // Library views with their own component rather than a page entry.
 export const LIBRARY_VIEWS = ['journal', 'symptom-exercises', 'summary', 'equivalents', 'all', 'people', 'videos',
-  'liquid-videos', 'liquid-supplies', 'questions', 'printables', 'notes', MYTH_BUSTER_ID];
+  'liquid-videos', 'liquid-supplies', 'measuring-doses', 'questions', 'printables', 'notes', MYTH_BUSTER_ID];
 
 // Mirrors PRINTABLE_TOOLS in PrintableTools.jsx; librarySections.test.js keeps them in step.
 export const PRINT_VIEWS = ['print-appointment', 'print-pocket', 'print-journal', 'print-micro'];
@@ -215,7 +215,7 @@ export const GUIDE_TOPICS = {
 // Ids a page can list under related reading: Library.jsx renders these as
 // guide cards (index guides, guideline summaries, liquids and Myth Buster).
 export const RELATED_ENTRY_IDS = [...Object.values(GUIDE_TOPICS).flat(), ...CLINICAL_GUIDES.map(guide => guide.id),
-  'liquid-supplies', MYTH_BUSTER_ID];
+  'liquid-supplies', 'measuring-doses', MYTH_BUSTER_ID];
 
 // "Wave or something else?" now lives on the Waves page as three stacked
 // blocks, all visible, so the third answer never hides behind a tab.

@@ -25,7 +25,7 @@ export const LIBRARY_GROUPS = [
     ids: ['nervous-system', 'waves', 'vision-and-sensory-symptoms', 'persistent-symptoms', 'dependence-and-addiction'] },
   { id: 'pace', title: 'Pace it with your prescriber',
     ids: ['descent', 'guide-nice-ng215', 'guide-asam-benzodiazepine', 'guide-maudsley-hyperbolic', 'guide-ashton-manual',
-      'crossover-restoration', 'prescriber', 'printables', 'equivalents', 'liquid-supplies', 'how-compass-calculates', 'all'] },
+      'crossover-restoration', 'prescriber', 'printables', 'equivalents', 'liquid-supplies', 'measuring-doses', 'how-compass-calculates', 'all'] },
   { id: 'combine', title: 'Check before you combine',
     ids: ['interactions', 'benzodiazepine-supplements', 'cbd-and-tapering',
       'benzodiazepine-vaccination', MYTH_BUSTER_ID] },

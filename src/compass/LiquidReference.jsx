@@ -14,7 +14,7 @@ const products = [
   ['Gabapentinoids', 'Gabapentin', 'Oral solution', '250 mg / 5 mL', '50 mg/mL', 'b86c81d9-9a4a-4847-be18-520e5cc5dc4b'],
 ];
 
-export default function LiquidReference({ onBack, onLog, onVideos, sources = [] }) {
+export default function LiquidReference({ onBack, onLog, onVideos, onMeasuring, sources = [] }) {
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
   const filtered = products.filter(([group, name]) =>
@@ -48,6 +48,7 @@ export default function LiquidReference({ onBack, onLog, onVideos, sources = [] 
     <div className="settings__actions">
       <button className="door" type="button" onClick={onLog}>Preview the measurement log</button>
       <button className="door" type="button" onClick={onVideos}>Watch oral-syringe measurement</button>
+      {onMeasuring && <button className="door" type="button" onClick={onMeasuring}>Measuring liquids &amp; splitting tablets</button>}
     </div>
     <SourceAttribution links={[
       ['FDA questions and answers on compounding', 'https://www.fda.gov/drugs/human-drug-compounding/compounding-and-fda-questions-and-answers'],

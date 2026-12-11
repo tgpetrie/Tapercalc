@@ -10,6 +10,9 @@ import { formulationIssue, FORMULATION_REVIEW, measureDose, tidy } from './measu
 import { validDraftEndpoint } from './planner.js';
 import PlannerPreview, { DraftEndpoint, PaceSlider } from './PlannerPreview.jsx';
 import { FormulationFields, SlotFields } from './Measurement.jsx';
+import { capitalize, doseLabel, measureInWords } from './doseContext.js';
+import { breakdownDose } from './pieces.js';
+import { MeasureNotes } from './MeasureGuide.jsx';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution, RestPointForm } from './Safety.jsx';
 import { SCOPE_RECORD_ONLY, taperClassFor } from './drugClasses.js';
 import RouteHelper from './RouteHelper.jsx';
@@ -312,6 +315,9 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
   const draftIssue = !validTarget || !(baseline > draft.targetDose) ? 'Enter a target below the starting daily dose.'
     : routeIssue(baseline, draft) || formulationIssue(draft, baseline);
   const drugClass = taperClassFor(state.medication, state.drugClass);
+  const firstMeasure = firstStep && !draftIssue
+    ? measureInWords(firstStep.dose, draft, baseline, baseline, state.medication) : null;
+  const firstPieces = firstMeasure && breakdownDose(firstStep.dose, baseline, draft, baseline, state.medication);
   const faster = drugClass === 'benzodiazepine' && !draftIssue && paceCaution(baseline, drafted.steps);
   const updateDraft = patch => setDraft(previous => ({ ...previous, ...patch }));
 
@@ -574,6 +580,13 @@ export default function MapTable({ state, today, actions, onOpenCalculator, revi
           from here. {drafted.limitedByPrecision && 'The next change is below the projection’s dose precision.'}
           {draft.anchor && !drafted.openEnded && ` Draft starts at ${fmtDose(draft.anchor.dose)} on ${prettyDate(draft.anchor.date)}.`}
         </div>
+
+        {firstMeasure && <div className="first-step-measure">
+          <p className="first-step-measure__label">First step, measured</p>
+          <p className="first-step-measure__dose num">{doseLabel(firstMeasure.mg)} · {prettyDate(firstStep.date)}</p>
+          <p className="first-step-measure__words num">{capitalize(firstMeasure.text)}</p>
+          {firstPieces && <MeasureNotes breakdown={firstPieces} onOpenGuide={actions.openMeasuring} />}
+        </div>}
 
         {faster && changed && <PaceCaution />}
         {draftIssue && changed && <p className="caution" role="status">{draftIssue}</p>}

@@ -14,6 +14,8 @@ import {
   currentDose, weatherSentence, daysBetween,
 } from './model.js';
 import { symptomSeverityByDate, triggerLabels } from './dailyCheckIn.js';
+import { breakdownDose } from './pieces.js';
+import { MeasureNotes } from './MeasureGuide.jsx';
 import {
   W, TOP_PAD, PPD_PAST,
   buildGeometry, doseOnDay, inkPath, pencilPath, journalRuns,
@@ -119,8 +121,10 @@ function StepEditor({ step, holdDays, isLast, onSave, onCancel }) {
   </form>;
 }
 
-function UpcomingSteps({ steps, actions, today, strategy, baseline, previousDose }) {
-  const measured = (dose, previous = dose) => measureInWords(dose, strategy, baseline, previous);
+function UpcomingSteps({ steps, actions, today, state, previousDose }) {
+  const strategy = state.strategy;
+  const baseline = state.planAnchor?.dose ?? state.events[0]?.dose;
+  const measured = (dose, previous = dose) => measureInWords(dose, strategy, baseline, previous, state.medication);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -134,6 +138,8 @@ function UpcomingSteps({ steps, actions, today, strategy, baseline, previousDose
         const next = steps[index + 1];
         const holdDays = next ? daysBetween(step.date, next.date) : null;
         const open = editing === step.routeIndex;
+        const breakdown = state.baselineRecorded === false ? null
+          : breakdownDose(step.dose, steps[index - 1]?.dose ?? previousDose, strategy, baseline ?? 0, state.medication);
         return <li key={step.routeIndex ?? step.date} className={open ? 'upcoming-step is-editing' : 'upcoming-step'}>
           <div className="upcoming-step__row num">
             <span className="upcoming-step__main">
@@ -156,6 +162,7 @@ function UpcomingSteps({ steps, actions, today, strategy, baseline, previousDose
               onClick={() => { actions.clearStepEdit(step.routeIndex); setNotice(`Step ${index + 1} is back to its planned values.`); }}>Undo</button>}
             </span>
           </div>
+          {breakdown && <MeasureNotes breakdown={breakdown} onOpenGuide={actions.openMeasuring} />}
           {open && <StepEditor step={step} holdDays={holdDays} isLast={!next}
             onCancel={() => setEditing(null)}
             onSave={patch => {
@@ -192,7 +199,7 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
   const shownDose = showBaseline && position ? (measureInWords(routeDose, state.strategy)?.mg ?? routeDose) : currentDose(state, today);
   const baselineLabel = !showBaseline ? 'as-needed record'
     : position ? `${doseLabel(shownDose)} today` : `${fmtDose(shownDose)} recorded baseline`;
-  const formulation = formulationSummary(state.strategy.formulation);
+  const formulation = formulationSummary(state.strategy.formulation, state.medication);
   const todayHasRecord = state.journal[today]?.weather || state.journal[today]?.note || state.dailyLogs?.[today] ||
     state.doseLog?.some(entry => entry.date === today);
   const maxPick = Math.max(1, g.todayDay + (openEnded ? 0 : 120));
@@ -387,7 +394,7 @@ export default function Path({ state, today, actions, view, onView, onOpenPlanni
       </div>
 
       {!openEnded && !g.future.paused && actions?.editStep && <UpcomingSteps steps={futureNodes} actions={actions} today={today}
-        strategy={state.strategy} baseline={state.planAnchor?.dose ?? state.events[0]?.dose} previousDose={routeDose} />}
+        state={state} previousDose={routeDose} />}
 
       <div className="path__actions">
         <button className="margin-link margin-link--ink" type="button" onClick={onOpenPlanning}>Adjust the route on the map table →</button>

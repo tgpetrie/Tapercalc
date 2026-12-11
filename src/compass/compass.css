@@ -2037,28 +2037,11 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   50% { transform: scale(1.22); opacity: 0.68; }
 }
 
-.syringe { display: block; width: min(100%, 470px); height: auto; margin: 4px 0; }
 .tablet-portions__paper { fill: var(--paper-raised); }
-.measurement-paper { fill: var(--paper-raised); stroke: var(--ink); }
-.syringe__outline, .syringe__major, .syringe__minor { fill: none; stroke: var(--ink); }
-.syringe__major { opacity: 0.92; stroke-width: 1.25px; }
-.syringe__minor { opacity: 0.68; stroke-width: 0.75px; }
+.syringe__outline { fill: none; stroke: var(--ink); }
 .syringe__scale { margin: 0; color: var(--ink-soft); font-size: 0.8125rem; }
 .syringe__scale span { white-space: nowrap; }
-[data-theme='light'] :is(.syringe__minor, .syringe__major) { opacity: 1; }
-.syringe__gasket { fill: var(--ink); }
-.syringe__fluid, .tablet-portions__fill { fill: var(--measurement-fill); }
-.syringe__fluid {
-  transform-box: fill-box;
-  transform-origin: left center;
-  transform: scaleX(var(--fluid-scale));
-  transition: transform var(--dur-med) var(--ease-calm);
-}
-.syringe__plunger {
-  transform: translateX(var(--plunger-travel));
-  transition: transform var(--dur-med) var(--ease-calm);
-}
-.syringe__label { fill: var(--ink); font: 600 13px var(--font-mono); }
+.tablet-portions__fill { fill: var(--measurement-fill); }
 .slot-grid--liquid { grid-template-columns: minmax(0, 1fr); }
 .tablet-portions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .tablet-portions__icons { display: block; height: auto; max-width: 100%; stroke-width: 1.25px; }
@@ -2119,7 +2102,7 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 
 /* Today’s explicit journal actions */
 .compass .page .today .day-section h2 { margin: 0 0 8px; }
-.today-section-hint { color: var(--ink-soft); margin: 0 0 12px; }
+.today-section-hint { color: var(--ink-2); margin: 0 0 12px; }
 .dose-log__date { width: min(100%, 14rem); margin-bottom: 12px; }
 .dose-entry-form fieldset {
   display: grid;
@@ -2135,46 +2118,46 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   column-gap: 12px;
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--line);
   padding: 10px 0;
 }
 .dose-log__label { display: flex; align-items: center; gap: 6px; color: var(--ink); }
-.dose-log__entry p { grid-column: 1; margin: 2px 0 0; color: var(--ink-soft); }
+.dose-log__entry p { grid-column: 1; margin: 2px 0 0; color: var(--ink-2); }
 .dose-log__entry > .margin-link { grid-column: 2; grid-row: 1 / span 2; }
 .feeling-check-in .weather-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.feeling-check-in .weather-word { width: 100%; min-width: 0; padding: 8px 3px; background: var(--paper-raised); }
+.feeling-check-in .weather-word { width: 100%; min-width: 0; padding: 8px 3px; background: var(--paper-2); }
 .feeling-check-in .weather-word.is-chosen {
   border-color: var(--control-focus);
   background: var(--color-hold-bg);
   color: var(--color-ink);
   font-weight: 600;
 }
-.today-save-status { margin: 6px 0 0; min-height: 1.25em; font-size: 0.8125rem; color: var(--ink-soft); }
+.today-save-status { margin: 6px 0 0; min-height: 1.25em; font-size: 0.8125rem; color: var(--ink-2); }
 .today .note-panel { max-width: none; margin: 0; }
 .today .note-panel textarea { display: block; width: 100%; margin-bottom: 12px; }
 .today .note-display { max-width: none; margin: 0 0 6px; }
 .today-completion {
   margin-top: 24px;
   padding: 14px 16px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--line);
   border-radius: var(--radius-surface);
-  background: var(--paper-raised);
+  background: var(--paper-2);
 }
 .today-completion__heading { display: flex; align-items: center; gap: 6px; }
 .compass .page .today-completion h2 { margin: 0; }
-.today-completion p { color: var(--ink-soft); margin: 6px 0 12px; }
+.today-completion p { color: var(--ink-2); margin: 6px 0 12px; }
 .path-day-record {
   margin: 12px 0;
   padding: 12px 16px;
-  background: var(--paper-raised);
+  background: var(--paper-2);
   border-radius: var(--radius-surface);
-  color: var(--ink-soft);
+  color: var(--ink-2);
 }
 .path-day-record p, .path-day-record ul { margin: 4px 0 0; }
 .path-day-record ul { padding-inline-start: 18px; }
 
 
-.path-view-choice { display: inline-flex; gap: 2px; margin: 6px 0 12px; padding: 3px; border: 1px solid var(--hairline); border-radius: var(--radius-action); }
+.path-view-choice { display: inline-flex; gap: 2px; margin: 6px 0 12px; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-action); }
 .path-view-choice .chip { padding: 6px 14px; border-color: transparent; }
 .path-view-choice .chip[aria-pressed='true'] { border-color: var(--control-focus); }
 .compass .page .calendar-view > h2 { margin-top: 12px; }
@@ -2182,9 +2165,9 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 .calendar-day-card {
   margin: 12px 0;
   padding: 12px 14px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--line);
   border-radius: var(--radius-surface);
-  background: var(--paper-raised);
+  background: var(--paper-2);
   scroll-margin-top: 76px;
 }
 .calendar-day-card h3 { margin: 0 0 8px; font: 500 1.125rem/1.25 var(--serif); }
@@ -2196,7 +2179,7 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 @media print { .path-view-choice { display: none; } }
 
 .compass :is(.voice--day, .instrument-kicker, .editorial-kicker, .printable-tool__header > p) {
-  color: var(--ink-soft);
+  color: var(--ink-2);
   font: 500 0.6875rem/1.5 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -2228,7 +2211,7 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   color: inherit;
 }
 .compass a { color: var(--ink); }
-.compass .safety-footer__link { color: var(--ink-soft); }
+.compass .safety-footer__link { color: var(--ink-2); }
 
 .compass :is(.elevation, .measurement) { position: relative; isolation: isolate; }
 .compass :is(.elevation, .measurement)::before {
@@ -2259,13 +2242,13 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 }
 .compass .page .section-heading {
   padding-block-end: 10px;
-  border-block-end: 1px solid var(--hairline);
+  border-block-end: 1px solid var(--line);
 }
 @media print {
   :root { --raised-depth: none; --recessed-depth: none; }
 }
 [data-variant='b'] .compass :is(.calculator-grid, .today-workspace, .editorial-rail-frame) {
-  border-block: 1px solid var(--hairline);
+  border-block: 1px solid var(--line);
   padding-block: clamp(12px, 2vw, 24px);
 }
 
@@ -2277,12 +2260,12 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 }
 .compass .symptom-dot {
   background-color: color-mix(in srgb, var(--symptom-color, var(--accent-sage)), var(--ink) 27%);
-  border: 1px solid var(--ink-soft);
+  border: 1px solid var(--ink-2);
 }
 .compass .calendar-cell--dim {
   opacity: 1;
   background: var(--paper);
-  color: var(--ink-soft);
+  color: var(--ink-2);
 }
 .compass .calendar-cell--dim .symptom-dot { background-color: var(--paper); }
 .compass .calendar-cell--dim:is(:hover, :focus-visible, [aria-pressed='true']) {
@@ -2382,3 +2365,57 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
   .variant-switcher, .appbar, .safety-footer { display: none !important; }
 }
 .settings-backup__trust { margin: 4px 0 10px; padding-left: 10px; border-left: 2px solid var(--accent-sage-ink); color: var(--text-primary); }
+
+/* ── Measurement: static ink schematics, piece lines, inline notes ──────────
+   Drawn like marginalia in a field notebook. Nothing here moves or transitions. */
+.ink { margin: 8px 0 4px; max-width: 470px; }
+.ink--cup { max-width: 270px; }
+.ink--tablet { max-width: 380px; }
+.ink__svg { display: block; width: 100%; height: auto; }
+.ink__paper { fill: var(--paper-2); stroke: var(--ink); stroke-width: 1.25px; stroke-linejoin: round; }
+.ink__paper--open { fill: none; }
+.ink__fill { fill: var(--accent); fill-opacity: 0.26; stroke: none; }
+.ink__plain { fill: none; stroke: var(--ink); stroke-width: 1px; }
+.ink__soft { fill: none; stroke: var(--ink-2); stroke-width: 1px; }
+.ink__pencil { fill: none; stroke: var(--pencil); stroke-width: 1.1px; }
+.ink__accent { fill: none; stroke: var(--accent); }
+.ink__solid { fill: var(--ink); stroke: none; }
+.ink__num { fill: var(--ink-2); font: 400 10px var(--font-sans); font-variant-numeric: tabular-nums; }
+.ink__label { fill: var(--ink); font: 400 13px var(--font-sans); font-variant-numeric: tabular-nums; }
+.ink__caption { margin: 2px 0 0; color: var(--ink-3); font: 400 13px/1.45 var(--font-sans); }
+.ink__caption span { white-space: nowrap; }
+
+.pieces { margin: 8px 0 0; }
+.pieces__line {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px;
+  margin: 0; padding: 6px 0; border-top: 1px solid var(--line);
+  font-size: 0.9375rem; color: var(--ink);
+}
+.pieces__line:first-child { border-top: 0; padding-top: 0; }
+.pieces__slot {
+  min-width: 5.5em; color: var(--ink-2); font: 400 13px/1.45 var(--font-sans);
+}
+.pieces__flag { color: var(--care); font: 400 13px/1.45 var(--font-sans); }
+.slot-grid .pieces__line { border-top: 0; padding: 2px 0; }
+
+.measure-notes { margin-top: 2px; font: 400 14px/1.45 var(--font-sans); }
+.measure-notes > summary {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer;
+  color: var(--ink-2); list-style: none;
+}
+.measure-notes > summary::-webkit-details-marker { display: none; }
+.measure-notes > summary::before { content: '+'; width: 1em; text-align: center; color: var(--pencil); }
+.measure-notes[open] > summary::before { content: '–'; }
+.measure-notes > summary:hover { color: var(--ink); }
+.measure-notes__body { padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+.measure-notes__body ul { margin: 8px 0; padding-left: 1.1rem; color: var(--ink-2); line-height: 1.5; }
+.measure-notes__body li + li { margin-top: 4px; }
+.measure-notes .margin-link { transition: none; }
+.calculator-table .measure-notes > summary { min-height: 44px; }
+.measuring-guide .ink { margin-block: 12px; }
+.compass .upcoming-step > .measure-notes { margin-top: 2px; }
+.compass .first-step-measure { margin: 16px 0; padding: 14px 3px 6px; border-block: 1px solid var(--line); }
+.compass .first-step-measure p { margin: 0; }
+.compass .first-step-measure__label { font: 400 14px/1.45 var(--font-sans); color: var(--ink-2); }
+.compass .first-step-measure__dose { font: 400 17px/1.35 var(--font-serif); color: var(--ink); }
+.compass .first-step-measure__words { font: 400 13px/1.45 var(--font-sans); color: var(--ink-3); }

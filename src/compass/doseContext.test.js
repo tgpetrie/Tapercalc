@@ -63,3 +63,13 @@ test('sample steps ahead only flag a step the syringe cannot measure', () => {
     }
   }
 });
+
+test('never words a half tablet for a medicine that must not be split', () => {
+  const strategy = { formulation: { type: 'tablet', strength: 75, scoring: 0.5 } };
+  const result = measureInWords(112.5, strategy, 150, 150, 'Venlafaxine XR');
+  assert.equal(result.text, 'one 75 mg tablet · needs a split · ask first');
+  assert.equal(result.review, true);
+  assert.equal(measureInWords(37.5, strategy, 150, 75, 'Venlafaxine XR').text, 'needs a split · ask first');
+  assert.equal(formulationSummary(strategy.formulation, 'Venlafaxine XR'), '75 mg tablets');
+});
+
