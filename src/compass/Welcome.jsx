@@ -96,7 +96,7 @@ export function SignInDialog({ initialMode = 'signin', onClose, onGuest, footer 
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="sign-in-dialog__panel">
       <button className="sign-in-dialog__close chip" type="button" aria-label={initialMode === 'start' ? 'Close taper setup options' : 'Close sign-in'} onClick={onClose}>×</button>
-      <CompassMark size={56} />
+      <CompassMark size={56} draw />
       <AccountForm initialMode={initialMode} titleId={title} onGuest={onGuest} />
       <footer>{footer}</footer>
     </div>

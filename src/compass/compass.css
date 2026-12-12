@@ -2407,3 +2407,15 @@ input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(
 .measure-notes .margin-link { transition: none; }
 .measuring-guide .ink { margin-block: 12px; }
 .compass .upcoming-step > .measure-notes { margin-top: 2px; }
+
+/* The mark inks itself once when the start dialog opens, then holds. */
+@media (prefers-reduced-motion: no-preference) {
+  .compass-mark--draw .compass-mark__route { stroke-dasharray: 100; animation: compass-mark-ink 1800ms var(--ease-calm) both; }
+  .compass-mark--draw :is(.compass-mark__step, .compass-mark__ring, .compass-mark__here, .compass-mark__future) { animation: compass-mark-in 500ms var(--ease-calm) both; }
+  .compass-mark--draw .compass-mark__step { animation-delay: 800ms; }
+  .compass-mark--draw :is(.compass-mark__ring, .compass-mark__here) { animation-delay: 1800ms; }
+  .compass-mark--draw .compass-mark__future { animation-delay: 2400ms; }
+  .compass-mark--draw .compass-mark__step--ahead { animation-delay: 3000ms; }
+}
+@keyframes compass-mark-ink { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes compass-mark-in { from { opacity: 0; } to { opacity: 1; } }
