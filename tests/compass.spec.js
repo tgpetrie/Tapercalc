@@ -17,11 +17,13 @@ test('urgent symptom guidance appears before saving, and an open Rest Point hide
   await safetyLink.click();
   const safetyDialog = page.getByRole('dialog', { name: 'Urgent Warning Signs' });
   await expect(safetyDialog).toContainText('Trouble breathing');
-  await expect(safetyDialog.getByRole('link', { name: 'call 988', exact: true })).toBeVisible();
+  await expect(safetyDialog.getByRole('link', { name: 'call 988', exact: true })).toHaveAttribute('href', 'tel:988');
+  await expect(safetyDialog.getByRole('link', { name: 'text 988', exact: true })).toHaveAttribute('href', 'sms:988');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Use sample numbers' }).click();
   await page.getByRole('button', { name: 'Review for tracking' }).click();
+  await expect(page.locator('.commit-summary')).toContainText('Hypothetical projection');
   await page.getByRole('button', { name: 'track this route', exact: true }).click();
   await expect(page.getByText('Earliest Projected Horizon', { exact: false }).first()).toBeVisible();
 

@@ -6,8 +6,8 @@ import { delayedWaveRestPoint, openRestPoint, prettyDate } from './model.js';
 
 export function CrisisSupport() {
   return <p className="crisis-support">
-    <strong>24/7 human crisis support.</strong> U.S. Suicide &amp; Crisis Lifeline: <a href="tel:988?oai_link_source=model_response_hotline">call 988</a> or{' '}
-    <a href="sms:988?oai_link_source=model_response_hotline">text 988</a>. In Canada, see the{' '}
+    <strong>24/7 human crisis support.</strong> U.S. Suicide &amp; Crisis Lifeline: <a href="tel:988">call 988</a> or{' '}
+    <a href="sms:988">text 988</a>. In Canada, see the{' '}
     <a href="https://988.ca/" target="_blank" rel="noreferrer">9-8-8 Suicide Crisis Helpline</a>.
   </p>;
 }
