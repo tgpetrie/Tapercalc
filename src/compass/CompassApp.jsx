@@ -22,6 +22,8 @@ import HardDay from './HardDay.jsx';
 import { CompassIcon } from './CompassIcons.jsx';
 import { CompassMark } from './Logo.jsx';
 import SharedView from './SharedView.jsx';
+import Dock from './Dock.jsx';
+import { useKeyboardHelpers } from './mobileKeyboard.js';
 import './install.js';
 import Welcome, { AccountForm, SignInDialog } from './Welcome.jsx';
 import Setup from './Setup.jsx';
@@ -78,12 +80,10 @@ function ShellHeader({ tab, resting, theme, onTheme, onHome, onNavigate, onSignI
           onClick={() => onTheme(nextTheme.id)}>{nextTheme.title.toLowerCase()}</button>
       </div>
     </header>
-    {inApp && <nav className="dock" aria-label="Compass">
-      {MAIN_TABS.map(([id, label]) => <button key={id} type="button" className="dock__item"
-        aria-current={current(id)} onClick={() => onNavigate(id)}>{label}</button>)}
-      {onSettings && <button className="dock__item dock__settings" type="button" aria-label="Settings" title="Settings"
-        aria-current={settingsOpen && !profileOpen ? 'page' : undefined} onClick={onSettings}><span aria-hidden="true">◦</span></button>}
-    </nav>}
+    {inApp && <Dock tabs={MAIN_TABS} current={current} onNavigate={onNavigate} onSettings={onSettings}
+      settingsCurrent={settingsOpen && !profileOpen ? 'page' : undefined}
+      hereLabel={profileOpen ? 'Profile' : undefined}
+      screenKey={`${tab}-${settingsOpen ? 's' : ''}-${profileOpen ? 'p' : ''}`} />}
   </>;
 }
 
@@ -832,6 +832,7 @@ export default function CompassApp() {
   const [theme, setTheme] = useState(preferredTheme);
   const [variant, setVariant] = useState(preferredVariant);
   useLayoutEffect(() => { applyAppearance(theme, variant); }, [theme, variant]);
+  useKeyboardHelpers();
 
   function selectTheme(value) {
     setTheme(value);

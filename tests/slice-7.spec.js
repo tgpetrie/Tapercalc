@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { openLibraryCard } from './library-helpers.js';
 import { freshState, addDays, todayISO } from '../src/compass/model.js';
 
@@ -81,6 +82,7 @@ test('medicines and saved questions reach the clinician header and all three she
   await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(6);
   await page.getByRole('button', { name: 'Close notes' }).click();
   await page.getByRole('button', { name: '← Back to Library' }).click();
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
   await page.getByRole('main').getByRole('button', { name: 'Clinician Printout', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Concurrent Medications' })).toContainText('Example medicine');
@@ -88,6 +90,7 @@ test('medicines and saved questions reach the clinician header and all three she
   await page.pdf({ path: testInfo.outputPath('slice-7-clinician.pdf'), format: 'Letter' });
 
   await page.getByRole('button', { name: '← Back to Path' }).click();
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Library', exact: true }).click();
   await openLibraryCard(page, /Print Studio/);
   for (const [label, requiredText, filename] of [

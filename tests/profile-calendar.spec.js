@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { freshState } from '../src/compass/model.js';
 
 test.use({ timezoneId: 'America/Los_Angeles' });
@@ -34,6 +35,7 @@ test('the Field Dossier saves optional details, keeps care team opt-in, and open
   await expect(page.getByRole('status')).toContainText('Profile saved ✓');
   await page.reload();
 
+  await openDock(page);
   await nav.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Open Field Dossier' }).click();
   await expect(page.getByRole('textbox', { name: 'Display name or alias' })).toHaveValue('Fieldwalker');
@@ -42,6 +44,7 @@ test('the Field Dossier saves optional details, keeps care team opt-in, and open
   await page.getByRole('button', { name: 'Concurrent Medications →' }).click();
   await expect(page.locator('#concurrent-medications')).toBeFocused();
 
+  await openDock(page);
   await nav.getByRole('button', { name: 'Path' }).click();
   await page.getByRole('button', { name: 'Clinician Printout' }).click();
   await expect(page.getByText('Dr. Example', { exact: true })).toHaveCount(0);
@@ -49,12 +52,14 @@ test('the Field Dossier saves optional details, keeps care team opt-in, and open
   await page.getByRole('checkbox', { name: /Include care-team/ }).check();
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByRole('status')).toContainText('Profile saved ✓');
+  await openDock(page);
   await nav.getByRole('button', { name: 'Path' }).click();
   await page.getByRole('button', { name: 'Clinician Printout' }).click();
   await expect(page.getByRole('region', { name: 'Care team' })).toContainText('Dr. Example');
   await page.getByRole('checkbox', { name: 'Include care-team details', exact: true }).uncheck();
   await expect(page.getByRole('region', { name: 'Care team' })).toHaveCount(0);
 
+  await openDock(page);
   await nav.getByRole('button', { name: 'Today' }).click();
   await page.getByRole('button', { name: 'Rough', exact: true }).click();
   await page.getByRole('button', { name: 'Open my Grounding Kit' }).click();

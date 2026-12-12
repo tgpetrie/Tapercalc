@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { openLibraryCard } from './library-helpers.js';
 import { checkContrast } from './contrast-helper.js';
 import { addDays, freshState, todayISO } from '../src/compass/model.js';
@@ -35,7 +36,8 @@ test('the public shell retains appearance across reload, opens sign-in as a moda
   await expect(variants.getByRole('button', { name: 'B: Swiss Monograph' })).toHaveAttribute('aria-pressed', 'true');
   await expect(root).toHaveAttribute('data-theme', 'light');
   await page.getByRole('button', { name: /guides →/ }).click();
-  await nav(page, 'Calculator').click();
+  await openDock(page);
+    await nav(page, 'Calculator').click();
   await preference(page, 'Switch to dark mode').click();
   await preference(page, 'Switch to nightstand mode').click();
   await expect(root).toHaveAttribute('data-theme', 'nightstand');
@@ -74,7 +76,8 @@ test('the signed-in header and Settings share the device theme', async ({ page }
   await dialog.getByLabel('Password', { exact: true }).fill('fixture-password');
   await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(preference(page, 'Sign in')).toHaveCount(0);
-  await nav(page, 'Settings').click();
+  await openDock(page);
+    await nav(page, 'Settings').click();
   await page.getByRole('group', { name: 'Appearance' }).getByRole('button', { name: 'Nightstand' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'nightstand');
   await expect(preference(page, 'Switch to light mode')).toBeVisible();
@@ -207,7 +210,8 @@ test('page and guide headings share the literary serif at normal weight with lin
   await checkHeading('Set up your taper');
   await page.getByRole('button', { name: 'Open Taper Calculator' }).click();
   await checkHeading('Taper calculator');
-  await nav(page, 'Library').click();
+  await openDock(page);
+    await nav(page, 'Library').click();
   await checkHeading('Library');
   // Chapter titles are the serif at regular weight, a step below the page title.
   const groupLabel = page.getByRole('heading', { name: 'The science', exact: true });
@@ -316,7 +320,8 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
     await variations.getByRole('button', { name: new RegExp(`^${variant.toUpperCase()}:`) }).click();
     for (const [theme, next] of [['light', 'dark'], ['dark', 'nightstand'], ['nightstand', 'light']]) {
       await expect(root).toHaveAttribute('data-theme', theme);
-      await nav(page, 'Today').click();
+      await openDock(page);
+    await nav(page, 'Today').click();
       // Today is one centered 560px column at every width; the note follows the dose.
       const instrument = page.locator('.today-instrument');
       await expect(instrument).toBeVisible();
@@ -326,7 +331,8 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
       await noOverflow(width);
       await page.locator('.daily-check-in > summary').click();
       await checkContrast(page, `Today ${variant}/${theme}`);
-      await nav(page, 'Path').click();
+      await openDock(page);
+    await nav(page, 'Path').click();
       const horizon = page.locator('.path-horizon');
       await expect(horizon).toBeVisible();
       expect(Math.abs((await horizon.boundingBox()).x)).toBeLessThan(2);
@@ -334,17 +340,20 @@ test('contrast and workspace geometry at mobile, tablet, and desktop', async ({ 
       await page.getByRole('button', { name: 'Calendar', exact: true }).click();
       await expect(page.locator('.calendar-cell .symptom-dot')).toHaveCount(4);
       await checkContrast(page, `Calendar ${variant}/${theme}`);
-      await nav(page, 'Plan').click();
+      await openDock(page);
+    await nav(page, 'Plan').click();
       const calc = page.locator('.calculator-grid');
       await expect(calc).toBeVisible();
       expect(await calc.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(width >= 768 ? 2 : 1);
       await noOverflow(width);
       await checkContrast(page, `Calculator ${variant}/${theme}`);
-      await nav(page, 'Library').click();
+      await openDock(page);
+    await nav(page, 'Library').click();
       await expect(page.getByRole('region', { name: 'Hard days & practices', exact: true }).locator('.library-row').first()).toBeVisible();
       await noOverflow(width);
       await checkContrast(page, `Library ${variant}/${theme}`);
-      await nav(page, 'Settings').click();
+      await openDock(page);
+    await nav(page, 'Settings').click();
       await checkContrast(page, `Settings ${variant}/${theme}`);
       await preference(page, `Switch to ${next} mode`).click();
     }

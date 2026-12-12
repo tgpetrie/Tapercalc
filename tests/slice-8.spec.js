@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { addDays, addRestPoint, freshState, todayISO } from '../src/compass/model.js';
 
 async function seedGuest(page, state) {
@@ -56,7 +57,8 @@ test('Today starts collapsed, escalates an urgent tag immediately, and exports t
   await page.reload();
   await expect(page.locator('details.daily-check-in').getByLabel('4 logged items')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Path', exact: true }).click();
+  await openDock(page);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
   await page.getByRole('button', { name: 'Clinician Printout', exact: true }).click();
   const patterns = page.getByRole('region', { name: 'Recent Symptom & Support Patterns' });
   await expect(patterns).toContainText(`${today} (Suicidal thoughts (SI))`);
@@ -78,7 +80,8 @@ test('Path calendar shows recorded cuts and Rest Points and supports retroactive
   state = addRestPoint(state, { lengthDays: 2 }, first);
   await seedGuest(page, state);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Path', exact: true }).click();
+  await openDock(page);
+  await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
   await page.getByRole('button', { name: 'Calendar', exact: true }).click();
   await expect(page.getByRole('button', { name: `${dateLabel(first)}, Rest Point`, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Previous month' }).click();

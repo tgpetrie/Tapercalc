@@ -1,5 +1,6 @@
 import { devices, expect, test } from '@playwright/test';
 import { checkContrast } from './contrast-helper.js';
+import { openDock } from './dock-helpers.js';
 import { openLibraryCard } from './library-helpers.js';
 
 const copyright = "☆ © 2026 Tom's Tech ☆";
@@ -48,6 +49,7 @@ for (const [theme, width] of [['dark', 393], ['nightstand', 320], ['light', 320]
       await expect(page.getByRole('heading', { name: /^Psilocybin & Antidepressants/ })).toBeVisible();
       await checkFooter(page);
 
+      await openDock(page);
       await nav(page, 'Calculator').click();
       await expect(page.getByRole('heading', { name: 'Taper calculator' })).toBeVisible();
       await checkFooter(page);
@@ -66,6 +68,7 @@ test('the shared shell covers recorded views, clinical guides and the print layo
   await page.goto('/');
   await page.getByRole('button', { name: 'Look around with a sample route' }).click();
   for (const view of ['Today', 'Path', 'Plan', 'Profile', 'Settings', 'Library']) {
+    if (view !== 'Profile') await openDock(page);
     await (view === 'Profile' ? page.getByRole('banner').getByRole('button', { name: view, exact: true }) : nav(page, view)).click();
     await checkFooter(page);
   }

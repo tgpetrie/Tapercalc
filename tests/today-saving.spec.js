@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { openLibraryCard } from './library-helpers.js';
 
 test.use({ timezoneId: 'America/Los_Angeles' });
@@ -36,9 +37,11 @@ test('saving a dose confirms the time, supports editing, and applies the clock s
   await expect(doseLog.getByText('Dose logged at 2:30 PM')).toBeVisible();
 
   const nav = page.getByRole('navigation', { name: 'Compass' });
+  await openDock(page);
   await nav.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: '24-hour (14:30)' }).click();
   await expect(page.getByRole('button', { name: '24-hour (14:30)' })).toHaveAttribute('aria-pressed', 'true');
+  await openDock(page);
   await nav.getByRole('button', { name: 'Today' }).click();
   await expect(doseLog.getByText('Dose logged at 14:30')).toBeVisible();
   await doseLog.getByRole('button', { name: /Edit dose entry for Diazepam/ }).click();
@@ -76,6 +79,7 @@ test('feeling and note controls confirm saved changes and keep canceled edits ou
   await expect(note.getByText('A quieter afternoon.')).toBeVisible();
   await expect(steady).toHaveAttribute('aria-pressed', 'true');
 
+  await openDock(page);
   await page.getByRole('navigation', { name: 'Compass' }).getByRole('button', { name: 'Path', exact: true }).click();
   await page.getByRole('main').getByRole('button', { name: 'Journal', exact: true }).click();
   await expect(page.getByText('A quieter afternoon.')).toBeVisible();

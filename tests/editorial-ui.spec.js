@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDock } from './dock-helpers.js';
 import { addDays, freshState, todayISO } from '../src/compass/model.js';
 
 test('mobile editorial artwork and navigation fit and reduced motion is instant', async ({ page }) => {
@@ -26,26 +27,41 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(header.getByText(/urgent warning signs/i)).toHaveCount(0);
   await fit(safetyLink);
   await expect(safetyLink).toHaveCSS('color', 'rgb(90, 83, 73)');
-  // The pages live in a floating pill dock at the bottom; the header carries only the mark, wordmark and text links.
+  // On a phone the pages rest behind one small dot at the right edge; the header carries only the mark, wordmark and text links.
   await expect(header.getByRole('button', { name: 'Compass home' })).toHaveText('Compass');
   await expect(header.locator('svg')).toHaveCount(1);
   const navBox = await nav.boundingBox();
   expect(navBox.y + navBox.height).toBeLessThanOrEqual(812);
   expect(navBox.y).toBeGreaterThan(700);
+  expect(navBox.x).toBeGreaterThan(375 / 2);
+  expect(navBox.width).toBeLessThan(80);
   await expect(nav).toHaveCSS('position', 'fixed');
-  for (const button of await nav.getByRole('button').all()) {
+  const dot = nav.getByRole('button', { name: /^Pages/ });
+  await expect(dot).toHaveAttribute('aria-expanded', 'false');
+  await expect(dot).toHaveAccessibleName('Pages, now on Today');
+  await fit(dot);
+  const dotBox = await dot.boundingBox();
+  expect(dotBox.width).toBeGreaterThanOrEqual(44);
+  expect(dotBox.height).toBeGreaterThanOrEqual(44);
+  // Reduced motion: the dot does not breathe.
+  expect(await page.locator('.dock__dot-mark').evaluate(element => getComputedStyle(element, '::after').animationName)).toBe('none');
+  await dot.click();
+  await expect(dot).toHaveAttribute('aria-expanded', 'true');
+  const items = nav.getByRole('listitem').getByRole('button');
+  await expect(items).toHaveText(['Today', 'Path', 'Plan', 'Library', 'Settings']);
+  await expect(nav.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
+  for (const button of await items.all()) {
     await fit(button);
-    const bounds = await button.boundingBox();
-    expect(bounds.width).toBeGreaterThanOrEqual(44);
-    expect(bounds.height).toBeGreaterThanOrEqual(44);
-    const insideNav = await button.evaluate(element => {
-      const bounds = element.getBoundingClientRect();
-      const navBounds = element.closest('nav').getBoundingClientRect();
-      return bounds.left >= navBounds.left - 1 && bounds.right <= navBounds.right + 1;
-    });
-    expect(insideNav).toBe(true);
-    await expect(button).toHaveCSS('white-space', 'nowrap');
+    expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
+  await page.keyboard.press('Escape');
+  await expect(dot).toHaveAttribute('aria-expanded', 'false');
+  await expect(dot).toBeFocused();
+  await expect(items).toHaveCount(0);
+  // A tap elsewhere also closes it.
+  await dot.click();
+  await page.getByRole('banner').click({ position: { x: 5, y: 5 } });
+  await expect(dot).toHaveAttribute('aria-expanded', 'false');
   await fit(page.locator('.tablet-portions__icons'));
   await expect(page.getByText('1 × 1 mg + ½ × 1 mg')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Compass home' })).toHaveAccessibleDescription('Resting steadily');
@@ -64,6 +80,7 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(window).toHaveAttribute('aria-pressed', 'true');
   await expect(checkIn.locator('.ink-mark--new path')).toHaveCSS('animation-name', 'none');
 
+  await openDock(page);
   await nav.getByRole('button', { name: 'Path' }).click();
   await fit(page.locator('.elevation svg'));
   await expect(page.locator('.elevation__ink')).toHaveCSS('animation-name', 'none');
@@ -76,8 +93,10 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
   await expect(page.locator('.path__today-ring')).toHaveCSS('animation-name', 'none');
   await page.getByRole('button', { name: 'Calendar', exact: true }).click();
   await fit(page.locator('.calendar-empty svg'));
+  await openDock(page);
   await nav.getByRole('button', { name: 'Plan' }).click();
   await fit(page.getByRole('heading', { name: 'Taper calculator' }));
+  await openDock(page);
   await nav.getByRole('button', { name: 'Library' }).click();
   await expect(page.getByRole('tab')).toHaveCount(0);
   await page.getByRole('button', { name: /^Vaccination While Taking Benzodiazepines/ }).click();
@@ -94,6 +113,7 @@ test('mobile editorial artwork and navigation fit and reduced motion is instant'
     expect(Math.abs(box.y + box.height / 2 - (dock.y + dock.height / 2))).toBeLessThan(2);
   }
   await expect(header.getByRole('button', { name: 'Profile', exact: true })).toBeVisible();
+  await openDock(page);
   await nav.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 });
