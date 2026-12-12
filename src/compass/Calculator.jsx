@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtDose, todayISO } from './model.js';
 import { FINAL_STEP_REVIEW, HORIZON_LABEL, MEASURABLE_FLOOR_REQUIRED, paceCaution, projectRoute, routeIssue, ROUTE_SHAPES,
   startingPercentToMg, strategyFromCalculator } from './route.js';
@@ -7,10 +7,12 @@ import { formulationIssue, FORMULATION_REVIEW, incrementMg, measureDose, tidy } 
 import { FormulationFields, SlotFields } from './Measurement.jsx';
 import { breakdownDose } from './pieces.js';
 import { MeasureNotes, PieceLines } from './MeasureGuide.jsx';
-import PlannerPreview, { DraftEndpoint, PaceSlider, SaveDraftButton } from './PlannerPreview.jsx';
+import PlannerPreview, { DraftEndpoint, SaveDraftButton } from './PlannerPreview.jsx';
 import ProjectionCalendar from './ProjectionCalendar.jsx';
 import { draftProjection, validDraftEndpoint } from './planner.js';
 import { CompoundingExplanation, MicroDisclosure, PaceCaution } from './Safety.jsx';
+import { CycleTimeline, RhythmSliders } from './CyclePlan.jsx';
+import { rhythmSentence } from './cyclePlan.js';
 import { CLASSES, SCOPE_RECORD_ONLY, TAPER_SCOPE } from './drugClasses.js';
 import { findMedication, medicationsForClass } from './medications.js';
 import { ASAM_EQUIVALENTS, convertEquivalent } from './equivalents.js';
@@ -197,6 +199,9 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
   const percent = inputs.shape === 'percent' ? Number(inputs.reduction)
     : start > 0 ? strategy.amount * 100 / start : 0;
   const hasValidTarget = validDraftEndpoint(inputs.target);
+  // The last saved draft, for comparing the timing as the sliders move.
+  const savedStrategy = useMemo(() => savedInputs && validDraftEndpoint(savedInputs.target) && Number(savedInputs.start) > 0
+    ? { start: Number(savedInputs.start), startISO: savedInputs.startDate, strategy: strategyFromCalculator(savedInputs) } : null, [savedInputs]);
   const targetRef = useRef(null);
   const floorRef = useRef(null);
   const formRef = useRef(null);
@@ -335,16 +340,31 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
           {paceNotice && <p className="calculator-hint calculator-med-picker__notice" role="status">{paceNotice}</p>}
           <MedicationStrip medication={knownMedication} dose={start}
             onOpenEquivalents={selectedClass === 'benzodiazepine' ? onOpenEquivalents : undefined} />
-          <div className="draft-sliders">
-            <PaceSlider label={inputs.shape === 'linear' ? 'Starting dose reduction' : 'Percent reduction'}
-              min={2} max={20} step={0.5} value={percent > 0 ? tidy(percent) : 5} unit="%"
-              onChange={value => {
-                setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: String(value), isExample: false }));
+          <fieldset className="rhythm">
+            <legend className="rhythm__title">Rhythm</legend>
+            <RhythmSliders cutUnit={inputs.shape === 'linear' ? 'of starting dose' : 'of current dose'}
+              values={{ cut: percent > 0 ? tidy(percent) : 5, weeks: interval > 0 ? tidy(interval / 7) : 4,
+                every: Number(inputs.restEvery) > 0 ? Number(inputs.restEvery) : 0,
+                holdWeeks: Number(inputs.restLength) > 0 ? tidy(Number(inputs.restLength) / 7) : 4 }}
+              onChange={patch => {
+                setInputs(previous => {
+                  const next = { ...previous, isExample: false };
+                  if ('cut' in patch) Object.assign(next, { linearUnit: 'percent', reduction: String(patch.cut) });
+                  if ('weeks' in patch) next.interval = String(patch.weeks * 7);
+                  if ('every' in patch) {
+                    next.restEvery = patch.every ? String(patch.every) : '';
+                    if (patch.every && !(Number(previous.restLength) > 0)) next.restLength = '28';
+                  }
+                  if ('holdWeeks' in patch) next.restLength = String(patch.holdWeeks * 7);
+                  return next;
+                });
                 setError('');
               }} />
-            <PaceSlider label="Step length" min={1} max={8} value={interval > 0 ? tidy(interval / 7) : 4}
-              unit="weeks" onChange={value => update('interval', String(value * 7))} />
-          </div>
+            {start > 0 && interval > 0 && percent > 0 && <p className="rhythm__sentence">
+              {rhythmSentence({ ...strategy, restLengthDays: strategy.restLengthDays || 28 },
+                { linearStartPercent: inputs.shape === 'linear' ? tidy(percent) : null })}
+            </p>}
+          </fieldset>
           <DraftEndpoint value={inputs.target} onChange={value => update('target', value)} compact
             invalid={Boolean(error) && Number(inputs.target) >= start} inputRef={targetRef} errorId="projection-error" />
           {needsFloor && <div className="calculator-floor">
@@ -380,7 +400,7 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
             </div>}
           </div>}
           <details className="calculator-options calculator-advanced" ref={advancedRef}>
-            <summary><strong>Draft options</strong><span>Reduction method, formulation, dose slots, and timing</span></summary>
+            <summary><strong>Draft options</strong><span>Reduction method, exact numbers, formulation, dose slots, and timing</span></summary>
             <div className="calculator-methods" role="group" aria-label="Reduction method">
               {calculatorShapes.map(shape => (
                 <button key={shape} type="button" aria-pressed={inputs.shape === shape} onClick={() => {
@@ -401,7 +421,7 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
               <details className="calculator-options">
                 <summary>Enter exact pace</summary>
                   <div className="calculator-field-grid">
-                    <NumberField id="projection-reduction" label={inputs.shape === 'linear' ? 'Amount per reduction' : 'Percent per reduction'}
+                    <NumberField id="projection-reduction" label={inputs.shape === 'linear' ? 'Amount per cut' : 'Exact cut (% of current dose)'}
                       value={inputs.shape === 'linear' && inputs.linearUnit === 'percent'
                         ? inputs.reduction && Number(inputs.start) > 0 ? tidy(startingPercentToMg(Number(inputs.start), Number(inputs.reduction))) : ''
                         : inputs.reduction}
@@ -410,12 +430,12 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
                         setError('');
                       }}
                       unit={inputs.shape === 'linear' ? 'mg' : '%'} min={0.000001} step="any" max={inputs.shape === 'percent' ? 100 : undefined} />
-                    {inputs.shape === 'linear' && <NumberField id="projection-starting-percent" label="Percent of starting dose"
+                    {inputs.shape === 'linear' && <NumberField id="projection-starting-percent" label="Cut as % of starting dose"
                       value={inputs.linearUnit === 'percent' ? inputs.reduction
                         : inputs.reduction && Number(inputs.start) > 0 ? tidy(Number(inputs.reduction) / Number(inputs.start) * 100) : ''}
                       onChange={value => setInputs(previous => ({ ...previous, linearUnit: 'percent', reduction: value, isExample: false }))}
                       unit="%" min={0} step="any" required={false} disabled={!(Number(inputs.start) > 0)} />}
-                    <NumberField id="projection-interval" label="Time between reductions" value={inputs.interval}
+                    <NumberField id="projection-interval" label="Exact time between cuts" value={inputs.interval}
                       onChange={value => update('interval', value)} unit="days" min={1} step={1} />
                   </div>
               </details>
@@ -441,17 +461,17 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
             </details>
 
             <fieldset>
-              <legend>Dates and holds</legend>
+              <legend>Timing</legend>
               <div className="calculator-field calculator-field--date">
                 <DayStepper label="Start date" value={inputs.startDate} weeks onChange={value => update('startDate', value)} />
-                <p className="calculator-hint">The first reduction follows the interval you enter.</p>
+                <p className="calculator-hint">The first cut comes one “time between cuts” after this date.</p>
               </div>
               <details className="calculator-options">
-                <summary>Smaller steps and planned holds</summary>
+                <summary>Spread cuts into smaller steps</summary>
                 <label className="calculator-checkbox">
                     <input type="checkbox" checked={inputs.distribution === 'micro'}
                     onChange={event => update('distribution', event.target.checked ? 'micro' : 'step')} />
-                  Spread each reduction into smaller steps
+                  Spread each cut into smaller steps
                 </label>
                 {inputs.distribution === 'micro' && (
                   <label className="welcome__field">
@@ -465,13 +485,6 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
                   </label>
                 )}
                 {inputs.distribution === 'micro' && <MicroDisclosure />}
-                <div className="calculator-field-grid">
-                  <NumberField id="projection-rest-frequency" label="Add a hold after every"
-                    value={inputs.restEvery} onChange={value => update('restEvery', value)}
-                    unit="reductions" min={1} step={1} required={false} />
-                  <NumberField id="projection-rest-length" label="Extra time for each hold" value={inputs.restLength}
-                    onChange={value => update('restLength', value)} unit="days" min={1} step={1} disabled={!inputs.restEvery} />
-                </div>
               </details>
             </fieldset>
           </details>
@@ -497,6 +510,8 @@ export default function Calculator({ initialDraft, medication, currentDose, drug
                 interval: String(days), isExample: false }));
               setError('');
             }} />
+          {hasValidTarget && interval >= 1 && Number.isInteger(interval) && <CycleTimeline start={start} startISO={inputs.startDate}
+            strategy={strategy} compare={savedStrategy && savedInputs !== inputs ? savedStrategy : null} />}
         </div>
       </div>}
       {selectedClass && result && <Projection result={result} stale={result.inputs !== inputs} headingRef={headingRef} medication={medication} onOpenGuide={onOpenGuide} key={result.id} />}

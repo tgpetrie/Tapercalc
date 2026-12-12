@@ -31,7 +31,7 @@ test('the calculator starts at zero and updates the dose, syringe, and curve whi
   await expect(sandbox.getByRole('status')).toContainText('10% of the current dose every 2 weeks');
   await expect(sandbox.getByRole('img', { name: /plunger at 0.9 mL/ })).toBeVisible();
   await expect(curve).not.toHaveAttribute('d', initialCurve);
-  await page.getByRole('slider', { name: 'Step length' }).press('ArrowRight');
+  await page.getByRole('slider', { name: 'Time between cuts' }).press('ArrowRight');
   await expect(sandbox).toContainText('Dec 24, 2026');
 
   const rest = sandbox.getByRole('button', { name: 'Preview Rest Point', exact: true });

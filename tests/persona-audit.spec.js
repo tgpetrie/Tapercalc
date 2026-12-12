@@ -232,7 +232,7 @@ test('Marcus · 1280px · Dark · Clonazepam liquid, inline hold edit, calendar,
   await noHorizontalScroll(page, 'Marcus Calculator');
   await checkContrast(page, 'Marcus Calculator in Dark');
   await expect(page.getByRole('spinbutton', { name: 'Starting daily dose' })).toHaveValue('0.5');
-  await expect(page.getByRole('slider', { name: 'Percent reduction' })).toHaveValue('10');
+  await expect(page.getByRole('slider', { name: 'Each cut' })).toHaveValue('10');
   const draftOptions = page.getByText('Draft options', { exact: true });
   if (await draftOptions.isVisible().catch(() => false)) await marcus.tap(draftOptions, 'Open Draft options');
   await marcus.tap(page.getByText('Formulation and dose slots', { exact: true }), 'Open Formulation and dose slots');
